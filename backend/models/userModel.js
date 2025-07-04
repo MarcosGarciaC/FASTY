@@ -18,7 +18,7 @@ const userSchema = new Schema({
   verificationToken: { type: String },
   role: {
     type: String,
-    enum: ['customer', 'cafeteria_owner', 'admin'],
+    enum: ['student','professor', 'admin_worker', 'cafeteria_employee', 'cafeteria_owner'],
     default: 'customer'
   },
   
