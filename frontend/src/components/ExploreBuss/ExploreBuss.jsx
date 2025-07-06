@@ -29,27 +29,6 @@ const ExploreBuss = ({ cafeteriaId, setCafeteriaId }) => {
 
   const selectedCafeteria = cafeteriaId !== "All" && filteredCafetinList[0];
 
-  // Function to check if the cafeteria is open based on current time and day
-  const isOpenToday = (openingHours) => {
-    const now = new Date('2025-06-16T20:50:00-05:00'); // Current time: 08:50 PM CST, Monday
-    const currentDay = now.toLocaleString('en-US', { weekday: 'long' }).toLowerCase();
-    const hours = openingHours[currentDay];
-
-    if (!hours || !hours.open || !hours.close) {
-      return false;
-    }
-
-    const [openHour, openMinute] = hours.open.split(':').map(Number);
-    const [closeHour, closeMinute] = hours.close.split(':').map(Number);
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
-
-    const openMinutes = openHour * 60 + openMinute;
-    const closeMinutes = closeHour * 60 + closeMinute;
-    const currentMinutes = currentHour * 60 + currentMinute;
-
-    return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
-  };
 
   // Function to get status for the current day
   const getDayStatus = (cafeteriaStatus) => {
