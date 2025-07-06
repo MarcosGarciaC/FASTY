@@ -19,6 +19,13 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
   }
   const cafeteriaEmail = owner.email;
 
+  // Obtener el nombre completo del comprador
+  const buyer = await userModel.findById(order.user_id);
+  if (!buyer || !buyer.full_name) {
+    throw new Error('Buyer information not found');
+  }
+  const buyerFullName = buyer.full_name;
+
   // Obtener los detalles de los ítems con populate
   const populatedOrder = await orderModel.findById(order._id)
     .populate('items.food_id', 'name price');
@@ -50,6 +57,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
       <p>Se ha recibido una nueva orden para ${cafeteria.name}:</p>
       <p>Detalles de la orden:</p>
       <ul>
+        <li><strong>Comprador:</strong> ${buyerFullName}</li>
         <li><strong>Código de confirmación:</strong> ${order.confirmation_code}</li>
         <li><strong>Total:</strong> $${order.total_amount.toFixed(2)}</li>
         <li><strong>Hora de recogida:</strong> ${new Date(order.pickup_time).toLocaleString()}</li>
