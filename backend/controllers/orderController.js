@@ -107,10 +107,10 @@ const createOrder = async (req, res) => {
       feedback: req.body.feedback
     });
 
-    await order.save();
+    await order.save(); 
 
     // Descontar cantidades del inventario
-    for (const item of items) {
+    for (const item of items) { 
       await foodModel.findByIdAndUpdate(
         item.food_id,
         { $inc: { daily_quantity: -item.quantity } }

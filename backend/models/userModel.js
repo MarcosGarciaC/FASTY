@@ -19,7 +19,7 @@ const userSchema = new Schema({
   role: {
     type: String,
     enum: ['student','professor', 'admin_worker', 'cafeteria_employee', 'cafeteria_owner'],
-    default: 'customer'
+    default: 'student'
   },
   
   created_at: { type: Date, default: Date.now },
