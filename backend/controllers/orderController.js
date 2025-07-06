@@ -1,83 +1,127 @@
 import orderModel from "../models/orderModel.js";
-import cafeteriaModel from "../models/cafetinModel.js"; // Importar el modelo de cafeteria
-import userModel from "../models/userModel.js"; // Importar el modelo de usuario
+import cafeteriaModel from "../models/cafetinModel.js";
+import userModel from "../models/userModel.js";
 import nodemailer from 'nodemailer';
 import foodModel from "../models/foodModel.js";
 
 // Configuración para enviar correo de confirmación de orden
 const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
-  // Obtener la cafetería
-  const cafeteria = await cafeteriaModel.findById(cafeteriaId);
-  if (!cafeteria) {
-    throw new Error('Cafeteria not found');
-  }
-
-  // Obtener el email del propietario de la cafetería
-  const owner = await userModel.findById(cafeteria.owner_id);
-  if (!owner || !owner.email) {
-    throw new Error('Cafeteria owner email not found');
-  }
-  const cafeteriaEmail = owner.email;
-
-  // Obtener el nombre completo del comprador
-  const buyer = await userModel.findById(order.user_id);
-  if (!buyer || !buyer.full_name) {
-    throw new Error('Buyer information not found');
-  }
-  const buyerFullName = buyer.full_name;
-
-  // Obtener los detalles de los ítems con populate
-  const populatedOrder = await orderModel.findById(order._id)
-    .populate('items.food_id', 'name price');
-
-  // Formatear los ítems para el correo
-  const itemsHtml = populatedOrder.items.map(item => `
-    <li>
-      <strong>Ítem:</strong> ${item.food_id.name}<br>
-      <strong>Cantidad:</strong> ${item.quantity}<br>
-      <strong>Precio unitario:</strong> $${item.price.toFixed(2)}<br>
-      <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
-    </li>
-  `).join('');
-
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
+  try {
+    // Obtener la cafetería
+    const cafeteria = await cafeteriaModel.findById(cafeteriaId);
+    if (!cafeteria) {
+      throw new Error('Cafeteria not found');
     }
-  });
 
-  // Correo para la cafetería
-  const cafeteriaMailOptions = {
-    from: '"FASTY" <no-reply@fasty.com>',
-    to: cafeteriaEmail,
-    subject: 'Nueva orden recibida',
-    html: `
-      <p>Se ha recibido una nueva orden para ${cafeteria.name}:</p>
-      <p>Detalles de la orden:</p>
-      <ul>
-        <li><strong>Comprador:</strong> ${buyerFullName}</li>
-        <li><strong>Código de confirmación:</strong> ${order.confirmation_code}</li>
-        <li><strong>Total:</strong> $${order.total_amount.toFixed(2)}</li>
-        <li><strong>Hora de recogida:</strong> ${new Date(order.pickup_time).toLocaleString()}</li>
-        <li><strong>Método de pago:</strong> ${order.payment_method}</li>
-      </ul>
-      <p>Ítems de la orden:</p>
-      <ul>
-        ${itemsHtml}
-      </ul>
-      <p>Por favor, prepara el pedido para la hora indicada.</p>
-    `
-  };
+    // Obtener el email del propietario de la cafetería
+    const owner = await userModel.findById(cafeteria.owner_id);
+    if (!owner || !owner.email) {
+      throw new Error('Cafeteria owner email not found');
+    }
+    const cafeteriaEmail = owner.email;
 
-  // Enviar correo a la cafetería
-  await transporter.sendMail(cafeteriaMailOptions);
+    // Obtener el nombre completo del comprador
+    const buyer = await userModel.findById(order.user_id);
+    const buyerFullName = buyer && buyer.full_name ? buyer.full_name : 'Cliente desconocido';
+
+    // Obtener los detalles de los ítems con populate
+    const populatedOrder = await orderModel.findById(order._id)
+      .populate('items.food_id', 'name price');
+    if (!populatedOrder) {
+      throw new Error('Order not found');
+    }
+
+    // Formatear los ítems para el correo
+    const itemsHtml = populatedOrder.items.map(item => `
+      <tr style="border-bottom: 1px solid #e0e0e0;">
+        <td style="padding: 8px; font-size: 14px;">${item.food_id.name}</td>
+        <td style="padding: 8px; font-size: 14px; text-align: center;">${item.quantity}</td>
+        <td style="padding: 8px; font-size: 14px; text-align: right;">$${item.price.toFixed(2)}</td>
+        <td style="padding: 8px; font-size: 14px;">${item.special_instructions || 'Ninguna'}</td>
+      </tr>
+    `).join('');
+
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+      }
+    });
+
+    // Correo para la cafetería
+    const cafeteriaMailOptions = {
+      from: '"FASTY" <no-reply@fasty.com>',
+      to: cafeteriaEmail,
+      subject: 'Nueva Orden Recibida - FASTY',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; background-color: #ffffff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px;">
+          <h1 style="color: #BA0505; font-size: 22px; text-align: center; margin-bottom: 20px;">Nueva Orden para ${cafeteria.name}</h1>
+          <p style="color: #333333; font-size: 14px; line-height: 1.5;">Estimado equipo, se ha recibido una nueva orden. A continuación, los detalles:</p>
+          
+          <div style="background-color: #f8f8f8; padding: 15px; border-radius: 6px; margin: 15px 0;">
+            <h2 style="font-size: 16px; color: #333333; margin: 0 0 10px 0;">Detalles de la Orden</h2>
+            <table style="width: 100%; font-size: 14px; color: #333333;">
+              <tr>
+                <td style="padding: 5px 0; font-weight: bold;">Comprador:</td>
+                <td style="padding: 5px 0;">${buyerFullName}</td>
+              </tr>
+              <tr>
+                <td style="padding: 5px 0; font-weight: bold;">Código de Confirmación:</td>
+                <td style="padding: 5px 0;">${order.confirmation_code}</td>
+              </tr>
+              <tr>
+                <td style="padding: 5px 0; font-weight: bold;">Total:</td>
+                <td style="padding: 5px 0;">$${order.total_amount.toFixed(2)}</td>
+              </tr>
+              <tr>
+                <td style="padding: 5px 0; font-weight: bold;">Hora de Recogida:</td>
+                <td style="padding: 5px 0;">${new Date(order.pickup_time).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+              </tr>
+              <tr>
+                <td style="padding: 5px 0; font-weight: bold;">Método de Pago:</td>
+                <td style="padding: 5px 0;">${order.payment_method}</td>
+              </tr>
+            </table>
+          </div>
+
+          <div style="margin: 15px 0;">
+            <h2 style="font-size: 16px; color: #333333; margin: 0 0 10px 0;">Ítems de la Orden</h2>
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px; color: #333333;">
+              <thead>
+                <tr style="background-color: #BA0505; color: #ffffff;">
+                  <th style="padding: 8px; text-align: left; font-weight: bold;">Ítem</th>
+                  <th style="padding: 8px; text-align: center; font-weight: bold;">Cantidad</th>
+                  <th style="padding: 8px; text-align: right; font-weight: bold;">Precio</th>
+                  <th style="padding: 8px; text-align: left; font-weight: bold;">Instrucciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsHtml}
+              </tbody>
+            </table>
+          </div>
+
+          <p style="color: #333333; font-size: 14px; text-align: center; margin: 20px 0 0 0;">Por favor, prepare el pedido para la hora indicada.</p>
+          <p style="color: #666666; font-size: 12px; text-align: center; margin: 10px 0 0 0;">© ${new Date().getFullYear()} FASTY. Todos los derechos reservados.</p>
+        </div>
+      `
+    };
+
+    // Enviar correo a la cafetería
+    await transporter.sendMail(cafeteriaMailOptions);
+  } catch (error) {
+    console.error('Error sending email:', error);
+    throw error; // Propagate error to be handled by the caller
+  }
 };
 
 const createOrder = async (req, res) => {
   try {
     const items = req.body.items;
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ success: false, message: "Items are required" });
+    }
 
     // Validar disponibilidad antes de crear la orden
     for (const item of items) {
@@ -100,10 +144,10 @@ const createOrder = async (req, res) => {
       items,
       total_amount: req.body.total_amount,
       pickup_time: req.body.pickup_time,
-      payment_method: req.body.payment_method,
+      payment_method: req.body.payment_method || 'cash',
       confirmation_code: req.body.confirmation_code,
-      rating: req.body.rating,
-      feedback: req.body.feedback
+      rating: req.body.rating || 0,
+      feedback: req.body.feedback || ''
     });
 
     await order.save();
@@ -116,12 +160,13 @@ const createOrder = async (req, res) => {
       );
     }
 
+    // Enviar correo de confirmación
     await sendOrderConfirmationEmail(order, req.body.cafeteria_id);
 
     res.json({ success: true, message: "Orden creada correctamente", data: order });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ success: false, message: "Error al crear la orden" });
+    console.error('Error creating order:', error);
+    res.status(500).json({ success: false, message: `Error al crear la orden: ${error.message}` });
   }
 };
 
@@ -129,14 +174,17 @@ const createOrder = async (req, res) => {
 const getOrdersByCafeteria = async (req, res) => {
   try {
     const { cafeteria_id } = req.params;
+    if (!cafeteria_id) {
+      return res.status(400).json({ success: false, message: "cafeteria_id is required" });
+    }
     const orders = await orderModel.find({ cafeteria_id })
-      .populate('user_id', 'name email')
+      .populate('user_id', 'full_name email') // Updated to use full_name
       .populate('cafeteria_id', 'name')
       .populate('items.food_id', 'name price');
 
     res.json({ success: true, data: orders });
   } catch (error) {
-    console.log(error);
+    console.error('Error fetching orders:', error);
     res.status(500).json({ success: false, message: "Error fetching orders" });
   }
 };
@@ -164,7 +212,7 @@ const updateOrderStatus = async (req, res) => {
 
     res.json({ success: true, message: "Order status updated", data: updatedOrder });
   } catch (error) {
-    console.log(error);
+    console.error('Error updating order status:', error);
     res.status(500).json({ success: false, message: "Error updating order status" });
   }
 };
@@ -174,7 +222,7 @@ const getOrderDetails = async (req, res) => {
   try {
     const { order_id } = req.params;
     const order = await orderModel.findById(order_id)
-      .populate('user_id', 'name email')
+      .populate('user_id', 'full_name email') // Updated to use full_name
       .populate('cafeteria_id', 'name')
       .populate('items.food_id', 'name price description');
 
@@ -184,7 +232,7 @@ const getOrderDetails = async (req, res) => {
 
     res.json({ success: true, data: order });
   } catch (error) {
-    console.log(error);
+    console.error('Error fetching order details:', error);
     res.status(500).json({ success: false, message: "Error fetching order details" });
   }
 };
@@ -197,13 +245,14 @@ const getOrdersByUser = async (req, res) => {
       return res.status(400).json({ success: false, message: "user_id is required" });
     }
     const orders = await orderModel.find({ user_id })
-      .populate('user_id', 'name email')
+      .populate('user_id', 'full_name email') // Updated to use full_name
       .populate('cafeteria_id', 'name')
       .populate('items.food_id', 'name price')
-      .sort({ createdAt: -1 }); // Ordenar por fecha de creación descendente
+      .sort({ createdAt: -1 });
+
     res.json({ success: true, data: orders });
   } catch (error) {
-    console.log(error);
+    console.error('Error fetching user orders:', error);
     res.status(500).json({ success: false, message: "Error fetching user orders" });
   }
 };
