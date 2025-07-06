@@ -19,6 +19,14 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
   }
   const cafeteriaEmail = owner.email;
 
+  // Obtener el nombre del usuario que hizo la orden
+//  const user = await userModel.findById(order.user_id, 'name');
+ // if (!user || !user.name) {
+   // throw new Error('User name not found');
+  //}
+  //const userName = user.name;
+
+
   // Obtener los detalles de los ítems con populate
   const populatedOrder = await orderModel.findById(order._id)
     .populate('items.food_id', 'name price');
@@ -41,7 +49,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
     }
   });
 
-  // Correo para la cafetería
+  // Correo para la cafetería, comentarea la linea 62 y quita los comentarios de arriba para ver si funciono esto de que aparezca el nombre del user en el correo este 
   const cafeteriaMailOptions = {
     from: '"FASTY" <no-reply@fasty.com>',
     to: cafeteriaEmail,
@@ -51,6 +59,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
       <p>Detalles de la orden:</p>
       <ul>
         <li><strong>Código de confirmación:</strong> ${order.confirmation_code}</li>
+        <li><strong>Nombre del cliente:</strong> ${userName}</li> 
         <li><strong>Total:</strong> $${order.total_amount.toFixed(2)}</li>
         <li><strong>Hora de recogida:</strong> ${new Date(order.pickup_time).toLocaleString()}</li>
         <li><strong>Método de pago:</strong> ${order.payment_method}</li>
@@ -107,10 +116,15 @@ const createOrder = async (req, res) => {
         { $inc: { daily_quantity: -item.quantity } }
       );
     }
+// esto es para añadir el nombre del usuario en la factura para el frontend
+   /* await sendOrderConfirmationEmail(order, req.body.cafeteria_id);
+const user = await userModel.findById(order.user_id, 'name');
+    if (!user || !user.name) {
+      throw new Error('User name not found');
+    }
+    const userName = user.name;*/
 
-    await sendOrderConfirmationEmail(order, req.body.cafeteria_id);
-
-    res.json({ success: true, message: "Orden creada correctamente", data: order });
+    res.json({ success: true, message: "Orden creada correctamente", data: order });// anaexar , userName: userName
   } catch (error) {
     console.error(error);
     res.status(500).json({ success: false, message: "Error al crear la orden" });
