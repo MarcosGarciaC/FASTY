@@ -56,7 +56,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
       subject: 'Nueva Orden',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; background-color: #ffffff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px;">
-          <h1 style="color: #BA0505; font-size: 22px; text-align: center; margin-bottom: 20px;">Nueva Orden para ${cafeteria.name}</h1>
+          <h1 style="color: #BA0505; font-size: 22px; margin-bottom: 20px;">Nueva Orden para ${cafeteria.name}</h1>
           <p style="color: #333333; font-size: 14px; line-height: 1.5;">Estimado equipo, se ha recibido una nueva orden. A continuación, los detalles:</p>
           
           <div style="background-color: #f8f8f8; padding: 15px; border-radius: 6px; margin: 15px 0;">
@@ -89,7 +89,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
             <h2 style="font-size: 16px; color: #333333; margin: 0 0 10px 0;">Ítems de la Orden</h2>
             <table style="width: 100%; border-collapse: collapse; font-size: 14px; color: #333333;">
               <thead>
-                <tr style="background-color: #BA0505; color: #ffffff;">
+                <tr style="background-color:rgb(83, 0, 0); color: #ffffff;">
                   <th style="padding: 8px; text-align: left; font-weight: bold;">Ítem</th>
                   <th style="padding: 8px; text-align: center; font-weight: bold;">Cantidad</th>
                   <th style="padding: 8px; text-align: right; font-weight: bold;">Precio</th>
