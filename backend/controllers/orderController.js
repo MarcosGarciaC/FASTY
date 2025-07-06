@@ -53,7 +53,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
     const cafeteriaMailOptions = {
       from: '"FASTY" <no-reply@fasty.com>',
       to: cafeteriaEmail,
-      subject: 'Nueva Orden Recibida - FASTY',
+      subject: 'Nueva Orden',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; background-color: #ffffff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px;">
           <h1 style="color: #BA0505; font-size: 22px; text-align: center; margin-bottom: 20px;">Nueva Orden para ${cafeteria.name}</h1>
@@ -112,7 +112,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
     await transporter.sendMail(cafeteriaMailOptions);
   } catch (error) {
     console.error('Error sending email:', error);
-    throw error; // Propagate error to be handled by the caller
+    throw error;
   }
 };
 
@@ -178,7 +178,7 @@ const getOrdersByCafeteria = async (req, res) => {
       return res.status(400).json({ success: false, message: "cafeteria_id is required" });
     }
     const orders = await orderModel.find({ cafeteria_id })
-      .populate('user_id', 'full_name email') // Updated to use full_name
+      .populate('user_id', 'full_name email')
       .populate('cafeteria_id', 'name')
       .populate('items.food_id', 'name price');
 
@@ -222,7 +222,7 @@ const getOrderDetails = async (req, res) => {
   try {
     const { order_id } = req.params;
     const order = await orderModel.findById(order_id)
-      .populate('user_id', 'full_name email') // Updated to use full_name
+      .populate('user_id', 'full_name email')
       .populate('cafeteria_id', 'name')
       .populate('items.food_id', 'name price description');
 
@@ -245,7 +245,7 @@ const getOrdersByUser = async (req, res) => {
       return res.status(400).json({ success: false, message: "user_id is required" });
     }
     const orders = await orderModel.find({ user_id })
-      .populate('user_id', 'full_name email') // Updated to use full_name
+      .populate('user_id', 'full_name email')
       .populate('cafeteria_id', 'name')
       .populate('items.food_id', 'name price')
       .sort({ createdAt: -1 });
