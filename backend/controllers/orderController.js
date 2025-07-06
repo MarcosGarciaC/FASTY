@@ -57,7 +57,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; background-color: #ffffff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px;">
           <h1 style="color: #BA0505; font-size: 22px; text-align: center; margin-bottom: 20px;">Nueva Orden para ${cafeteria.name}</h1>
-          <p style="color: #333333; font-size: 14px; line-height: 1.5;">Estimado equipo, se ha recibido una nueva orden. A continuación, los detalles:</p>
+          <p style="color: #333333; font-size: 14px; line-height: 1.5;">Se ha recibido una nueva orden. A continuación, los detalles:</p>
           
           <div style="background-color: #f8f8f8; padding: 15px; border-radius: 6px; margin: 15px 0;">
             <h2 style="font-size: 16px; color: #333333; margin: 0 0 10px 0;">Detalles de la Orden</h2>
