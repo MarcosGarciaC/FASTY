@@ -102,14 +102,6 @@ const Order = () => {
   return (
     <div className="order-container">
       <h2>Tus Órdenes</h2>
-      <button 
-        className="toggle-cancelled-btn" 
-        onClick={() => setShowCancelled(!showCancelled)}
-      >
-        <FontAwesomeIcon icon={faTrash} className="toggle-icon" />
-        {showCancelled ? 'Ocultar Canceladas' : 'Mostrar Canceladas'} ({cancelledOrders.length})
-      </button>
-
       {/* Sección de órdenes pendientes */}
       <div className="order-section">
         <h3 className="order-section-title">Órdenes Pendientes</h3>
@@ -133,6 +125,14 @@ const Order = () => {
           </div>
         )}
       </div>
+
+       <button 
+        className="toggle-cancelled-btn" 
+        onClick={() => setShowCancelled(!showCancelled)}
+      >
+        <FontAwesomeIcon icon={faTrash} className="toggle-icon" />
+        {showCancelled ? 'Ocultar Canceladas' : 'Mostrar Canceladas'} ({cancelledOrders.length})
+      </button>
 
       {/* Sección de órdenes canceladas */}
       {showCancelled && (
