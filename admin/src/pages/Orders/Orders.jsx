@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import './Orders.css';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faTrash } from '@fortawesome/free-solid-svg-icons';
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showCancelled, setShowCancelled] = useState(false);
   const cafeteriaId = localStorage.getItem("cafeteria_id");
 
-  const statusOptions = ['pending', 'completed'];
+  const statusOptions = ['pending', 'completed', 'cancelled'];
 
   useEffect(() => {
     let intervalId;
@@ -16,7 +19,18 @@ const Orders = () => {
         const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/cafeteria/${cafeteriaId}`);
         const data = await res.json();
         if (data.success) {
-          setOrders(data.data);
+          // Update orders locally to mark Expired as cancelled (fallback for frontend)
+          const updatedOrders = data.data.map(order => {
+            if (order.status !== 'completed' && order.status !== 'cancelled') {
+              const pickupTime = new Date(order.pickup_time);
+              const now = new Date();
+              if (pickupTime < now) {
+                return { ...order, status: 'cancelled', updated: true };
+              }
+            }
+            return order;
+          });
+          setOrders(updatedOrders);
         }
       } catch (error) {
         console.error("Error fetching orders:", error);
@@ -82,17 +96,18 @@ const Orders = () => {
   if (!cafeteriaId) return <div className="error">No cafeteria ID found</div>;
 
   const pendingOrders = orders
-    .filter(order => order.status !== 'completed')
+    .filter(order => order.status !== 'completed' && order.status !== 'cancelled')
     .sort((a, b) => new Date(a.pickup_time) - new Date(b.pickup_time));
 
   const completedOrders = orders.filter(order => order.status === 'completed');
+  const cancelledOrders = orders.filter(order => order.status === 'cancelled');
 
   const renderOrder = (order) => (
     <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
       <div className="order-header">
         <div className="order-meta">
           <span className="order-number">#{order.confirmation_code}</span>
-          <span className="order-customer">{order.user_id?.name || 'Customer'}</span>
+          <span className="order-customer">{order.user_id?.full_name || 'Customer'}</span>
         </div>
         <div className="order-time">
           {new Date(order.pickup_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -131,30 +146,54 @@ const Orders = () => {
     <div className="orders-container">
       <header className="orders-header">
         <h1>Ordenes</h1>
-        <div className="refresh-info">Auto-refreshing every 5 seconds</div>
+        <div className="header-controls">
+          <button 
+            className="toggle-cancelled-btn" 
+            onClick={() => setShowCancelled(!showCancelled)}
+          >
+            <FontAwesomeIcon icon={faTrash} className="toggle-icon" />
+            {showCancelled ? 'Mostrar Pendientes/Completados' : 'Mostrar Cancelados'} ({cancelledOrders.length})
+          </button>
+          <div className="refresh-info">Auto-refreshing every 5 seconds</div>
+        </div>
       </header>
 
-      <section className="orders-section">
-        <h2>Pendientes ({pendingOrders.length})</h2>
-        {pendingOrders.length > 0 ? (
-          <div className="orders-list">
-            {pendingOrders.map(renderOrder)}
-          </div>
-        ) : (
-          <div className="empty-state">No hay ordenes pendientes</div>
-        )}
-      </section>
+      {showCancelled ? (
+        <section className="orders-section">
+          <h2>Cancelados ({cancelledOrders.length})</h2>
+          {cancelledOrders.length > 0 ? (
+            <div className="orders-list">
+              {cancelledOrders.map(renderOrder)}
+            </div>
+          ) : (
+            <div className="empty-state">No hay ordenes canceladas</div>
+          )}
+        </section>
+      ) : (
+        <>
+          <section className="orders-section">
+            <h2>Pendientes ({pendingOrders.length})</h2>
+            {pendingOrders.length > 0 ? (
+              <div className="orders-list">
+                {pendingOrders.map(renderOrder)}
+              </div>
+            ) : (
+              <div className="empty-state">No hay ordenes pendientes</div>
+            )}
+          </section>
 
-      <section className="orders-section">
-        <h2>Completados ({completedOrders.length})</h2>
-        {completedOrders.length > 0 ? (
-          <div className="orders-list">
-            {completedOrders.map(renderOrder)}
-          </div>
-        ) : (
-          <div className="empty-state">No hay ordenes completas</div>
-        )}
-      </section>
+          <section className="orders-section">
+            <h2>Completados ({completedOrders.length})</h2>
+            {completedOrders.length > 0 ? (
+              <div className="orders-list">
+                {completedOrders.map(renderOrder)}
+              </div>
+            ) : (
+              <div className="empty-state">No hay ordenes completas</div>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 };

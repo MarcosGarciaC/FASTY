@@ -177,6 +177,17 @@ const getOrdersByCafeteria = async (req, res) => {
     if (!cafeteria_id) {
       return res.status(400).json({ success: false, message: "cafeteria_id is required" });
     }
+
+    // Update orders with expired pickup_time to cancelled
+    await orderModel.updateMany(
+      {
+        cafeteria_id,
+        status: { $nin: ['completed', 'cancelled'] },
+        pickup_time: { $lt: new Date() }
+      },
+      { $set: { status: 'cancelled', updated_at: new Date() } }
+    );
+
     const orders = await orderModel.find({ cafeteria_id })
       .populate('user_id', 'full_name email')
       .populate('cafeteria_id', 'name')
@@ -202,7 +213,7 @@ const updateOrderStatus = async (req, res) => {
 
     const updatedOrder = await orderModel.findByIdAndUpdate(
       order_id,
-      { status },
+      { status, updated_at: new Date() },
       { new: true }
     );
 
@@ -210,7 +221,7 @@ const updateOrderStatus = async (req, res) => {
       return res.status(404).json({ success: false, message: "Order not found" });
     }
 
-    res.json({ success: true, message: "Order status updated", data: updatedOrder });
+    res.json({ success: true, message: "Order status updated", data: unifiedOrder });
   } catch (error) {
     console.error('Error updating order status:', error);
     res.status(500).json({ success: false, message: "Error updating order status" });
