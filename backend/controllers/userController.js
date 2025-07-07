@@ -1,7 +1,7 @@
 import userModel from "../models/userModel.js";
-import jwt from 'jsonwebtoken'
-import bcrypt from 'bcrypt'
-import validator from 'validator'
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcrypt';
+import validator from 'validator';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 
@@ -24,13 +24,33 @@ const sendVerificationEmail = async (user) => {
     from: '"FASTY" <no-reply@fasty.com>',
     to: user.email,
     subject: 'Confirma tu cuenta',
-    html: `<p>Gracias por registrarte. Haz clic en el siguiente enlace para activar tu cuenta:</p>
-           <a href="${link}">${link}</a>`
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #000; color: #ffffff; padding: 20px; border-radius: 8px; text-align: center;">
+        <img src="https://fastynn.netlify.app/assets/fasty_logo-BL5_-Dqk.png" alt="Fasty Logo" style="width: 90px; height: 90px; margin: 10px auto; display: block;">
+        <h2 style="color: #ffffff; font-size: 20px; margin-bottom: 20px;">¡Bienvenido a FASTY!</h2>
+        <p style="color: #808080; font-size: 14px; margin-bottom: 20px;">
+          Gracias por registrarte. Por favor, haz clic en el botón de abajo para verificar tu cuenta y comenzar a usar FASTY.
+        </p>
+        <a href="${link}" style="background-color: #0095f6; color: #ffffff; padding: 10px 20px; border-radius: 10px; text-decoration: none; font-size: 14px; font-weight: 400; display: inline-block; transition: background-color 0.3s ease;">
+          Verificar Cuenta
+        </a>
+        <p style="color: #808080; font-size: 12px; margin-top: 20px;">
+          Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
+          <a href="${link}" style="color: #0095f6; text-decoration: none;">${link}</a>
+        </p>
+        <p style="color: #808080; font-size: 12px; margin-top: 20px;">
+          Si no te registraste en FASTY, ignora este correo.
+        </p>
+        <hr style="border: 1px solid #333; margin: 20px 0;">
+        <p style="color: #808080; font-size: 12px;">
+          © 2025 FASTY. Todos los derechos reservados.
+        </p>
+      </div>
+    `
   };
 
   await transporter.sendMail(mailOptions);
 };
-
 
 // login user
 const loginUser = async (req, res) => {
@@ -38,19 +58,21 @@ const loginUser = async (req, res) => {
   try {
     const user = await userModel.findOne({ email });
     if (!user) {
-      return res.json({ success: false, message: "User Doesn't exist" });
+      return res.json({ success: false, message: "El usuario no existe" });
+    }
+
+    if (!['student', 'professor', 'admin_worker'].includes(user.role)) {
+      return res.json({ success: false, message: "Rol de usuario no permitido" });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
-
     if (!isMatch) {
-      return res.json({ success: false, message: "Invalid credentials" });
+      return res.json({ success: false, message: "Credenciales inválidas" });
     }
 
     if (user.status !== 'active') {
       return res.json({ success: false, message: "Debes confirmar tu correo para iniciar sesión" });
     }
-
 
     const token = createToken(user._id);
     res.json({
@@ -63,26 +85,29 @@ const loginUser = async (req, res) => {
         role: user.role,
       }
     });
-  }
-  catch (error) {
+  } catch (error) {
     console.log(error);
-    res.json({ success: false, message: "Error" })
+    res.json({ success: false, message: "Error al iniciar sesión" });
   }
-}
+};
 
 const createToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET)
-}
-
+  return jwt.sign({ id }, process.env.JWT_SECRET);
+};
 
 // register user
 const registerUser = async (req, res) => {
-  const { full_name, email, password, phone, profile_image, role } = req.body;
+  const { full_name, email, password, phone, role } = req.body;
   try {
     // Verificar si ya existe
     const exists = await userModel.findOne({ email });
     if (exists) {
       return res.json({ success: false, message: "El usuario ya existe" });
+    }
+
+    // Validar rol
+    if (!['student', 'professor', 'admin_worker'].includes(role)) {
+      return res.json({ success: false, message: "Rol no válido. Debe ser estudiante, profesor o personal administrativo" });
     }
 
     // Validaciones básicas
@@ -104,19 +129,16 @@ const registerUser = async (req, res) => {
       email,
       password: hashedPassword,
       phone,
-      profile_image,
       role,
       status: 'pending'
     });
 
-    await newUser.save(); // guardar primero
+    await newUser.save();
 
     // Enviar correo de verificación
     await sendVerificationEmail(newUser);
 
-    // Respuesta sin token (porque aún no está verificado)
     res.json({ success: true, message: "Te hemos enviado un correo para verificar tu cuenta" });
-
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: "Error durante el registro" });
@@ -131,17 +153,17 @@ const updatePassword = async (req, res) => {
     const user = await userModel.findOne({ email });
 
     if (!user) {
-      return res.json({ success: false, message: "User not found" });
+      return res.json({ success: false, message: "Usuario no encontrado" });
     }
 
     const isMatch = await bcrypt.compare(currentPassword, user.password);
 
     if (!isMatch) {
-      return res.json({ success: false, message: "Current password is incorrect" });
+      return res.json({ success: false, message: "La contraseña actual es incorrecta" });
     }
 
     if (newPassword.length < 8) {
-      return res.json({ success: false, message: "New password must be at least 8 characters" });
+      return res.json({ success: false, message: "La nueva contraseña debe tener al menos 8 caracteres" });
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -150,15 +172,14 @@ const updatePassword = async (req, res) => {
     user.password = hashedPassword;
     await user.save();
 
-    res.json({ success: true, message: "Password updated successfully" });
-
+    res.json({ success: true, message: "Contraseña actualizada exitosamente" });
   } catch (error) {
     console.log(error);
-    res.json({ success: false, message: "Error updating password" });
+    res.json({ success: false, message: "Error al actualizar la contraseña" });
   }
 };
 
-
+// verify email
 const verifyEmail = async (req, res) => {
   const { token, email } = req.query;
 
@@ -179,5 +200,4 @@ const verifyEmail = async (req, res) => {
   }
 };
 
-
-export { loginUser, registerUser, updatePassword, verifyEmail }
+export { loginUser, registerUser, updatePassword, verifyEmail };

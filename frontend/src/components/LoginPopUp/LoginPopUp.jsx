@@ -12,7 +12,8 @@ const LoginPopUp = ({ setShowLogin }) => {
     email: "",
     password: "",
     full_name: "",
-    phone: ""
+    phone: "",
+    role: "student" // Default role
   });
   const [showPhone, setShowPhone] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
@@ -61,11 +62,10 @@ const LoginPopUp = ({ setShowLogin }) => {
 
     const response = await axios.post(newUrl, {
       ...data,
-      ...(currState === "Sign Up" && { full_name: data.full_name, phone: data.phone })
+      ...(currState === "Sign Up" && { full_name: data.full_name, phone: data.phone, role: data.role })
     });
     if (response.data.success) {
       if (response.data.token) {
-        // Caso: Login exitoso o cuenta verificada
         setToken(response.data.token);
         localStorage.setItem("token", response.data.token);
         if (response.data.user && response.data.user._id) {
@@ -73,29 +73,27 @@ const LoginPopUp = ({ setShowLogin }) => {
         }
         setShowLogin(false);
       } else {
-        // Caso: Registro exitoso, pero cuenta pendiente de verificación
         alert("✅ Registro exitoso. Revisa tu correo para confirmar tu cuenta antes de iniciar sesión.");
         setCurrState("Login");
       }
     } else {
       alert(response.data.message);
     }
-
   };
 
-
   useEffect(() => {
-  setData({
-    email: "",
-    password: "",
-    full_name: "",
-    phone: ""
-  });
-  setShowPhone(false);
-  setShowEmail(false);
-  setShowPassword(false);
-  setEmailError(false);
-}, [currState]);
+    setData({
+      email: "",
+      password: "",
+      full_name: "",
+      phone: "",
+      role: "student"
+    });
+    setShowPhone(false);
+    setShowEmail(false);
+    setShowPassword(false);
+    setEmailError(false);
+  }, [currState]);
 
   return (
     <div className='login-popup'>
@@ -116,6 +114,17 @@ const LoginPopUp = ({ setShowLogin }) => {
                 required
                 className={`input-field ${data.full_name.trim().length > 0 ? 'filled' : ''}`}
               />
+              <select
+                name="role"
+                onChange={onChangeHandler}
+                value={data.role}
+                required
+                className={`input-field ${data.role ? 'filled' : ''}`}
+              >
+                <option value="student">Estudiante</option>
+                <option value="professor">Profesor</option>
+                <option value="admin_worker">Personal Administrativo</option>
+              </select>
               {showPhone && (
                 <input
                   type="text"
@@ -174,7 +183,7 @@ const LoginPopUp = ({ setShowLogin }) => {
                 type="password"
                 name="password"
                 onChange={onChangeHandler}
-                value={data.password} // Fixed typo
+                value={data.password}
                 placeholder="Contraseña"
                 required
                 className={`input-field ${data.password.trim().length > 0 ? 'filled' : ''}`}

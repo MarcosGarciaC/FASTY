@@ -53,7 +53,8 @@
   margin: 30px 0 20px 0;
 }
 
-.login-popup-inputs input {
+.login-popup-inputs input,
+.login-popup-inputs select {
   background-color: #333;
   color: #999;
   border: 1px solid #444;
@@ -76,7 +77,7 @@
 }
 
 .input-field.error {
-  border: 2px solid #ff0000; /* Borde rojo para correo inválido */
+  border: 2px solid #ff0000;
 }
 
 .email-error {
@@ -94,7 +95,8 @@
   }
 }
 
-.login-popup-inputs input::placeholder {
+.login-popup-inputs input::placeholder,
+.login-popup-inputs select::placeholder {
   color: #999;
 }
 
