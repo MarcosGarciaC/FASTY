@@ -61,7 +61,7 @@ const loginUser = async (req, res) => {
       return res.json({ success: false, message: "El usuario no existe" });
     }
 
-    if (!['student', 'professor', 'admin_worker'].includes(user.role)) {
+    if (!['student', 'professor', 'admin_worker','cafeteria_owner','cafeteria_employee'].includes(user.role)) {
       return res.json({ success: false, message: "Rol de usuario no permitido" });
     }
 
