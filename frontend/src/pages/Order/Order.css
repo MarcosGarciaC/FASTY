@@ -21,7 +21,7 @@
   letter-spacing: 1px;
 }
 
-/* Sección de órdenes (pendientes o completadas) */
+/* Sección de órdenes (pendientes, completadas o canceladas) */
 .order-section {
   margin-bottom: 40px;
 }
@@ -192,6 +192,35 @@
   margin-top: 10px;
 }
 
+/* Botón para toggle de órdenes canceladas */
+.toggle-cancelled-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #BA0505;
+  background: #fff;
+  border: 1px solid #BA0505;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  margin-bottom: 30px;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 300px;
+}
+
+.toggle-cancelled-btn:hover {
+  background: #BA0505;
+  color: #fff;
+}
+
+.toggle-icon {
+  font-size: 16px;
+}
+
 /* Animación de entrada */
 @keyframes fadeIn {
   from {
@@ -230,5 +259,15 @@
 
   .order-section-title {
     font-size: 20px;
+  }
+
+  .toggle-cancelled-btn {
+    padding: 8px 16px;
+    font-size: 14px;
+    max-width: 250px;
+  }
+
+  .toggle-icon {
+    font-size: 14px;
   }
 }
