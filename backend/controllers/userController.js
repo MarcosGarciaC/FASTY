@@ -200,4 +200,38 @@ const verifyEmail = async (req, res) => {
   }
 };
 
-export { loginUser, registerUser, updatePassword, verifyEmail };
+// fetch cafeteria workers
+const getCafeteriaWorkers = async (req, res) => {
+  const { cafeteria_id } = req.params;
+
+  try {
+    // Fetch the owner (cafeteria_owner)
+    const owner = await userModel.findOne({ 
+      role: 'cafeteria_owner', 
+      _id: (await cafetinModel.findById(cafeteria_id)).owner_id 
+    }).select('full_name email role');
+
+    // Fetch employees (cafeteria_employee) associated with the cafeteria
+    const employees = await userModel.find({ 
+      role: 'cafeteria_employee', 
+      cafeteria_id 
+    }).select('full_name email role');
+
+    if (!owner) {
+      return res.json({ success: false, message: "Propietario no encontrado" });
+    }
+
+    // Combine and prioritize owner at the top
+    const workers = [
+      { ...owner.toObject(), isOwner: true },
+      ...employees.map(emp => ({ ...emp.toObject(), isOwner: false }))
+    ];
+
+    res.json({ success: true, workers });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ success: false, message: "Error al obtener los trabajadores" });
+  }
+};
+
+export { loginUser, registerUser, updatePassword, verifyEmail, getCafeteriaWorkers };
