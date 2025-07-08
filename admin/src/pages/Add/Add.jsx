@@ -5,8 +5,6 @@ import { toast } from 'react-toastify';
 
 const Add = ({ url }) => {
   const [image, setImage] = useState(null);
-  const [hasDiscount, setHasDiscount] = useState(false);
-  const [discountPercentage, setDiscountPercentage] = useState('');
   const [data, setData] = useState({
     name: '',
     description: '',
@@ -47,15 +45,6 @@ const Add = ({ url }) => {
     fetchCafeteriaId();
   }, [url]);
 
-  const calculateFinalPrice = () => {
-    const price = Number(data.price);
-    if (!price || isNaN(price)) return '';
-    if (!hasDiscount || !discountPercentage) return price.toFixed(2);
-    const discount = Number(discountPercentage);
-    if (isNaN(discount) || discount <= 0 || discount > 100) return price.toFixed(2);
-    return (price - (price * discount) / 100).toFixed(2);
-  };
-
   const validateForm = () => {
     const newErrors = {};
 
@@ -75,7 +64,7 @@ const Add = ({ url }) => {
       newErrors.name = 'Name must be between 3 and 100 characters';
     }
 
-    // Description validation
+    // Description validation (optional, only check max length)
     if (data.description.length > 500) {
       newErrors.description = 'Description must be less than 500 characters';
     }
@@ -94,7 +83,7 @@ const Add = ({ url }) => {
       newErrors.category = 'Invalid category selected';
     }
 
-    // Ingredients validation
+    // Ingredients validation (optional, only check max length)
     if (data.ingredients.length > 300) {
       newErrors.ingredients = 'Ingredients must be less than 300 characters';
     }
@@ -120,16 +109,6 @@ const Add = ({ url }) => {
       newErrors.cafeteria_id = 'Cafeteria ID is required';
     }
 
-    // Discount percentage validation
-    if (hasDiscount) {
-      const discount = Number(discountPercentage);
-      if (!discountPercentage) {
-        newErrors.discountPercentage = 'Discount percentage is required';
-      } else if (isNaN(discount) || discount <= 0 || discount > 100) {
-        newErrors.discountPercentage = 'Discount must be a number between 1 and 100';
-      }
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -140,6 +119,7 @@ const Add = ({ url }) => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
+    // Clear error for field on change
     setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
@@ -162,11 +142,6 @@ const Add = ({ url }) => {
     formData.append('daily_quantity', data.daily_quantity);
     formData.append('cafeteria_id', data.cafeteria_id);
     formData.append('image', image);
-    if (hasDiscount) {
-      formData.append('discount_percentage', Number(discountPercentage));
-    } else {
-      formData.append('discount_percentage', 0);
-    }
 
     try {
       const response = await axios.post(`${url}/api/food/add`, formData);
@@ -183,8 +158,6 @@ const Add = ({ url }) => {
           cafeteria_id: data.cafeteria_id,
         });
         setImage(null);
-        setHasDiscount(false);
-        setDiscountPercentage('');
         setErrors({});
         toast.success(response.data.message);
       } else {
@@ -253,7 +226,7 @@ const Add = ({ url }) => {
 
         <div className="form-row">
           <div className="form-group">
-            <label>Categoría</label>
+            <label>Categoria</label>
             <select onChange={onChangeHandler} value={data.category} name="category">
               <option value="Almuerzo">Almuerzo</option>
               <option value="Bebida">Bebida</option>
@@ -273,47 +246,6 @@ const Add = ({ url }) => {
               step="0.01"
             />
             {errors.price && <span className="error">{errors.price}</span>}
-          </div>
-        </div>
-
-        <div className="form-group checkbox-group">
-          <label>
-            <input
-              type="checkbox"
-              checked={hasDiscount}
-              onChange={(e) => {
-                setHasDiscount(e.target.checked);
-                setDiscountPercentage('');
-                setErrors((prev) => ({ ...prev, discountPercentage: '' }));
-              }}
-            />
-            ¿Desea añadir un descuento?
-          </label>
-        </div>
-
-        <div className="form-row">
-          <div className="form-group">
-            <label>Porcentaje de Descuento</label>
-            <input
-              type="number"
-              value={discountPercentage}
-              onChange={(e) => {
-                setDiscountPercentage(e.target.value);
-                setErrors((prev) => ({ ...prev, discountPercentage: '' }));
-              }}
-              placeholder="e.g. 10"
-              disabled={!hasDiscount}
-            />
-            {errors.discountPercentage && <span className="error">{errors.discountPercentage}</span>}
-          </div>
-          <div className="form-group">
-            <label>Precio Final</label>
-            <input
-              type="text"
-              value={calculateFinalPrice()}
-              readOnly
-              placeholder="Precio final"
-            />
           </div>
         </div>
 
