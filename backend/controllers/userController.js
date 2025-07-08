@@ -1,4 +1,5 @@
 import userModel from "../models/userModel.js";
+import cafetinModel from "../models/cafetinModel.js"; // Add this import
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import validator from 'validator';
@@ -205,21 +206,32 @@ const getCafeteriaWorkers = async (req, res) => {
   const { cafeteria_id } = req.params;
 
   try {
+    // Validate cafeteria_id
+    if (!cafeteria_id.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ success: false, message: "ID de cafetería inválido" });
+    }
+
+    // Fetch the cafeteria to get owner_id
+    const cafeteria = await cafetinModel.findById(cafeteria_id);
+    if (!cafeteria) {
+      return res.status(404).json({ success: false, message: "Cafetería no encontrada" });
+    }
+
     // Fetch the owner (cafeteria_owner)
     const owner = await userModel.findOne({ 
       role: 'cafeteria_owner', 
-      _id: (await cafetinModel.findById(cafeteria_id)).owner_id 
+      _id: cafeteria.owner_id 
     }).select('full_name email role');
+
+    if (!owner) {
+      return res.status(404).json({ success: false, message: "Propietario no encontrado" });
+    }
 
     // Fetch employees (cafeteria_employee) associated with the cafeteria
     const employees = await userModel.find({ 
       role: 'cafeteria_employee', 
       cafeteria_id 
     }).select('full_name email role');
-
-    if (!owner) {
-      return res.json({ success: false, message: "Propietario no encontrado" });
-    }
 
     // Combine and prioritize owner at the top
     const workers = [
@@ -229,8 +241,8 @@ const getCafeteriaWorkers = async (req, res) => {
 
     res.json({ success: true, workers });
   } catch (error) {
-    console.log(error);
-    res.status(500).json({ success: false, message: "Error al obtener los trabajadores" });
+    console.error('Error in getCafeteriaWorkers:', error);
+    res.status(500).json({ success: false, message: "Error al obtener los trabajadores", error: error.message });
   }
 };
 
