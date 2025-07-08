@@ -1,5 +1,5 @@
 import userModel from "../models/userModel.js";
-import cafetinModel from "../models/cafetinModel.js"; // Add this import
+import cafetinModel from "../models/cafetinModel.js";
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import validator from 'validator';
@@ -146,6 +146,63 @@ const registerUser = async (req, res) => {
   }
 };
 
+// register cafeteria employee
+const registerCafeteriaEmployee = async (req, res) => {
+  const { full_name, email, password, phone, cafeteria_id } = req.body;
+  try {
+    // Verificar si el usuario ya existe
+    const exists = await userModel.findOne({ email });
+    if (exists) {
+      return res.json({ success: false, message: "El usuario ya existe" });
+    }
+
+    // Validar cafeteria_id
+    if (!cafeteria_id.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ success: false, message: "ID de cafetería inválido" });
+    }
+
+    // Verificar si la cafetería existe
+    const cafeteria = await cafetinModel.findById(cafeteria_id);
+    if (!cafeteria) {
+      return res.status(404).json({ success: false, message: "Cafetería no encontrada" });
+    }
+
+    // Validaciones básicas
+    if (!validator.isEmail(email)) {
+      return res.json({ success: false, message: "Correo inválido" });
+    }
+
+    if (password.length < 8) {
+      return res.json({ success: false, message: "La contraseña debe tener al menos 8 caracteres" });
+    }
+
+    // Encriptar la contraseña
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Crear nuevo usuario con rol cafeteria_employee
+    const newUser = new userModel({
+      full_name,
+      email,
+      password: hashedPassword,
+      phone,
+      role: 'cafeteria_employee',
+      cafeteria_id,
+      status: 'pending'
+    });
+
+    await newUser.save();
+
+    // Enviar correo de verificación
+    await sendVerificationEmail(newUser);
+
+    res.json({ success: true, message: "Colaborador registrado. Se ha enviado un correo para verificar la cuenta." });
+  } catch (error) {
+    console.error('Error in registerCafeteriaEmployee:', error);
+    res.status(500).json({ success: false, message: "Error al registrar el colaborador", error: error.message });
+  }
+};
+
 // update password
 const updatePassword = async (req, res) => {
   const { email, currentPassword, newPassword } = req.body;
@@ -246,4 +303,4 @@ const getCafeteriaWorkers = async (req, res) => {
   }
 };
 
-export { loginUser, registerUser, updatePassword, verifyEmail, getCafeteriaWorkers };
+export { loginUser, registerUser, registerCafeteriaEmployee, updatePassword, verifyEmail, getCafeteriaWorkers };

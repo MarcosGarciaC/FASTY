@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../Context/AuthContext';
 import axios from 'axios';
+import AddCollaborator from '../../components/AddCollaborator/AddCollaborator';
 import './Coworkers.css';
 
 const Coworkers = () => {
@@ -8,53 +9,67 @@ const Coworkers = () => {
   const [workers, setWorkers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  const fetchWorkers = async () => {
+    const cafeteria_id = localStorage.getItem('cafeteria_id');
+    console.log('Cafeteria ID:', cafeteria_id);
+    console.log('Auth Token:', auth.token);
+    console.log('API URL:', `${import.meta.env.VITE_API_BASE_URL}/api/user/cafeteria/${cafeteria_id}/workers`);
+
+    if (!cafeteria_id || !auth.isAuthenticated) {
+      setError('No se encontró el ID de la cafetería o no estás autenticado');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/user/cafeteria/${cafeteria_id}/workers`, {
+        headers: { Authorization: `Bearer ${auth.token}` }
+      });
+
+      if (response.data.success) {
+        setWorkers(response.data.workers);
+      } else {
+        setError(response.data.message);
+      }
+    } catch (err) {
+      setError(`Error al cargar los trabajadores: ${err.message}`);
+      console.error('Fetch Error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchWorkers = async () => {
-      const cafeteria_id = localStorage.getItem('cafeteria_id');
-      if (!cafeteria_id || !auth.isAuthenticated) {
-        setError('No se encontró el ID de la cafetería o no estás autenticado');
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/user/cafeteria/${cafeteria_id}/workers`, {
-          headers: { Authorization: `Bearer ${auth.token}` }
-        });
-
-        if (response.data.success) {
-          setWorkers(response.data.workers);
-        } else {
-          setError(response.data.message);
-        }
-      } catch (err) {
-        setError('Error al cargar los trabajadores');
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchWorkers();
   }, [auth]);
+
+  const handleAddSuccess = () => {
+    setShowAddForm(false);
+    fetchWorkers(); // Refresh workers list
+  };
 
   if (!auth.isAuthenticated || !['admin', 'cafeteria_owner'].includes(auth.user?.role)) {
     return <div className="error-message">No tienes permiso para ver esta página</div>;
   }
 
-  if (loading) {
-    return <div className="loading">Cargando trabajadores...</div>;
-  }
-
-  if (error) {
-    return <div className="error-message">{error}</div>;
-  }
-
   return (
     <div className="coworkers-container">
       <h2>Colaboradores de la Cafetería</h2>
-      {workers.length === 0 ? (
+      <button
+        className="submit-btn"
+        onClick={() => setShowAddForm(!showAddForm)}
+        style={{ marginBottom: '20px' }}
+      >
+        {showAddForm ? 'Cerrar Formulario' : 'Agregar Colaborador'}
+      </button>
+      {showAddForm && <AddCollaborator onSuccess={handleAddSuccess} />}
+      {loading ? (
+        <div className="loading">Cargando trabajadores...</div>
+      ) : error ? (
+        <div className="error-message">{error}</div>
+      ) : workers.length === 0 ? (
         <p>No hay trabajadores asociados a esta cafetería.</p>
       ) : (
         <ul className="workers-list">
