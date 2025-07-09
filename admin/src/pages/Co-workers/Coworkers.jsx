@@ -15,7 +15,7 @@ const Coworkers = () => {
     const cafeteria_id = localStorage.getItem('cafeteria_id');
     console.log('Cafeteria ID:', cafeteria_id);
     console.log('Auth Token:', auth.token);
-    console.log('API URL:', `${import.meta.env.VITE_API_BASE_URL}/api/user/cafeteria/${cafeteria_id}/workers`);
+    console.log('API URL:', `${import.meta.env.VITE_API_BASE_URL}/api/collaborators/cafeteria/${cafeteria_id}`);
 
     if (!cafeteria_id || !auth.isAuthenticated) {
       setError('No se encontró el ID de la cafetería o no estás autenticado');
@@ -24,7 +24,7 @@ const Coworkers = () => {
     }
 
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/user/cafeteria/${cafeteria_id}/workers`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/collaborators/cafeteria/${cafeteria_id}`, {
         headers: { Authorization: `Bearer ${auth.token}` }
       });
 

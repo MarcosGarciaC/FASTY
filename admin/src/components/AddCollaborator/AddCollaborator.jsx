@@ -30,6 +30,9 @@ const AddCollaborator = ({ onSuccess }) => {
     if (formData.password.length < 8) {
       newErrors.password = 'La contraseña debe tener al menos 8 caracteres';
     }
+    if (formData.phone && !/^\+?\d{10,15}$/.test(formData.phone)) {
+      newErrors.phone = 'Teléfono inválido';
+    }
     return newErrors;
   };
 
@@ -45,21 +48,21 @@ const AddCollaborator = ({ onSuccess }) => {
     setMessage('');
 
     try {
-      const cafeteria_id = localStorage.getItem('cafeteria_id');
-      if (!cafeteria_id) {
+      const cafetin_id = localStorage.getItem('cafeteria_id');
+      if (!cafetin_id) {
         setMessage('Error: No se encontró el ID de la cafetería');
         setIsSubmitting(false);
         return;
       }
 
       const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL}/api/user/cafeteria/employee`,
-        { ...formData, cafeteria_id },
+        `${import.meta.env.VITE_API_BASE_URL}/api/collaborators/register`,
+        { ...formData, cafetin_id },
         { headers: { Authorization: `Bearer ${auth.token}` } }
       );
 
       if (response.data.success) {
-        setMessage('Colaborador registrado con éxito. Se ha enviado un correo de verificación.');
+        setMessage('Colaborador registrado exitosamente. Ya puede iniciar sesión.');
         setFormData({ full_name: '', email: '', password: '', phone: '' });
         if (onSuccess) onSuccess(); // Trigger refresh of workers list
       } else {
