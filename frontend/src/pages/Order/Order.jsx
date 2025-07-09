@@ -123,7 +123,7 @@ const Order = () => {
           <div className="order-list">
             {completedOrders.map(renderOrderCard)}
           </div>
-        )}
+        )} 
       </div>
 
        <button 
