@@ -78,6 +78,7 @@ const Coworkers = () => {
               <div className="worker-info">
                 <span className="worker-name">{worker.full_name}</span>
                 <span className="worker-email">{worker.email}</span>
+                <span className="worker-phone">{worker.phone || 'No registrado'}</span>
                 <span className="worker-role">
                   {worker.isOwner ? 'Propietario' : 'Empleado'}
                 </span>

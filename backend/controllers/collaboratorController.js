@@ -151,7 +151,7 @@ const getCafeteriaWorkers = async (req, res) => {
     const employees = await collaboratorModel.find({ 
       role: 'cafeteria_employee', 
       cafetin_id 
-    }).select('full_name email role');
+    }).select('full_name email phone role');
 
     // Return employees
     const workers = employees.map(emp => ({ ...emp.toObject(), isOwner: false }));
