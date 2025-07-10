@@ -7,14 +7,19 @@ const FoodDisplay = ({ cafeteriaId }) => {
   const { food_list } = useContext(StoreContext);
   const [selectedCategories, setSelectedCategories] = useState(['Menú']);
 
+  // 👉 INICIO: añadido para la barra de búsqueda
+  const [searchTerm, setSearchTerm] = useState('');
+  // 👈 FIN
+
   // Set "Menú" as default when cafeteriaId changes
   useEffect(() => {
     if (cafeteriaId !== "All") {
       setSelectedCategories(['Menú']);
+      setSearchTerm(''); // 👉 INICIO: limpiar búsqueda al cambiar cafetería
     }
-  }, [cafeteriaId]);
+  }, [cafeteriaId]); // 👈 FIN
 
-  // If no cafeteria is selected, render nothing
+  // If no cafeteria is selected, render message
   if (cafeteriaId === "All") {
     return (
       <div className='food-display' id='food-display'>
@@ -23,17 +28,17 @@ const FoodDisplay = ({ cafeteriaId }) => {
     );
   }
 
-  // Get unique categories for the selected cafeteria, excluding "Menú" for desktop
+  // Obtener categorías únicas
   const desktopCategories = [...new Set(
     food_list
       .filter(item => item.cafeteria_id === cafeteriaId)
       .map(item => item.category || 'Uncategorized')
   )].sort();
 
-  // Handle category filter changes
+  // Manejo de selección de filtros
   const handleCategoryChange = (category) => {
     if (category === 'Menú') {
-      setSelectedCategories(['Menú']); // Select only "Menú", deselect others
+      setSelectedCategories(['Menú']);
     } else {
       setSelectedCategories(prev => {
         const newSelection = prev.includes(category)
@@ -44,12 +49,15 @@ const FoodDisplay = ({ cafeteriaId }) => {
     }
   };
 
-  // Group food items by category, filtered by selected categories
+  // 👉 INICIO: se agregó filtro por nombre además del existente
   const filteredFoodList = food_list.filter(item => 
-    item.cafeteria_id === cafeteriaId && 
-    (selectedCategories.includes('Menú') || selectedCategories.includes(item.category || 'Uncategorized'))
+    item.cafeteria_id === cafeteriaId &&
+    (selectedCategories.includes('Menú') || selectedCategories.includes(item.category || 'Uncategorized')) &&
+    item.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  // 👈 FIN
 
+  // Agrupado por categoría
   const foodByCategory = filteredFoodList.reduce((acc, item) => {
     const category = item.category || 'Uncategorized';
     if (!acc[category]) {
@@ -61,6 +69,19 @@ const FoodDisplay = ({ cafeteriaId }) => {
 
   return (
     <div className='food-display' id='food-display'>
+
+      {/* 👉 INICIO: Campo de búsqueda añadido */}
+      <div className='food-display-search'>
+        <input
+          type="text"
+          placeholder="Buscar platillos..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="food-search-input"
+        />
+      </div>
+      {/* 👈 FIN */}
+
       <div className='food-display-container'>
         <div className='food-display-filter'>
           <h3>Filtros por Categoría</h3>

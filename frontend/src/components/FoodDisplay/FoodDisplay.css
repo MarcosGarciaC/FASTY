@@ -2,6 +2,39 @@
   margin: 20px 20px;
 }
 
+/* 🔍 INICIO: Estilo para la barra de búsqueda */
+.food-display-search {
+  margin: 0 20px 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.food-search-input {
+  width: 100%;
+  max-width: 500px;
+  padding: 12px 18px;
+  font-size: 1rem;
+  font-family: 'Poppins', sans-serif;
+  border: 2px solid #f2b529;
+  border-radius: 25px;
+  outline: none;
+  box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  background-color: #fff;
+  color: #333;
+}
+
+.food-search-input::placeholder {
+  color: #aaa;
+  font-style: italic;
+}
+
+.food-search-input:focus {
+  border-color: #f2b529;
+  box-shadow: 0 0 0 3px rgba(242, 181, 41, 0.2);
+}
+/* 🔍 FIN */
+
 .food-display-container {
   display: flex;
   gap: 20px;
@@ -80,6 +113,17 @@
     margin: 15px;
   }
 
+  /* 🔍 INICIO: Estilo responsivo para barra de búsqueda */
+  .food-display-search {
+    margin: 0 15px 15px;
+  }
+
+  .food-search-input {
+    font-size: 0.95rem;
+    padding: 10px 16px;
+  }
+  /* 🔍 FIN */
+
   .food-display-container {
     flex-direction: column;
   }
@@ -90,11 +134,11 @@
   }
 
   .food-display-filter h3 {
-    display: none; /* Hide title in mobile view */
+    display: none;
   }
 
   .desktop-only {
-    display: none; /* Hide checkbox filters in mobile */
+    display: none;
   }
 
   .food-display-filter-mobile {

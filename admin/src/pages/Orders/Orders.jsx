@@ -1,12 +1,14 @@
+// Orders.jsx
 import React, { useState, useEffect } from 'react';
 import './Orders.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faTrash, faSearch } from '@fortawesome/free-solid-svg-icons';
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCancelled, setShowCancelled] = useState(false);
+  const [searchTerm, setSearchTerm] = useState(""); // ← Añadido: estado para búsqueda
   const cafeteriaId = localStorage.getItem("cafeteria_id");
 
   const statusOptions = ['pending', 'completed', 'cancelled'];
@@ -19,7 +21,6 @@ const Orders = () => {
         const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/cafeteria/${cafeteriaId}`);
         const data = await res.json();
         if (data.success) {
-          // Update orders locally to mark Expired as cancelled (fallback for frontend)
           const updatedOrders = data.data.map(order => {
             if (order.status !== 'completed' && order.status !== 'cancelled') {
               const pickupTime = new Date(order.pickup_time);
@@ -83,7 +84,7 @@ const Orders = () => {
     const pickup = new Date(pickupTime);
     const diffMs = pickup - now;
 
-    if (diffMs <= 0) return "Time expired";
+    if (diffMs <= 0) return "Tiempo expirado";
 
     const mins = Math.floor(diffMs / 60000);
     const hours = Math.floor(mins / 60);
@@ -92,22 +93,28 @@ const Orders = () => {
     return `${hours > 0 ? hours + "h " : ""}${remMins}min`;
   };
 
-  if (loading) return <div className="loading">Loading orders...</div>;
-  if (!cafeteriaId) return <div className="error">No cafeteria ID found</div>;
+  if (loading) return <div className="loading">Cargando órdenes...</div>;
+  if (!cafeteriaId) return <div className="error">No se encontró el ID de la cafetería</div>;
 
-  const pendingOrders = orders
-    .filter(order => order.status !== 'completed' && order.status !== 'cancelled')
-    .sort((a, b) => new Date(a.pickup_time) - new Date(b.pickup_time));
+  // Filtrar por término de búsqueda
+  const filteredOrders = orders.filter(order => {
+    const search = searchTerm.toLowerCase();
+    return (
+      order.confirmation_code?.toLowerCase().includes(search) ||
+      order.user_id?.full_name?.toLowerCase().includes(search)
+    );
+  });
 
-  const completedOrders = orders.filter(order => order.status === 'completed');
-  const cancelledOrders = orders.filter(order => order.status === 'cancelled');
+  const pendingOrders = filteredOrders.filter(order => order.status !== 'completed' && order.status !== 'cancelled');
+  const completedOrders = filteredOrders.filter(order => order.status === 'completed');
+  const cancelledOrders = filteredOrders.filter(order => order.status === 'cancelled');
 
   const renderOrder = (order) => (
     <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
       <div className="order-header">
         <div className="order-meta">
           <span className="order-number">#{order.confirmation_code}</span>
-          <span className="order-customer">{order.user_id?.full_name || 'Customer'}</span>
+          <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
         </div>
         <div className="order-time">
           {new Date(order.pickup_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -119,8 +126,8 @@ const Orders = () => {
         <div className="order-items">
           {order.items.map((item, idx) => (
             <div key={idx} className="order-item-row">
-              <span>{item.food_id?.name || 'Item'} × {item.quantity}</span>
-              <span>${(item.food_id?.price * item.quantity).toFixed(2)}</span>
+              <span>{item.food_id?.name || 'Platillo'} × {item.quantity}</span>
+              <span>C${(item.food_id?.price * item.quantity).toFixed(2)}</span>
             </div>
           ))}
         </div>
@@ -145,16 +152,27 @@ const Orders = () => {
   return (
     <div className="orders-container">
       <header className="orders-header">
-        <h1>Ordenes</h1>
+        <h1>Órdenes</h1>
         <div className="header-controls">
+          {/* Añadido: barra de búsqueda */}
+          <div className="search-bar">
+            <FontAwesomeIcon icon={faSearch} className="search-icon" />
+            <input
+              type="text"
+              placeholder="Buscar por nombre o código"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="search-input"
+            />
+          </div>
           <button 
             className="toggle-cancelled-btn" 
             onClick={() => setShowCancelled(!showCancelled)}
           >
             <FontAwesomeIcon icon={faTrash} className="toggle-icon" />
-            {showCancelled ? 'Mostrar Pendientes/Completados' : 'Mostrar Cancelados'} ({cancelledOrders.length})
+            {showCancelled ? 'Mostrar Activos' : 'Mostrar Cancelados'} ({cancelledOrders.length})
           </button>
-          <div className="refresh-info">Auto-refreshing every 5 seconds</div>
+          <div className="refresh-info">Actualizando cada 5 segundos</div>
         </div>
       </header>
 
@@ -166,7 +184,7 @@ const Orders = () => {
               {cancelledOrders.map(renderOrder)}
             </div>
           ) : (
-            <div className="empty-state">No hay ordenes canceladas</div>
+            <div className="empty-state">No hay órdenes canceladas</div>
           )}
         </section>
       ) : (
@@ -178,18 +196,18 @@ const Orders = () => {
                 {pendingOrders.map(renderOrder)}
               </div>
             ) : (
-              <div className="empty-state">No hay ordenes pendientes</div>
+              <div className="empty-state">No hay órdenes pendientes</div>
             )}
           </section>
 
           <section className="orders-section">
-            <h2>Completados ({completedOrders.length})</h2>
+            <h2>Completadas ({completedOrders.length})</h2>
             {completedOrders.length > 0 ? (
               <div className="orders-list">
                 {completedOrders.map(renderOrder)}
               </div>
             ) : (
-              <div className="empty-state">No hay ordenes completas</div>
+              <div className="empty-state">No hay órdenes completadas</div>
             )}
           </section>
         </>

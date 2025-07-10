@@ -1,3 +1,4 @@
+// List.jsx
 import React, { useEffect, useState } from 'react';
 import './List.css';
 import axios from "axios";
@@ -8,6 +9,7 @@ const List = ({ url }) => {
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({});
   const [imageFile, setImageFile] = useState(null);
+  const [searchTerm, setSearchTerm] = useState(""); // 🔸 Añadido: estado para la búsqueda
 
   useEffect(() => {
     fetchList();
@@ -22,11 +24,9 @@ const List = ({ url }) => {
       localStorage.setItem("cafeteria_id", caf.data.data._id);
       const foods = await axios.get(`${url}/api/food/list/by-cafeteria/${caf.data.data._id}`);
       if (foods.data.success) {
-        console.log("Fetched foods:", foods.data.data);
         setList(foods.data.data);
       }
     } catch (e) {
-      console.error("Fetch list error:", e);
       toast.error("Error loading foods");
     }
   };
@@ -66,7 +66,6 @@ const List = ({ url }) => {
         toast.error("Error updating food");
       }
     } catch (e) {
-      console.error("Save edit error:", e);
       toast.error("Error updating food");
     }
   };
@@ -84,11 +83,9 @@ const List = ({ url }) => {
         toast.error("Error deleting food");
       }
     } catch (e) {
-      console.error("Remove food error:", e);
       toast.error("Error deleting food");
     }
   };
-
 
   const handleChange = (e, key) => {
     const { value, type, checked } = e.target;
@@ -100,17 +97,31 @@ const List = ({ url }) => {
 
   const handleImage = e => {
     const file = e.target.files[0];
-    if (file) {
-      console.log("Selected image:", { name: file.name, size: file.size, type: file.type });
-      setImageFile(file);
-    }
+    if (file) setImageFile(file);
   };
+
+  const filteredList = list.filter(food =>
+    food.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <div className="list-container">
       <h1>Menú Items</h1>
+
+      {/* 🔸 INICIO: Barra de búsqueda estilizada */}
+      <div className="search-bar">
+        <input
+          type="text"
+          className="search-input"
+          placeholder="Buscar platillos..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+      {/* 🔸 FIN: Barra de búsqueda */}
+
       <div className="food-grid">
-        {list.map(food => (
+        {filteredList.map(food => (
           <div key={food._id} className="food-card">
             {editingId === food._id ? (
               <div className="edit-form">
@@ -127,12 +138,10 @@ const List = ({ url }) => {
                     )}
                     <input type="file" accept="image/*" onChange={handleImage} />
                   </div>
-
                   <div className="form-group">
                     <label>Nombre</label>
                     <input value={formData.name} onChange={(e) => handleChange(e, 'name')} />
                   </div>
-
                   <div className="form-group">
                     <label>Categoria</label>
                     <select value={formData.category} onChange={(e) => handleChange(e, 'category')}>
@@ -142,52 +151,32 @@ const List = ({ url }) => {
                       <option value="Reposteria">Reposteria</option>
                     </select>
                   </div>
-
                   <div className="form-group">
                     <label>Precio</label>
                     <input type="number" value={formData.price} onChange={(e) => handleChange(e, 'price')} step="0.01" />
                   </div>
-
                   <div className="form-group">
-                    <label>Descripción (opcional)</label>
+                    <label>Descripción</label>
                     <textarea value={formData.description} onChange={(e) => handleChange(e, 'description')} />
                   </div>
-
                   <div className="form-group">
-                    <label>Ingredientes (opcional)</label>
+                    <label>Ingredientes</label>
                     <textarea value={formData.ingredients} onChange={(e) => handleChange(e, 'ingredients')} />
                   </div>
                   <div className="form-group">
-                    <label>Tiempo de preparación (minutos)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.preparation_time || 0}
-                      onChange={(e) => handleChange(e, 'preparation_time')}
-                    />
+                    <label>Tiempo de preparación</label>
+                    <input type="number" value={formData.preparation_time} onChange={(e) => handleChange(e, 'preparation_time')} />
                   </div>
-
                   <div className="form-group">
-                    <label>Cantidad diaria disponible</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.daily_quantity || 0}
-                      onChange={(e) => handleChange(e, 'daily_quantity')}
-                    />
+                    <label>Cantidad diaria</label>
+                    <input type="number" value={formData.daily_quantity} onChange={(e) => handleChange(e, 'daily_quantity')} />
                   </div>
-
                   <div className="form-group checkbox-group">
                     <label>
-                      <input
-                        type="checkbox"
-                        checked={formData.is_available}
-                        onChange={(e) => handleChange(e, 'is_available')}
-                      />
+                      <input type="checkbox" checked={formData.is_available} onChange={(e) => handleChange(e, 'is_available')} />
                       Disponible
                     </label>
                   </div>
-
                   <div className="form-actions">
                     <button onClick={saveEdit} className="save-btn">Actualizar</button>
                     <button onClick={cancelEdit} className="cancel-btn">Cancelar</button>
