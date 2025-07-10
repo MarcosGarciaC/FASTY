@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import './List.css';
 import axios from "axios";
 import { toast } from "react-toastify";
-
+// comentario de prueba para ver algo 
 const List = ({ url }) => {
   const [list, setList] = useState([]);
   const [editingId, setEditingId] = useState(null);

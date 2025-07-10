@@ -18,6 +18,10 @@ const Sidebar = () => {
           <i class="fa-regular fa-calendar-check"></i>
           <p>Ordenes</p>
         </NavLink>
+        <NavLink to='/coworkers' className="sidebar-option">
+          <i class="fa-solid fa-user-plus"></i>
+          <p>Trabajadores</p>
+        </NavLink>
       </div>
     </div>
   );

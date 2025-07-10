@@ -1,0 +1,77 @@
+.coworkers-container {
+  max-width: 600px;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  border-radius: 8px;
+}
+
+.coworkers-container h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #1f2937;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+.worker-phone {
+  display: block;
+  color: #555;
+  font-size: 0.9em;
+}
+
+.workers-list {
+  list-style: none;
+  padding: 0;
+}
+
+.worker-item {
+  background-color: #ffffff;
+  padding: 1rem;
+  margin-bottom: 0.5rem;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.worker-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+}
+
+.worker-item.owner {
+  background-color: #e0f2fe;
+  border-color: #0284c7;
+}
+
+.worker-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.worker-name {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.worker-email {
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.worker-role {
+  font-size: 0.85rem;
+  color: #374151;
+  font-style: italic;
+}
+
+.loading, .error-message {
+  text-align: center;
+  font-size: 1rem;
+  color: #6b7280;
+  margin-top: 2rem;
+}
+
+.error-message {
+  color: #dc2626;
+}

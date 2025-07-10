@@ -1,4 +1,5 @@
 import userModel from "../models/userModel.js";
+import cafetinModel from "../models/cafetinModel.js";
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import validator from 'validator';
@@ -61,7 +62,7 @@ const loginUser = async (req, res) => {
       return res.json({ success: false, message: "El usuario no existe" });
     }
 
-    if (!['student', 'professor', 'admin_worker'].includes(user.role)) {
+    if (!['student', 'professor', 'admin_worker','cafeteria_owner','cafeteria_employee'].includes(user.role)) {
       return res.json({ success: false, message: "Rol de usuario no permitido" });
     }
 
@@ -145,6 +146,63 @@ const registerUser = async (req, res) => {
   }
 };
 
+// register cafeteria employee
+const registerCafeteriaEmployee = async (req, res) => {
+  const { full_name, email, password, phone, cafeteria_id } = req.body;
+  try {
+    // Verificar si el usuario ya existe
+    const exists = await userModel.findOne({ email });
+    if (exists) {
+      return res.json({ success: false, message: "El usuario ya existe" });
+    }
+
+    // Validar cafeteria_id
+    if (!cafeteria_id.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ success: false, message: "ID de cafetería inválido" });
+    }
+
+    // Verificar si la cafetería existe
+    const cafeteria = await cafetinModel.findById(cafeteria_id);
+    if (!cafeteria) {
+      return res.status(404).json({ success: false, message: "Cafetería no encontrada" });
+    }
+
+    // Validaciones básicas
+    if (!validator.isEmail(email)) {
+      return res.json({ success: false, message: "Correo inválido" });
+    }
+
+    if (password.length < 8) {
+      return res.json({ success: false, message: "La contraseña debe tener al menos 8 caracteres" });
+    }
+
+    // Encriptar la contraseña
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Crear nuevo usuario con rol cafeteria_employee
+    const newUser = new userModel({
+      full_name,
+      email,
+      password: hashedPassword,
+      phone,
+      role: 'cafeteria_employee',
+      cafeteria_id,
+      status: 'pending'
+    });
+
+    await newUser.save();
+
+    // Enviar correo de verificación
+    await sendVerificationEmail(newUser);
+
+    res.json({ success: true, message: "Colaborador registrado. Se ha enviado un correo para verificar la cuenta." });
+  } catch (error) {
+    console.error('Error in registerCafeteriaEmployee:', error);
+    res.status(500).json({ success: false, message: "Error al registrar el colaborador", error: error.message });
+  }
+};
+
 // update password
 const updatePassword = async (req, res) => {
   const { email, currentPassword, newPassword } = req.body;
@@ -200,4 +258,49 @@ const verifyEmail = async (req, res) => {
   }
 };
 
-export { loginUser, registerUser, updatePassword, verifyEmail };
+// fetch cafeteria workers
+const getCafeteriaWorkers = async (req, res) => {
+  const { cafeteria_id } = req.params;
+
+  try {
+    // Validate cafeteria_id
+    if (!cafeteria_id.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ success: false, message: "ID de cafetería inválido" });
+    }
+
+    // Fetch the cafeteria to get owner_id
+    const cafeteria = await cafetinModel.findById(cafeteria_id);
+    if (!cafeteria) {
+      return res.status(404).json({ success: false, message: "Cafetería no encontrada" });
+    }
+
+    // Fetch the owner (cafeteria_owner)
+    const owner = await userModel.findOne({ 
+      role: 'cafeteria_owner', 
+      _id: cafeteria.owner_id 
+    }).select('full_name email role');
+
+    if (!owner) {
+      return res.status(404).json({ success: false, message: "Propietario no encontrado" });
+    }
+
+    // Fetch employees (cafeteria_employee) associated with the cafeteria
+    const employees = await userModel.find({ 
+      role: 'cafeteria_employee', 
+      cafeteria_id 
+    }).select('full_name email role');
+
+    // Combine and prioritize owner at the top
+    const workers = [
+      { ...owner.toObject(), isOwner: true },
+      ...employees.map(emp => ({ ...emp.toObject(), isOwner: false }))
+    ];
+
+    res.json({ success: true, workers });
+  } catch (error) {
+    console.error('Error in getCafeteriaWorkers:', error);
+    res.status(500).json({ success: false, message: "Error al obtener los trabajadores", error: error.message });
+  }
+};
+
+export { loginUser, registerUser, registerCafeteriaEmployee, updatePassword, verifyEmail, getCafeteriaWorkers };
