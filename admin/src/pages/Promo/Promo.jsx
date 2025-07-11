@@ -7,10 +7,12 @@ import './Promo.css';
 const Promo = () => {
   const { auth } = useContext(AuthContext);
   const [foods, setFoods] = useState([]);
+  const [filteredFoods, setFilteredFoods] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingFoodId, setEditingFoodId] = useState(null);
   const [editForm, setEditForm] = useState({ discount_percentage: '', public_discount_goal: [] });
+  const [filter, setFilter] = useState({ value: 'active', label: 'Activas' });
 
   const goalOptions = [
     { value: 'student', label: 'Estudiante' },
@@ -18,11 +20,16 @@ const Promo = () => {
     { value: 'admin_worker', label: 'Personal Administrativo' },
   ];
 
-  const fetchDiscountedFoods = async () => {
+  const filterOptions = [
+    { value: 'active', label: 'Activas' },
+    { value: 'inactive', label: 'Inactivas' },
+  ];
+
+  const fetchFoods = async () => {
     const cafeteria_id = localStorage.getItem('cafeteria_id');
     console.log('Cafeteria ID:', cafeteria_id);
     console.log('Auth Token:', auth.token);
-    console.log('API URL:', `${import.meta.env.VITE_API_BASE_URL}/api/food/discounted/${cafeteria_id}`);
+    console.log('API URL:', `${import.meta.env.VITE_API_BASE_URL}/api/food/discounts/${cafeteria_id}`);
 
     if (!cafeteria_id || !auth.isAuthenticated) {
       setError('No se encontró el ID de la cafetería o no estás autenticado');
@@ -31,12 +38,13 @@ const Promo = () => {
     }
 
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/food/discounted/${cafeteria_id}`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/food/discounts/${cafeteria_id}`, {
         headers: { Authorization: `Bearer ${auth.token}` }
       });
 
       if (response.data.success) {
         setFoods(response.data.data);
+        filterFoods(response.data.data, filter.value);
       } else {
         setError(response.data.message);
       }
@@ -46,6 +54,18 @@ const Promo = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const filterFoods = (foods, filterValue) => {
+    const filtered = foods.filter(food => 
+      filterValue === 'active' ? food.is_discount_available : !food.is_discount_available
+    );
+    setFilteredFoods(filtered);
+  };
+
+  const handleFilterChange = (selectedOption) => {
+    setFilter(selectedOption);
+    filterFoods(foods, selectedOption.value);
   };
 
   const toggleDiscountAvailability = async (foodId, currentStatus) => {
@@ -62,9 +82,11 @@ const Promo = () => {
       });
 
       if (response.data.success) {
-        setFoods(foods.map(food => 
+        const updatedFoods = foods.map(food => 
           food._id === foodId ? { ...food, is_discount_available: !currentStatus } : food
-        ));
+        );
+        setFoods(updatedFoods);
+        filterFoods(updatedFoods, filter.value);
       } else {
         setError(response.data.message);
       }
@@ -101,11 +123,13 @@ const Promo = () => {
       });
 
       if (response.data.success) {
-        setFoods(foods.map(food => 
+        const updatedFoods = foods.map(food => 
           food._id === foodId 
             ? { ...food, discount_percentage: discount, public_discount_goal: editForm.public_discount_goal.map(opt => opt.value) }
             : food
-        ));
+        );
+        setFoods(updatedFoods);
+        filterFoods(updatedFoods, filter.value);
         setEditingFoodId(null);
         setEditForm({ discount_percentage: '', public_discount_goal: [] });
       } else {
@@ -118,7 +142,7 @@ const Promo = () => {
   };
 
   useEffect(() => {
-    fetchDiscountedFoods();
+    fetchFoods();
   }, [auth]);
 
   if (!auth.isAuthenticated || !['admin', 'cafeteria_owner'].includes(auth.user?.role)) {
@@ -127,16 +151,26 @@ const Promo = () => {
 
   return (
     <div className="promo-container">
-      <h2>Promociones Activas</h2>
+      <div className="promo-header">
+        <h2>Promociones</h2>
+        <Select
+          options={filterOptions}
+          value={filter}
+          onChange={handleFilterChange}
+          placeholder="Filtrar promociones"
+          className="filter-select"
+          classNamePrefix="select"
+        />
+      </div>
       {loading ? (
         <div className="loading">Cargando promociones...</div>
       ) : error ? (
         <div className="error-message">{error}</div>
-      ) : foods.length === 0 ? (
-        <p className="no-promos">No hay promociones disponibles.</p>
+      ) : filteredFoods.length === 0 ? (
+        <p className="no-promos">No hay promociones {filter.value === 'active' ? 'activas' : 'inactivas'} disponibles.</p>
       ) : (
         <div className="promo-grid">
-          {foods.map((food) => (
+          {filteredFoods.map((food) => (
             <div key={food._id} className="promo-card">
               <div className="promo-highlight">
                 <span className="discount-percentage">{food.discount_percentage}% OFF</span>

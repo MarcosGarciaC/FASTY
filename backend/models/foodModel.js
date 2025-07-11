@@ -24,10 +24,11 @@ const foodSchema = new Schema({
   discount_percentage: { type: Number, default: 0, min: 0, max: 100 },
   is_discount_available: { type: Boolean, default: false },
   public_discount_goal: {
-    type: String,
+    type: [String],
     enum: ['student', 'professor', 'admin_worker'],
-    default: null
+    default: []
   }
+
 });
 
 foodSchema.pre('save', function (next) {
