@@ -59,45 +59,45 @@ const List = ({ url }) => {
     setImageFile(null);
   };
 
-  const saveEdit = async () => {
-    try {
-      // Validate discount conditions
-      const isDiscountValid =
-        formData.is_discount_available &&
-        formData.discount_percentage > 0 &&
-        formData.public_goal?.length > 0;
+const saveEdit = async () => {
+  try {
+    // Validate discount conditions
+    const isDiscountValid =
+      formData.is_discount_available &&
+      formData.discount_percentage > 0 &&
+      formData.public_goal?.length > 0;
 
-      // Prepare FormData
-      const fd = new FormData();
-      fd.append("id", formData._id);
-      ["name", "category", "price", "description", "preparation_time", "daily_quantity"].forEach(
-        (key) => fd.append(key, formData[key])
-      );
-      fd.append("ingredients", JSON.stringify(formData.ingredients.split(",").map((s) => s.trim())));
-      
-      // Set discount-related fields based on validation
-      fd.append("is_discount_available", isDiscountValid ? formData.is_discount_available : false);
-      fd.append("discount_percentage", isDiscountValid ? formData.discount_percentage : 0);
-      fd.append("public_goal", JSON.stringify(isDiscountValid ? formData.public_goal : []));
-      fd.append("is_available", formData.is_available);
+    // Prepare FormData
+    const fd = new FormData();
+    fd.append("id", formData._id);
+    ["name", "category", "price", "description", "preparation_time", "daily_quantity"].forEach(
+      (key) => fd.append(key, formData[key])
+    );
+    fd.append("ingredients", JSON.stringify(formData.ingredients.split(",").map((s) => s.trim())));
+    
+    // Set discount-related fields based on validation
+    fd.append("is_discount_available", isDiscountValid ? formData.is_discount_available : false);
+    fd.append("discount_percentage", isDiscountValid ? formData.discount_percentage : 0);
+    fd.append("public_goal", JSON.stringify(isDiscountValid ? formData.public_goal : []));
+    fd.append("is_available", formData.is_available);
 
-      if (imageFile) fd.append("image", imageFile);
+    if (imageFile) fd.append("image", imageFile);
 
-      const res = await axios.put(`${url}/api/food/update`, fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+    const res = await axios.put(`${url}/api/food/update`, fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
 
-      if (res.data.success) {
-        toast.success(res.data.message);
-        cancelEdit();
-        fetchList();
-      } else {
-        toast.error("Error updating food");
-      }
-    } catch (e) {
+    if (res.data.success) {
+      toast.success(res.data.message);
+      cancelEdit();
+      fetchList();
+    } else {
       toast.error("Error updating food");
     }
-  };
+  } catch (e) {
+    toast.error("Error updating food");
+  }
+};
 
   const removeFood = async (id) => {
     const confirmed = window.confirm("¿Estás seguro que deseas eliminar este producto?");
@@ -179,6 +179,7 @@ const List = ({ url }) => {
                     </select>
                   </div>
                   <div className="form-group">
+
                     <label>Precio</label>
                     <div className="price-discount-group">
                       <input
@@ -260,7 +261,7 @@ const List = ({ url }) => {
                     </label>
                   </div>
                   <div className="form-actions">
-                    <button onClick={saveEdit} className="save-btn">Actualizar</button  >
+                    <button onClick={saveEdit} className="save-btn">Actualizar</button>
                     <button onClick={cancelEdit} className="cancel-btn">Cancelar</button>
                   </div>
                 </div>
