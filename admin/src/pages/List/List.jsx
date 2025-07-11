@@ -9,7 +9,7 @@ const List = ({ url }) => {
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({});
   const [imageFile, setImageFile] = useState(null);
-  const [searchTerm, setSearchTerm] = useState(""); // 🔸 Añadido: estado para la búsqueda
+  const [searchTerm, setSearchTerm] = useState(""); // Añadido: estado para la búsqueda
 
   useEffect(() => {
     fetchList();

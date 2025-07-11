@@ -59,6 +59,9 @@ const addFood = async (req, res) => {
       preparation_time: req.body.preparation_time,
       daily_quantity: req.body.daily_quantity,
       cafeteria_id: req.body.cafeteria_id,
+      discount_percentage:req.body.discount_percentage,
+      is_discount_available:req.body.is_discount_available,
+      public_discount_goal:req.body.public_discount_goal,
       image: imageUrl,
     });
 
@@ -130,6 +133,9 @@ const updateFood = async (req, res) => {
       is_available: req.body.is_available,
       preparation_time: req.body.preparation_time,
       daily_quantity: req.body.daily_quantity,
+      discount_percentage:req.body.discount_percentage,
+      is_discount_available:req.body.is_discount_available,
+      public_discount_goal:req.body.public_discount_goal ? JSON.parse(req.body.public_discount_goal) : []
     };
 
     if (req.file) {

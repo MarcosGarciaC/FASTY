@@ -13,15 +13,21 @@ const foodSchema = new Schema({
   price: { type: Number, required: true, min: 0 },
   category: {
     type: String,
-    enum: ['Almuerzo','Bebida', 'Snack', 'Reposteria'],
+    enum: ['Almuerzo', 'Bebida', 'Snack', 'Reposteria'],
     required: true
   },
-
   ingredients: { type: [String], default: [] },
   is_available: { type: Boolean, default: true },
   preparation_time: { type: Number, default: 0, min: 0 },
   daily_quantity: { type: Number, default: 0, min: 0 },
-  image: { type: String, default: '' }
+  image: { type: String, default: '' },
+  discount_percentage: { type: Number, default: 0, min: 0, max: 100 },
+  is_discount_available: { type: Boolean, default: false },
+  public_goal: {
+    type: String,
+    enum: ['student', 'professor', 'admin_worker'],
+    default: null
+  }
 });
 
 foodSchema.pre('save', function (next) {
