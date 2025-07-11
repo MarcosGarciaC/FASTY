@@ -1,15 +1,15 @@
+// List.jsx
 import React, { useEffect, useState } from 'react';
 import './List.css';
 import axios from "axios";
 import { toast } from "react-toastify";
-import Select from 'react-select';
-
+// comentario de prueba para ver algo 
 const List = ({ url }) => {
   const [list, setList] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({});
   const [imageFile, setImageFile] = useState(null);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(""); // 🔸 Añadido: estado para la búsqueda
 
   useEffect(() => {
     fetchList();
@@ -31,24 +31,12 @@ const List = ({ url }) => {
     }
   };
 
-  const getLabel = (value) => {
-    switch (value) {
-      case 'student': return 'Estudiantes';
-      case 'professor': return 'Profesores';
-      case 'admin_worker': return 'Trabajadores Administrativos';
-      default: return value;
-    }
-  };
-
   const startEdit = (food) => {
     setEditingId(food._id);
     setFormData({
       ...food,
       ingredients: food.ingredients.join(", "),
-      is_available: food.is_available,
-      is_discount_available: food.is_discount_available || false,
-      discount_percentage: food.discount_percentage || 0,
-      public_goal: food.public_goal || []
+      is_available: food.is_available
     });
     setImageFile(null);
   };
@@ -59,45 +47,28 @@ const List = ({ url }) => {
     setImageFile(null);
   };
 
-const saveEdit = async () => {
-  try {
-    // Validate discount conditions
-    const isDiscountValid =
-      formData.is_discount_available &&
-      formData.discount_percentage > 0 &&
-      formData.public_goal?.length > 0;
+  const saveEdit = async () => {
+    try {
+      const fd = new FormData();
+      fd.append("id", formData._id);
+      ["name", "category", "price", "description", "is_available", "preparation_time", "daily_quantity"].forEach(key => fd.append(key, formData[key]));
+      fd.append("ingredients", JSON.stringify(formData.ingredients.split(",").map(s => s.trim())));
+      if (imageFile) fd.append("image", imageFile);
 
-    // Prepare FormData
-    const fd = new FormData();
-    fd.append("id", formData._id);
-    ["name", "category", "price", "description", "preparation_time", "daily_quantity"].forEach(
-      (key) => fd.append(key, formData[key])
-    );
-    fd.append("ingredients", JSON.stringify(formData.ingredients.split(",").map((s) => s.trim())));
-    
-    // Set discount-related fields based on validation
-    fd.append("is_discount_available", isDiscountValid ? formData.is_discount_available : false);
-    fd.append("discount_percentage", isDiscountValid ? formData.discount_percentage : 0);
-    fd.append("public_goal", JSON.stringify(isDiscountValid ? formData.public_goal : []));
-    fd.append("is_available", formData.is_available);
-
-    if (imageFile) fd.append("image", imageFile);
-
-    const res = await axios.put(`${url}/api/food/update`, fd, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-
-    if (res.data.success) {
-      toast.success(res.data.message);
-      cancelEdit();
-      fetchList();
-    } else {
+      const res = await axios.put(`${url}/api/food/update`, fd, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+      if (res.data.success) {
+        toast.success(res.data.message);
+        cancelEdit();
+        fetchList();
+      } else {
+        toast.error("Error updating food");
+      }
+    } catch (e) {
       toast.error("Error updating food");
     }
-  } catch (e) {
-    toast.error("Error updating food");
-  }
-};
+  };
 
   const removeFood = async (id) => {
     const confirmed = window.confirm("¿Estás seguro que deseas eliminar este producto?");
@@ -137,6 +108,7 @@ const saveEdit = async () => {
     <div className="list-container">
       <h1>Menú Items</h1>
 
+      {/* 🔸 INICIO: Barra de búsqueda estilizada */}
       <div className="search-bar">
         <input
           type="text"
@@ -146,6 +118,7 @@ const saveEdit = async () => {
           onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
+      {/* 🔸 FIN: Barra de búsqueda */}
 
       <div className="food-grid">
         {filteredList.map(food => (
@@ -179,60 +152,8 @@ const saveEdit = async () => {
                     </select>
                   </div>
                   <div className="form-group">
-
                     <label>Precio</label>
-                    <div className="price-discount-group">
-                      <input
-                        type="number"
-                        value={formData.price}
-                        onChange={(e) => handleChange(e, 'price')}
-                        step="0.01"
-                      />
-                      <div className="checkbox-group">
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={formData.is_discount_available}
-                            onChange={(e) => handleChange(e, 'is_discount_available')}
-                          />
-                          ¿Descuento disponible?
-                        </label>
-                      </div>
-                      Datos de descuento a aplicar
-                      {formData.is_discount_available && (
-                        <div className="discount-inputs">
-                          <input
-                            type="number"
-                            value={formData.discount_percentage}
-                            onChange={(e) => handleChange(e, 'discount_percentage')}
-                            placeholder="Porcentaje de descuento"
-                            min="0"
-                            max="100"
-                            step="1"
-                          />
-                          <div className="public-goal-group">
-                            <Select
-                              isMulti
-                              placeholder="Público de descuento"
-                              value={(formData.public_goal || []).map(value => ({ value, label: getLabel(value) }))}
-                              onChange={(selectedOptions) =>
-                                setFormData(prev => ({
-                                  ...prev,
-                                  public_goal: selectedOptions.map(option => option.value)
-                                }))
-                              }
-                              options={[
-                                { value: 'student', label: 'Estudiantes' },
-                                { value: 'professor', label: 'Profesores' },
-                                { value: 'admin_worker', label: 'Trabajadores Administrativos' },
-                              ]}
-                              className="react-select-container"
-                              classNamePrefix="react-select"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <input type="number" value={formData.price} onChange={(e) => handleChange(e, 'price')} step="0.01" />
                   </div>
                   <div className="form-group">
                     <label>Descripción</label>
@@ -252,11 +173,7 @@ const saveEdit = async () => {
                   </div>
                   <div className="form-group checkbox-group">
                     <label>
-                      <input
-                        type="checkbox"
-                        checked={formData.is_available}
-                        onChange={(e) => handleChange(e, 'is_available')}
-                      />
+                      <input type="checkbox" checked={formData.is_available} onChange={(e) => handleChange(e, 'is_available')} />
                       Disponible
                     </label>
                   </div>
@@ -283,8 +200,6 @@ const saveEdit = async () => {
                     <p><span>Descripción:</span> {food.description || 'N/A'}</p>
                     <p><span>Ingredientes:</span> {food.ingredients.length > 0 ? food.ingredients.join(", ") : 'N/A'}</p>
                     <p><span>Disponible:</span> {food.is_available ? 'Sí' : 'No'}</p>
-                    <p><span>Descuento:</span> {food.is_discount_available ? `${food.discount_percentage}%` : 'No'}</p>
-                    <p><span>Dirigido a:</span> {food.public_goal?.length > 0 ? food.public_goal.map(getLabel).join(", ") : 'N/A'}</p>
                   </div>
                   <div className="form-actions">
                     <button onClick={() => startEdit(food)} className="edit-btn">Editar</button>
