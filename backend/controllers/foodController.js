@@ -59,9 +59,9 @@ const addFood = async (req, res) => {
       preparation_time: req.body.preparation_time,
       daily_quantity: req.body.daily_quantity,
       cafeteria_id: req.body.cafeteria_id,
-      discount_percentage:req.body.discount_percentage,
-      is_discount_available:req.body.is_discount_available,
-      public_discount_goal:req.body.public_discount_goal,
+      discount_percentage: req.body.discount_percentage,
+      is_discount_available: req.body.is_discount_available,
+      public_discount_goal: req.body.public_discount_goal,
       image: imageUrl,
     });
 
@@ -124,18 +124,31 @@ const updateFood = async (req, res) => {
   try {
     console.log("Datos recibidos en updateFood:", req.body, req.file);
     const { id } = req.body;
+
+    // Parse discount-related fields
+    const isDiscountAvailable = req.body.is_discount_available === 'true';
+    const discountPercentage = parseFloat(req.body.discount_percentage) || 0;
+    const publicDiscountGoal = req.body.public_discount_goal ? JSON.parse(req.body.public_discount_goal) : [];
+
+    // Validate discount conditions
+    const isDiscountValid =
+      isDiscountAvailable &&
+      discountPercentage > 0 &&
+      Array.isArray(publicDiscountGoal) &&
+      publicDiscountGoal.length > 0;
+
     let updateData = {
       name: req.body.name,
       description: req.body.description,
       price: req.body.price,
       category: req.body.category,
       ingredients: req.body.ingredients ? JSON.parse(req.body.ingredients) : [],
-      is_available: req.body.is_available,
+      is_available: req.body.is_available === 'true',
       preparation_time: req.body.preparation_time,
       daily_quantity: req.body.daily_quantity,
-      discount_percentage:req.body.discount_percentage,
-      is_discount_available:req.body.is_discount_available,
-      public_discount_goal:req.body.public_discount_goal ? JSON.parse(req.body.public_discount_goal) : []
+      is_discount_available: isDiscountValid,
+      discount_percentage: isDiscountValid ? discountPercentage : 0,
+      public_discount_goal: isDiscountValid ? publicDiscountGoal : [],
     };
 
     if (req.file) {

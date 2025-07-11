@@ -23,7 +23,7 @@ const foodSchema = new Schema({
   image: { type: String, default: '' },
   discount_percentage: { type: Number, default: 0, min: 0, max: 100 },
   is_discount_available: { type: Boolean, default: false },
-  public_goal: {
+  public_discount_goal: {
     type: String,
     enum: ['student', 'professor', 'admin_worker'],
     default: null

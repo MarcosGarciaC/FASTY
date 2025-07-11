@@ -1,4 +1,3 @@
-/* List.css */
 .list-container {
   max-width: 1200px;
   margin: 0 auto;
@@ -28,7 +27,7 @@ h1 {
   padding: 12px 18px;
   font-size: 1rem;
   font-family: 'Poppins', sans-serif;
-  border: 2px solid #f2b529;
+  border: 2px solid #333333;
   border-radius: 25px;
   outline: none;
   box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.05);
@@ -43,8 +42,8 @@ h1 {
 }
 
 .search-input:focus {
-  border-color: #f2b529;
-  box-shadow: 0 0 0 3px rgba(242, 181, 41, 0.2);
+  border-color: #333333;
+  box-shadow: 0 0 0 3px rgba(51, 51, 51, 0.2);
 }
 /* 🔸 FIN: Barra de búsqueda */
 
@@ -192,7 +191,105 @@ h1 {
 .checkbox-group input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  accent-color: #333;
+  accent-color: #333333;
+}
+
+.price-discount-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.discount-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.discount-inputs input[type="number"] {
+  width: 120px;
+  padding: 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 3px;
+  font-size: 14px;
+  background-color: #ffffff;
+  transition: border-color 0.3s ease;
+}
+
+.discount-inputs input[type="number"]:focus {
+  border-color: #333333;
+  box-shadow: 0 0 0 3px rgba(51, 51, 51, 0.2);
+  outline: none;
+}
+
+.public-goal-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.public-goal-group label {
+  font-size: 14px;
+  color: #333333;
+  font-weight: 500;
+}
+
+.react-select-container {
+  width: 200px;
+  font-size: 14px;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+}
+
+.react-select__control {
+  border: 1px solid #e0e0e0;
+  border-radius: 3px;
+  background-color: #ffffff;
+  min-height: 34px;
+  transition: border-color 0.3s ease;
+}
+
+.react-select__control--is-focused {
+  border-color: #333333;
+  box-shadow: 0 0 0 3px rgba(51, 51, 51, 0.2);
+  outline: none;
+}
+
+.react-select__menu {
+  border: 1px solid #e0e0e0;
+  border-radius: 3px;
+  background-color: #ffffff;
+}
+
+.react-select__option {
+  font-size: 14px;
+  color: #333333;
+}
+
+.react-select__option--is-focused {
+  background-color: rgba(51, 51, 51, 0.1);
+}
+
+.react-select__option--is-selected {
+  background-color: #333333;
+  color: #ffffff;
+}
+
+.react-select__multi-value {
+  background-color: rgba(51, 51, 51, 0.1);
+}
+
+.react-select__multi-value__label {
+  color: #333333;
+  font-size: 14px;
+}
+
+.react-select__multi-value__remove {
+  cursor: pointer;
+}
+
+.react-select__multi-value__remove:hover {
+  background-color: rgba(51, 51, 51, 0.2);
 }
 
 @media (max-width: 768px) {
@@ -204,5 +301,17 @@ h1 {
     max-width: 100%;
     font-size: 15px;
     padding: 10px 16px;
+  }
+
+  .discount-inputs {
+    flex-direction: column;
+  }
+
+  .discount-inputs input[type="number"] {
+    width: 100%;
+  }
+
+  .react-select-container {
+    width: 100%;
   }
 }
