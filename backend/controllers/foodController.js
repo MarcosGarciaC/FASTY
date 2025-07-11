@@ -247,13 +247,13 @@ const updateFoodDiscount = async (req, res) => {
       updateData.is_discount_available = Boolean(is_discount_available);
     }
     if (public_discount_goal !== undefined) {
-      try {
-        updateData.public_discount_goal = public_discount_goal ? JSON.parse(public_discount_goal) : [];
-      } catch (error) {
-        console.error("Invalid public_discount_goal format:", error);
-        return res.status(400).json({ success: false, message: "Invalid public_discount_goal format" });
+      if (!Array.isArray(public_discount_goal)) {
+        return res.status(400).json({ success: false, message: "public_discount_goal debe ser un arreglo" });
       }
+
+      updateData.public_discount_goal = public_discount_goal;
     }
+
 
     // Check if there's anything to update
     if (Object.keys(updateData).length === 0) {
