@@ -210,6 +210,20 @@ const listDiscountedFood = async (req, res) => {
   }
 };
 
+const listAllDiscounts = async (req, res) => {
+  const cafeteriaId = req.params.cafeteria_id;
+  try {
+    const discountedFoods = await foodModel.find({
+      cafeteria_id: cafeteriaId,
+      discount_percentage: { $gt: 0 }
+    });
+    res.json({ success: true, data: discountedFoods });
+  } catch (error) {
+    console.error("List All Discounts Error:", error);
+    res.status(500).json({ success: false, message: "Error fetching all discounts for cafeteria" });
+  }
+};
+
 const updateFoodDiscount = async (req, res) => {
   try {
     const { id, discount_percentage, is_discount_available, public_discount_goal } = req.body;
@@ -264,4 +278,4 @@ const updateFoodDiscount = async (req, res) => {
   }
 };
 
-export { addFood, listFood, removeFood, listFoodByCafeteriaId, updateFood, listDiscountedFood, updateFoodDiscount };
+export { addFood, listFood, removeFood, listFoodByCafeteriaId, updateFood, listDiscountedFood, updateFoodDiscount, listAllDiscounts };
