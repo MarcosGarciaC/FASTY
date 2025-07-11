@@ -11,6 +11,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider, AuthContext } from './Context/AuthContext';
 import Profile from './pages/Profile/Profile';
 import Coworkers from './pages/Co-workers/Coworkers';
+import Promo from './pages/Promo/Promo';
 
 const url = import.meta.env.VITE_API_BASE_URL;
 
@@ -42,6 +43,7 @@ const AppRoutes = () => {
         <Route path="/" element={<Navigate to="/list" />} />
         <Route path='/profile' element={<Profile/>}/>
         <Route path='/coworkers' element={<Coworkers/>}/>
+        <Route path='/promos' element={<Promo/>}/>
       </Route>
 
       <Route path="*" element={

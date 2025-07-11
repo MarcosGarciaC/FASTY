@@ -59,9 +59,9 @@ const addFood = async (req, res) => {
       preparation_time: req.body.preparation_time,
       daily_quantity: req.body.daily_quantity,
       cafeteria_id: req.body.cafeteria_id,
-      discount_percentage:req.body.discount_percentage,
-      is_discount_available:req.body.is_discount_available,
-      public_discount_goal:req.body.public_discount_goal,
+      discount_percentage: req.body.discount_percentage,
+      is_discount_available: req.body.is_discount_available,
+      public_discount_goal: req.body.public_discount_goal,
       image: imageUrl,
     });
 
@@ -133,9 +133,9 @@ const updateFood = async (req, res) => {
       is_available: req.body.is_available,
       preparation_time: req.body.preparation_time,
       daily_quantity: req.body.daily_quantity,
-      discount_percentage:req.body.discount_percentage,
-      is_discount_available:req.body.is_discount_available,
-      public_discount_goal:req.body.public_discount_goal ? JSON.parse(req.body.public_discount_goal) : []
+      discount_percentage: req.body.discount_percentage,
+      is_discount_available: req.body.is_discount_available,
+      public_discount_goal: req.body.public_discount_goal ? JSON.parse(req.body.public_discount_goal) : []
     };
 
     if (req.file) {
@@ -195,4 +195,73 @@ const updateFood = async (req, res) => {
   }
 };
 
-export { addFood, listFood, removeFood, listFoodByCafeteriaId, updateFood };
+const listDiscountedFood = async (req, res) => {
+  const cafeteriaId = req.params.cafeteria_id;
+  try {
+    const discountedFoods = await foodModel.find({
+      cafeteria_id: cafeteriaId,
+      is_discount_available: true,
+      discount_percentage: { $gt: 0 }
+    });
+    res.json({ success: true, data: discountedFoods });
+  } catch (error) {
+    console.error("List Discounted Food Error:", error);
+    res.status(500).json({ success: false, message: "Error fetching discounted food list for cafeteria" });
+  }
+};
+
+const updateFoodDiscount = async (req, res) => {
+  try {
+    const { id, discount_percentage, is_discount_available, public_discount_goal } = req.body;
+
+    // Validate required fields
+    if (!id) {
+      return res.status(400).json({ success: false, message: "Food ID is required" });
+    }
+
+    // Prepare update data
+    let updateData = {};
+    if (discount_percentage !== undefined) {
+      // Validate discount_percentage
+      const discount = parseFloat(discount_percentage);
+      if (isNaN(discount) || discount < 0 || discount > 100) {
+        return res.status(400).json({ success: false, message: "Discount percentage must be a number between 0 and 100" });
+      }
+      updateData.discount_percentage = discount;
+    }
+    if (is_discount_available !== undefined) {
+      updateData.is_discount_available = Boolean(is_discount_available);
+    }
+    if (public_discount_goal !== undefined) {
+      try {
+        updateData.public_discount_goal = public_discount_goal ? JSON.parse(public_discount_goal) : [];
+      } catch (error) {
+        console.error("Invalid public_discount_goal format:", error);
+        return res.status(400).json({ success: false, message: "Invalid public_discount_goal format" });
+      }
+    }
+
+    // Check if there's anything to update
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({ success: false, message: "No valid discount fields provided to update" });
+    }
+
+    // Update the food item
+    const updatedFood = await foodModel.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      { new: true }
+    );
+
+    if (!updatedFood) {
+      return res.status(404).json({ success: false, message: "Comida no encontrada" });
+    }
+
+    res.json({ success: true, message: "Descuento actualizado", data: updatedFood });
+  } catch (error) {
+    console.error("Update Food Discount Error:", error);
+    res.status(500).json({ success: false, message: "Error al actualizar el descuento", error: error.message });
+  }
+};
+
+export { addFood, listFood, removeFood, listFoodByCafeteriaId, updateFood, listDiscountedFood, updateFoodDiscount };

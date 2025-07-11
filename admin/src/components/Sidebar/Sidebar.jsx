@@ -13,7 +13,7 @@ const Sidebar = () => {
         <NavLink to='/list' className="sidebar-option">
           <i className="fa-solid fa-list"></i>
           <p>Lista de Artículos</p>
-        </NavLink>           
+        </NavLink>
         <NavLink to='/orders' className="sidebar-option">
           <i class="fa-regular fa-calendar-check"></i>
           <p>Ordenes</p>
@@ -21,6 +21,10 @@ const Sidebar = () => {
         <NavLink to='/coworkers' className="sidebar-option">
           <i class="fa-solid fa-user-plus"></i>
           <p>Trabajadores</p>
+        </NavLink>
+        <NavLink to='/promos' className="sidebar-option">
+          <i class="fa-solid fa-percent"></i>
+          <p>Promociones aplicadas</p>
         </NavLink>
       </div>
     </div>
