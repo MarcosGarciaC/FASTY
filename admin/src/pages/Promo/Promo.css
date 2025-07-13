@@ -15,29 +15,31 @@ body {
   background-color: var(--gray);
   font-family: 'Segoe UI', sans-serif;
   margin: 0;
+  font-size: clamp(14px, 2.5vw, 16px);
 }
 
 /* Main container */
 .promo-container {
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: clamp(1rem, 3vw, 2rem);
   background-color: var(--gray);
   min-height: 100vh;
+  box-sizing: border-box;
 }
 
 /* Header */
 .promo-header {
   display: flex;
   justify-content: space-between;
-  gap: 25px;
   align-items: center;
   flex-wrap: wrap;
-  margin-bottom: 2rem;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin-bottom: clamp(1.5rem, 3vw, 2rem);
 }
 
 .promo-header h2 {
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 5vw, 2rem);
   font-weight: 600;
   color: var(--primary);
   margin: 0;
@@ -46,8 +48,8 @@ body {
 /* Grid Layout */
 .promo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(250px, 30vw, 300px), 1fr));
+  gap: clamp(1rem, 2vw, 1.5rem);
 }
 
 /* Promo Card */
@@ -70,17 +72,17 @@ body {
   background-color: var(--accent);
   color: var(--white);
   text-align: center;
-  padding: 1rem;
+  padding: clamp(0.8rem, 2vw, 1rem);
 }
 
 .discount-percentage {
-  font-size: 1.5rem;
+  font-size: clamp(1.2rem, 4vw, 1.5rem);
   font-weight: bold;
 }
 
 .promo-status {
-  padding: 15px;
-  font-size: 0.9rem;
+  padding: clamp(0.5rem, 2vw, 0.75rem);
+  font-size: clamp(0.8rem, 2.5vw, 0.9rem);
   opacity: 0.9;
 }
 
@@ -88,13 +90,13 @@ body {
 .food-info {
   display: flex;
   align-items: center;
-  padding: 1rem;
-  gap: 1rem;
+  padding: clamp(0.8rem, 2vw, 1rem);
+  gap: clamp(0.8rem, 2vw, 1rem);
 }
 
 .food-image {
-  width: 64px;
-  height: 64px;
+  width: clamp(48px, 15vw, 64px);
+  height: clamp(48px, 15vw, 64px);
   object-fit: cover;
   border-radius: 8px;
   border: 1px solid var(--gray-dark);
@@ -103,17 +105,18 @@ body {
 .food-details {
   display: flex;
   flex-direction: column;
+  flex: 1;
 }
 
 .food-name {
-  font-size: 1rem;
+  font-size: clamp(0.9rem, 3vw, 1rem);
   font-weight: 600;
   color: var(--primary);
   margin-bottom: 0.3rem;
 }
 
 .discount-goals {
-  font-size: 0.85rem;
+  font-size: clamp(0.75rem, 2.5vw, 0.85rem);
   color: var(--text);
 }
 
@@ -121,20 +124,23 @@ body {
 .promo-actions {
   display: flex;
   justify-content: space-between;
-  padding: 0.8rem 1rem;
+  padding: clamp(0.6rem, 2vw, 0.8rem) 1rem;
   border-top: 1px solid var(--gray-dark);
   background-color: var(--gray);
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 button {
-  font-size: 0.85rem;
-  margin: 15px;
-  padding: 0.5rem 0.9rem;
+  font-size: clamp(0.75rem, 2.5vw, 0.85rem);
+  padding: clamp(0.4rem, 1.5vw, 0.5rem) clamp(0.7rem, 2vw, 0.9rem);
   border-radius: 6px;
   border: none;
   cursor: pointer;
   font-weight: 500;
   transition: var(--transition);
+  flex: 1;
+  min-width: 100px;
 }
 
 .edit-btn {
@@ -147,7 +153,7 @@ button {
 }
 
 .toggle-btn.activate {
-  background-color: var(--success);
+  background-color: var(--accent);
   color: white;
 }
 
@@ -163,29 +169,31 @@ button {
 /* Edit Form */
 .edit-form {
   background-color: #fdfdfd;
-  padding: 1rem;
+  padding: clamp(0.8rem, 2vw, 1rem);
   border-top: 1px solid var(--gray-dark);
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: clamp(0.6rem, 2vw, 0.8rem);
 }
 
 .edit-input {
-  padding: 0.6rem;
+  padding: clamp(0.5rem, 1.5vw, 0.6rem);
   border-radius: 6px;
   border: 1px solid var(--gray-dark);
-  font-size: 0.9rem;
+  font-size: clamp(0.8rem, 2.5vw, 0.9rem);
   width: 100%;
+  box-sizing: border-box;
 }
 
 .edit-select {
-  font-size: 0.9rem;
+  font-size: clamp(0.8rem, 2.5vw, 0.9rem);
 }
 
 .form-actions {
   display: flex;
-  gap: 1rem;
+  gap: clamp(0.5rem, 1.5vw, 1rem);
   justify-content: flex-end;
+  flex-wrap: wrap;
 }
 
 .save-btn {
@@ -208,9 +216,9 @@ button {
 .error-message,
 .no-promos {
   text-align: center;
-  font-size: 1rem;
+  font-size: clamp(0.9rem, 2.5vw, 1rem);
   color: var(--text);
-  margin-top: 1rem;
+  margin-top: clamp(0.8rem, 2vw, 1rem);
 }
 
 .error-message {
@@ -219,16 +227,53 @@ button {
 
 /* Filter Select */
 .filter-select {
-  min-width: 200px;
-  font-size: 0.9rem;
+  min-width: clamp(150px, 40vw, 200px);
+  font-size: clamp(0.8rem, 2.5vw, 0.9rem);
 }
 
-/* Mobile tweaks */
-@media (max-width: 600px) {
+/* Responsive Design */
+@media (max-width: 768px) {
   .promo-header {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
+    align-items: stretch;
+    gap: clamp(0.8rem, 2vw, 1rem);
+  }
+
+  .promo-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  .promo-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  button {
+    width: 100%;
+  }
+
+  .food-image {
+    width: clamp(40px, 12vw, 48px);
+    height: clamp(40px, 12vw, 48px);
+  }
+}
+
+@media (max-width: 480px) {
+  .promo-container {
+    padding: clamp(0.8rem, 2vw, 1rem);
+  }
+
+  .promo-header h2 {
+    font-size: clamp(1.2rem, 4vw, 1.5rem);
+  }
+
+  .promo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .promo-card {
+    margin: 0 auto;
+    max-width: 100%;
   }
 
   .form-actions {
@@ -241,8 +286,11 @@ button {
     width: 100%;
   }
 
-  .food-image {
-    width: 52px;
-    height: 52px;
+  .edit-form {
+    padding: clamp(0.6rem, 1.5vw, 0.8rem);
+  }
+
+  .filter-select {
+    width: 100%;
   }
 }
