@@ -13,6 +13,14 @@ const Promo = () => {
   const [editingFoodId, setEditingFoodId] = useState(null);
   const [editForm, setEditForm] = useState({ discount_percentage: '', public_discount_goal: [] });
   const [filter, setFilter] = useState({ value: 'active', label: 'Activas' });
+  const [showAddPromoForm, setShowAddPromoForm] = useState(false);
+  const [addPromoForm, setAddPromoForm] = useState({
+    promoType: 'single',
+    foodIds: [],
+    category: null,
+    discount_percentage: '',
+    public_discount_goal: [],
+  });
 
   const goalOptions = [
     { value: 'student', label: 'Estudiante' },
@@ -25,12 +33,20 @@ const Promo = () => {
     { value: 'inactive', label: 'Inactivas' },
   ];
 
+  const categoryOptions = [
+    { value: 'Almuerzo', label: 'Almuerzo' },
+    { value: 'Bebida', label: 'Bebida' },
+    { value: 'Snack', label: 'Snack' },
+    { value: 'Reposteria', label: 'Reposteria' },
+  ];
+
+  const foodOptions = foods.map(food => ({
+    value: food._id,
+    label: food.name,
+  }));
+
   const fetchFoods = async () => {
     const cafeteria_id = localStorage.getItem('cafeteria_id');
-    console.log('Cafeteria ID:', cafeteria_id);
-    console.log('Auth Token:', auth.token);
-    console.log('API URL:', `${import.meta.env.VITE_API_BASE_URL}/api/food/discounts/${cafeteria_id}`);
-
     if (!cafeteria_id || !auth.isAuthenticated) {
       setError('No se encontró el ID de la cafetería o no estás autenticado');
       setLoading(false);
@@ -39,7 +55,7 @@ const Promo = () => {
 
     try {
       const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/food/discounts/${cafeteria_id}`, {
-        headers: { Authorization: `Bearer ${auth.token}` }
+        headers: { Authorization: `Bearer ${auth.token}` },
       });
 
       if (response.data.success) {
@@ -78,7 +94,7 @@ const Promo = () => {
         id: foodId,
         is_discount_available: !currentStatus,
       }, {
-        headers: { Authorization: `Bearer ${auth.token}` }
+        headers: { Authorization: `Bearer ${auth.token}` },
       });
 
       if (response.data.success) {
@@ -119,7 +135,7 @@ const Promo = () => {
         discount_percentage: discount,
         public_discount_goal: editForm.public_discount_goal.map(opt => opt.value),
       }, {
-        headers: { Authorization: `Bearer ${auth.token}` }
+        headers: { Authorization: `Bearer ${auth.token}` },
       });
 
       if (response.data.success) {
@@ -141,6 +157,73 @@ const Promo = () => {
     }
   };
 
+  const handleAddPromoSubmit = async () => {
+    const discount = parseFloat(addPromoForm.discount_percentage);
+    if (isNaN(discount) || discount < 0 || discount > 100) {
+      setError('El porcentaje de descuento debe ser un número entre 0 y 100');
+      return;
+    }
+
+    try {
+      let foodIds = [];
+      if (addPromoForm.promoType === 'single' || addPromoForm.promoType === 'multiple') {
+        foodIds = addPromoForm.foodIds.map(opt => opt.value);
+      } else if (addPromoForm.promoType === 'category') {
+        foodIds = foods
+          .filter(food => food.category === addPromoForm.category?.value)
+          .map(food => food._id);
+      }
+
+      if (foodIds.length === 0) {
+        setError('Debe seleccionar al menos una comida o categoría');
+        return;
+      }
+
+      const updatePromises = foodIds.map(foodId =>
+        axios.put(`${import.meta.env.VITE_API_BASE_URL}/api/food/update-discount`, {
+          id: foodId,
+          discount_percentage: discount,
+          is_discount_available: true,
+          public_discount_goal: addPromoForm.public_discount_goal.map(opt => opt.value),
+        }, {
+          headers: { Authorization: `Bearer ${auth.token}` },
+        })
+      );
+
+      const responses = await Promise.all(updatePromises);
+      const allSuccessful = responses.every(res => res.data.success);
+
+      if (allSuccessful) {
+        const updatedFoods = foods.map(food => {
+          if (foodIds.includes(food._id)) {
+            return {
+              ...food,
+              discount_percentage: discount,
+              is_discount_available: true,
+              public_discount_goal: addPromoForm.public_discount_goal.map(opt => opt.value),
+            };
+          }
+          return food;
+        });
+        setFoods(updatedFoods);
+        filterFoods(updatedFoods, filter.value);
+        setShowAddPromoForm(false);
+        setAddPromoForm({
+          promoType: 'single',
+          foodIds: [],
+          category: null,
+          discount_percentage: '',
+          public_discount_goal: [],
+        });
+      } else {
+        setError('Error al aplicar la promoción a algunas comidas');
+      }
+    } catch (err) {
+      setError(`Error al crear la promoción: ${err.message}`);
+      console.error('Add Promo Error:', err);
+    }
+  };
+
   useEffect(() => {
     fetchFoods();
   }, [auth]);
@@ -153,15 +236,105 @@ const Promo = () => {
     <div className="promo-container">
       <div className="promo-header">
         <h2>Promociones</h2>
-        <Select
-          options={filterOptions}
-          value={filter}
-          onChange={handleFilterChange}
-          placeholder="Filtrar promociones"
-          className="filter-select"
-          classNamePrefix="select"
-        />
+        <div style={{ display: 'flex', gap: '1rem' }}>
+          <Select
+            options={filterOptions}
+            value={filter}
+            onChange={handleFilterChange}
+            placeholder="Filtrar promociones"
+            className="filter-select"
+            classNamePrefix="select"
+          />
+          <button
+            className="edit-btn"
+            onClick={() => setShowAddPromoForm(true)}
+          >
+            Agregar Promoción
+          </button>
+        </div>
       </div>
+
+      {showAddPromoForm && (
+        <div className="edit-form" style={{ backgroundColor: 'var(--white)', marginBottom: '2rem' }}>
+          <h3>Crear Nueva Promoción</h3>
+          <Select
+            options={[
+              { value: 'single', label: 'Comida Individual' },
+              { value: 'category', label: 'Por Categoría' },
+              { value: 'multiple', label: 'Múltiples Comidas' },
+            ]}
+            value={{ value: addPromoForm.promoType, label: addPromoForm.promoType === 'single' ? 'Comida Individual' : addPromoForm.promoType === 'category' ? 'Por Categoría' : 'Múltiples Comidas' }}
+            onChange={(selected) => setAddPromoForm({ ...addPromoForm, promoType: selected.value, foodIds: [], category: null })}
+            placeholder="Tipo de promoción"
+            className="edit-select"
+            classNamePrefix="select"
+          />
+          {addPromoForm.promoType === 'single' && (
+            <Select
+              options={foodOptions}
+              value={addPromoForm.foodIds}
+              onChange={(selected) => setAddPromoForm({ ...addPromoForm, foodIds: [selected] })}
+              placeholder="Seleccionar comida"
+              className="edit-select"
+              classNamePrefix="select"
+            />
+          )}
+          {addPromoForm.promoType === 'multiple' && (
+            <Select
+              isMulti
+              options={foodOptions}
+              value={addPromoForm.foodIds}
+              onChange={(selected) => setAddPromoForm({ ...addPromoForm, foodIds: selected })}
+              placeholder="Seleccionar comidas"
+              className="edit-select"
+              classNamePrefix="select"
+            />
+          )}
+          {addPromoForm.promoType === 'category' && (
+            <Select
+              options={categoryOptions}
+              value={addPromoForm.category}
+              onChange={(selected) => setAddPromoForm({ ...addPromoForm, category: selected })}
+              placeholder="Seleccionar categoría"
+              className="edit-select"
+              classNamePrefix="select"
+            />
+          )}
+          <input
+            type="number"
+            value={addPromoForm.discount_percentage}
+            onChange={(e) => setAddPromoForm({ ...addPromoForm, discount_percentage: e.target.value })}
+            placeholder="Porcentaje de descuento"
+            min="0"
+            max="100"
+            className="edit-input"
+          />
+          <Select
+            isMulti
+            options={goalOptions}
+            value={addPromoForm.public_discount_goal}
+            onChange={(selected) => setAddPromoForm({ ...addPromoForm, public_discount_goal: selected })}
+            placeholder="Seleccionar objetivos"
+            className="edit-select"
+            classNamePrefix="select"
+          />
+          <div className="form-actions">
+            <button
+              className="save-btn"
+              onClick={handleAddPromoSubmit}
+            >
+              Guardar Promoción
+            </button>
+            <button
+              className="cancel-btn"
+              onClick={() => setShowAddPromoForm(false)}
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div className="loading">Cargando promociones...</div>
       ) : error ? (
