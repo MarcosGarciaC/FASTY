@@ -215,7 +215,6 @@ const listAllDiscounts = async (req, res) => {
   try {
     const discountedFoods = await foodModel.find({
       cafeteria_id: cafeteriaId,
-      discount_percentage: { $gt: 0 }
     });
     res.json({ success: true, data: discountedFoods });
   } catch (error) {
