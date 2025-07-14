@@ -30,8 +30,8 @@ const AddCollaborator = ({ onSuccess }) => {
     if (formData.password.length < 8) {
       newErrors.password = 'La contraseña debe tener al menos 8 caracteres';
     }
-    if (formData.phone && !/^\+?\d{10,15}$/.test(formData.phone)) {
-      newErrors.phone = 'Teléfono inválido';
+    if (formData.phone && !/^\+505[578][0-9]{7}$/.test(formData.phone)) {
+      newErrors.phone = 'Número de teléfono inválido. Debe ser un número de Nicaragua (ej. +50587654321)';
     }
     return newErrors;
   };
@@ -124,7 +124,7 @@ const AddCollaborator = ({ onSuccess }) => {
             {errors.password && <span className="error">{errors.password}</span>}
           </div>
           <div className="form-group">
-            <label htmlFor="phone">Teléfono (opcional)</label>
+            <label htmlFor="phone">Teléfono</label>
             <input
               type="text"
               id="phone"
@@ -132,6 +132,7 @@ const AddCollaborator = ({ onSuccess }) => {
               value={formData.phone}
               onChange={handleChange}
               className={errors.phone ? 'invalid' : ''}
+              placeholder="+50587654321"
             />
             {errors.phone && <span className="error">{errors.phone}</span>}
           </div>

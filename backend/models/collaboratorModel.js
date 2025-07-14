@@ -15,7 +15,7 @@ const collaboratorSchema = new Schema({
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true }, // Se recomienda almacenar hash
 
-  phone: { type: String, default: '' },
+  phone: { type: String, default: '', required: true },
   profile_image: { type: String, default: '' }, // URL de imagen
   status: {
     type: String,
