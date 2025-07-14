@@ -268,12 +268,13 @@ button {
   }
 
   .promo-grid {
+    display: grid;
     grid-template-columns: 1fr;
+    gap: clamp(1rem, 2vw, 1.5rem);
   }
 
   .promo-card {
-    margin: 0 auto;
-    max-width: 100%;
+    width: 100%;
   }
 
   .form-actions {
