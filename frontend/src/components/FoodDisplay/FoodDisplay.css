@@ -2,7 +2,7 @@
   margin: 20px 20px;
 }
 
-/* 🔍 INICIO: Estilo para la barra de búsqueda */
+/* 🔍 Barra de búsqueda */
 .food-display-search {
   margin: 0 20px 20px;
   display: flex;
@@ -33,7 +33,6 @@
   border-color: #f2b529;
   box-shadow: 0 0 0 3px rgba(242, 181, 41, 0.2);
 }
-/* 🔍 FIN */
 
 .food-display-container {
   display: flex;
@@ -104,6 +103,7 @@
   margin: 20px 0;
 }
 
+/* 🌐 Filtros móviles */
 .food-display-filter-mobile {
   display: none;
 }
@@ -113,7 +113,6 @@
     margin: 15px;
   }
 
-  /* 🔍 INICIO: Estilo responsivo para barra de búsqueda */
   .food-display-search {
     margin: 0 15px 15px;
   }
@@ -122,14 +121,13 @@
     font-size: 0.95rem;
     padding: 10px 16px;
   }
-  /* 🔍 FIN */
 
   .food-display-container {
     flex-direction: column;
   }
 
   .food-display-filter {
-    width: 100;
+    width: 100%;
     padding: 15px;
   }
 

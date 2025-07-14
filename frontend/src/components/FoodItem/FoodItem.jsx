@@ -1,10 +1,14 @@
+// frontend/src/components/FoodItem/FoodItem.jsx
+
 import React, { useContext } from 'react';
 import './FoodItem.css';
 import "https://kit.fontawesome.com/ce8be9cf0b.js";
 import { StoreContext } from '../../context/StoreContext';
+import { AuthContext } from '../../context/AuthContext';
 
-const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id }) => {
+const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, discount }) => {
   const { cartItems, addToCart, removeFromCart, url, orderItems, food_list } = useContext(StoreContext);
+  const { auth } = useContext(AuthContext);
 
   const currentCafeteriaId = orderItems.length > 0 ? orderItems[0].cafeteria_id : null;
   const isOtherCafeteria = currentCafeteriaId && currentCafeteriaId !== cafeteria_id;
@@ -15,6 +19,10 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id })
 
   const isDisabled = isOtherCafeteria || !isAvailable || remainingQty <= 0;
 
+  const hasDiscount = discount && discount.amount && discount.targets;
+  const userRole = auth?.user?.role;
+  const appliesToUser = auth.isAuthenticated && userRole && discount?.targets?.includes(userRole);
+
   return (
     <div className='food-item'>
       <div className='food-item-img-container'>
@@ -22,6 +30,17 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id })
           <img className='food-item-image' src={image} alt={name} />
         ) : (
           <p className='no-image'>No image available</p>
+        )}
+        {hasDiscount && (
+          <div className={`discount-badge ${appliesToUser || !auth.isAuthenticated ? 'highlight' : ''}`}>
+            <span>{discount.amount}% OFF</span>
+            <small>Para: {discount.targets.map(t => {
+              if (t === 'student') return 'Estudiantes';
+              if (t === 'professor') return 'Profesores';
+              if (t === 'admin_worker') return 'Personal';
+              return t;
+            }).join(', ')}</small>
+          </div>
         )}
       </div>
       <div className="food-item-info">
@@ -31,7 +50,16 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id })
         </div>
         <p className='food-item-desc'>{description}</p>
         <div className="food-item-bottom">
-          <p className="food-item-price">C${price}</p>
+          <p className="food-item-price">
+            {hasDiscount && (appliesToUser || !auth.isAuthenticated) ? (
+              <>
+                <span className="original-price">C${price.toFixed(2)}</span>{' '}
+                <span className="discounted-price">C${(price * (1 - discount.amount / 100)).toFixed(2)}</span>
+              </>
+            ) : (
+              <>C${price.toFixed(2)}</>
+            )}
+          </p>
           <div className='add_minus-icons'>
             {!cartItems[id] ? (
               <i
@@ -65,6 +93,5 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id })
     </div>
   );
 };
-
 
 export default FoodItem;

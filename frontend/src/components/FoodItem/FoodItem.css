@@ -1,6 +1,6 @@
 .food-item {
   width: 100%;
-  max-width: 600px; /* Limita el ancho máximo para mejor legibilidad */
+  max-width: 600px;
   margin: 15px auto;
   border-radius: 15px;
   box-shadow: 0px 0px 10px #00000015;
@@ -27,6 +27,7 @@
 
 .food-item-img-container {
   flex-shrink: 0;
+  position: relative;
 }
 
 .food-item-info {
@@ -58,7 +59,7 @@
   color: #555;
   display: flex;
   align-items: center;
-  gap: 5px; /* Espacio entre el ícono de estrella y el número */
+  gap: 5px;
 }
 
 .food-item-desc {
@@ -81,13 +82,27 @@
   font-weight: 700;
   color: #f2b529;
   margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.original-price {
+  text-decoration: line-through;
+  font-size: 0.9rem;
+  color: #999;
+}
+
+.discounted-price {
+  color: #d32f2f;
+  font-size: 1.1rem;
+  font-weight: bold;
 }
 
 .add_minus-icons {
   display: flex;
   align-items: center;
   gap: 10px;
-  position: relative; /* Para posicionar el tooltip */
+  position: relative;
 }
 
 .food-item-counter {
@@ -120,7 +135,6 @@
   color: #999;
 }
 
-/* Tooltip para el botón deshabilitado */
 .add_minus-icons .fa-plus.disabled:hover::after {
   content: "Item no disponible por el momento";
   position: absolute;
@@ -148,6 +162,38 @@
   font-weight: 600;
   min-width: 20px;
   text-align: center;
+}
+
+/* 🔥 ESTILO PARA LA PROMOCIÓN/DESCUENTO */
+.discount-badge {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  background-color: #999;
+  color: white;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  border-radius: 10px;
+  text-align: center;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 100px;
+}
+
+.discount-badge.highlight {
+  background-color: #d32f2f;
+}
+
+.discount-badge span {
+  font-weight: bold;
+  font-size: 0.8rem;
+}
+
+.discount-badge small {
+  font-size: 0.65rem;
+  color: #fff;
 }
 
 @media (max-width: 768px) {
@@ -200,5 +246,18 @@
     font-size: 0.7rem;
     padding: 5px 8px;
   }
-}
 
+  .discount-badge {
+    font-size: 0.65rem;
+    max-width: 90px;
+    padding: 3px 6px;
+  }
+
+  .discount-badge span {
+    font-size: 0.7rem;
+  }
+
+  .discount-badge small {
+    font-size: 0.6rem;
+  }
+}

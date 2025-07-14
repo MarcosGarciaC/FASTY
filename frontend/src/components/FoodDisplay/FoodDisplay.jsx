@@ -6,20 +6,15 @@ import FoodItem from '../FoodItem/FoodItem';
 const FoodDisplay = ({ cafeteriaId }) => {
   const { food_list } = useContext(StoreContext);
   const [selectedCategories, setSelectedCategories] = useState(['Menú']);
-
-  // 👉 INICIO: añadido para la barra de búsqueda
   const [searchTerm, setSearchTerm] = useState('');
-  // 👈 FIN
 
-  // Set "Menú" as default when cafeteriaId changes
   useEffect(() => {
     if (cafeteriaId !== "All") {
       setSelectedCategories(['Menú']);
-      setSearchTerm(''); // 👉 INICIO: limpiar búsqueda al cambiar cafetería
+      setSearchTerm('');
     }
-  }, [cafeteriaId]); // 👈 FIN
+  }, [cafeteriaId]);
 
-  // If no cafeteria is selected, render message
   if (cafeteriaId === "All") {
     return (
       <div className='food-display' id='food-display'>
@@ -28,14 +23,12 @@ const FoodDisplay = ({ cafeteriaId }) => {
     );
   }
 
-  // Obtener categorías únicas
   const desktopCategories = [...new Set(
     food_list
       .filter(item => item.cafeteria_id === cafeteriaId)
       .map(item => item.category || 'Uncategorized')
   )].sort();
 
-  // Manejo de selección de filtros
   const handleCategoryChange = (category) => {
     if (category === 'Menú') {
       setSelectedCategories(['Menú']);
@@ -49,15 +42,12 @@ const FoodDisplay = ({ cafeteriaId }) => {
     }
   };
 
-  // 👉 INICIO: se agregó filtro por nombre además del existente
-  const filteredFoodList = food_list.filter(item => 
+  const filteredFoodList = food_list.filter(item =>
     item.cafeteria_id === cafeteriaId &&
     (selectedCategories.includes('Menú') || selectedCategories.includes(item.category || 'Uncategorized')) &&
     item.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
-  // 👈 FIN
 
-  // Agrupado por categoría
   const foodByCategory = filteredFoodList.reduce((acc, item) => {
     const category = item.category || 'Uncategorized';
     if (!acc[category]) {
@@ -69,8 +59,6 @@ const FoodDisplay = ({ cafeteriaId }) => {
 
   return (
     <div className='food-display' id='food-display'>
-
-      {/* 👉 INICIO: Campo de búsqueda añadido */}
       <div className='food-display-search'>
         <input
           type="text"
@@ -80,7 +68,6 @@ const FoodDisplay = ({ cafeteriaId }) => {
           className="food-search-input"
         />
       </div>
-      {/* 👈 FIN */}
 
       <div className='food-display-container'>
         <div className='food-display-filter'>
@@ -124,6 +111,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
             )}
           </div>
         </div>
+
         <div className='food-display-content'>
           <h2>Menú del Cafetín</h2>
           {Object.keys(foodByCategory).length === 0 ? (
@@ -143,6 +131,14 @@ const FoodDisplay = ({ cafeteriaId }) => {
                       image={item.image}
                       rating={item.rating}
                       cafeteria_id={item.cafeteria_id}
+                      discount={
+                        item.is_discount_available
+                          ? {
+                              amount: item.discount_percentage,
+                              targets: item.public_discount_goal
+                            }
+                          : null
+                      }
                     />
                   ))}
                 </div>

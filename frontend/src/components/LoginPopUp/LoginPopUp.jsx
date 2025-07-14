@@ -42,10 +42,6 @@ const LoginPopUp = ({ setShowLogin }) => {
     }
   };
 
-  useEffect(() => {
-    console.log(data);
-  }, [data]);
-
   const onLogin = async (event) => {
     event.preventDefault();
     if (emailError) {
@@ -60,24 +56,37 @@ const LoginPopUp = ({ setShowLogin }) => {
       newUrl += "/api/user/register";
     }
 
-    const response = await axios.post(newUrl, {
-      ...data,
-      ...(currState === "Sign Up" && { full_name: data.full_name, phone: data.phone, role: data.role })
-    });
-    if (response.data.success) {
-      if (response.data.token) {
-        setToken(response.data.token);
-        localStorage.setItem("token", response.data.token);
-        if (response.data.user && response.data.user._id) {
-          localStorage.setItem("user_id", response.data.user._id);
+    try {
+      const response = await axios.post(newUrl, {
+        ...data,
+        ...(currState === "Sign Up" && { full_name: data.full_name, phone: data.phone, role: data.role })
+      });
+
+      if (response.data.success) {
+        if (response.data.token) {
+          setToken(response.data.token);
+          localStorage.setItem("token", response.data.token);
+
+          if (response.data.user && response.data.user._id) {
+            localStorage.setItem("user_id", response.data.user._id);
+          }
+
+          // ✅ GUARDAR USER COMPLETO (incluye .role)
+          if (response.data.user) {
+            localStorage.setItem("user", JSON.stringify(response.data.user));
+          }
+
+          setShowLogin(false);
+        } else {
+          alert("✅ Registro exitoso. Revisa tu correo para confirmar tu cuenta antes de iniciar sesión.");
+          setCurrState("Login");
         }
-        setShowLogin(false);
       } else {
-        alert("✅ Registro exitoso. Revisa tu correo para confirmar tu cuenta antes de iniciar sesión.");
-        setCurrState("Login");
+        alert(response.data.message);
       }
-    } else {
-      alert(response.data.message);
+    } catch (error) {
+      alert("Error al iniciar sesión o registrarse.");
+      console.error(error);
     }
   };
 
