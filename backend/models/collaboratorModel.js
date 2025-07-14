@@ -19,7 +19,7 @@ const collaboratorSchema = new Schema({
   profile_image: { type: String, default: '' }, // URL de imagen
   status: {
     type: String,
-    enum: ['pending', 'active'],
+    enum: ['pending', 'active', 'inactive'],
     default: 'pending'
   },
   verificationToken: { type: String },
@@ -39,7 +39,6 @@ collaboratorSchema.pre('save', function (next) {
   this.updated_at = Date.now();
   next();
 });
-
 
 const userModel = mongoose.models.collaborator || mongoose.model('collaborator', collaboratorSchema);
 

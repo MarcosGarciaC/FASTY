@@ -147,11 +147,12 @@ const getCafeteriaWorkers = async (req, res) => {
       return res.status(404).json({ success: false, message: "Cafetería no encontrada" });
     }
 
-    // Fetch employees (cafeteria_employee) associated with the cafeteria
+    // Fetch employees (cafeteria_employee) associated with the cafeteria, only active ones
     const employees = await collaboratorModel.find({ 
       role: 'cafeteria_employee', 
-      cafetin_id 
-    }).select('full_name email phone role');
+      cafetin_id,
+      status: 'active'
+    }).select('full_name email phone role status');
 
     // Return employees
     const workers = employees.map(emp => ({ ...emp.toObject(), isOwner: false }));
@@ -163,4 +164,31 @@ const getCafeteriaWorkers = async (req, res) => {
   }
 };
 
-export { loginCollaborator, registerCafeteriaEmployee, updatePassword, getCafeteriaWorkers };
+// Deactivate collaborator
+const deactivateCollaborator = async (req, res) => {
+  const { collaborator_id } = req.params;
+
+  try {
+    // Validate collaborator_id
+    if (!collaborator_id.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ success: false, message: "ID de colaborador inválido" });
+    }
+
+    // Find the collaborator
+    const collaborator = await collaboratorModel.findById(collaborator_id);
+    if (!collaborator) {
+      return res.status(404).json({ success: false, message: "Colaborador no encontrado" });
+    }
+
+    // Update status to inactive
+    collaborator.status = 'inactive';
+    await collaborator.save();
+
+    res.json({ success: true, message: "Colaborador desactivado exitosamente" });
+  } catch (error) {
+    console.error('Error in deactivateCollaborator:', error);
+    res.status(500).json({ success: false, message: "Error al desactivar el colaborador", error: error.message });
+  }
+};
+
+export { loginCollaborator, registerCafeteriaEmployee, updatePassword, getCafeteriaWorkers, deactivateCollaborator };

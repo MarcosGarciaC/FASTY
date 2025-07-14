@@ -41,6 +41,30 @@ const Coworkers = () => {
     }
   };
 
+  const handleDeactivate = async (collaboratorId) => {
+    if (!window.confirm('¿Estás seguro de que deseas desactivar a este colaborador?')) {
+      return;
+    }
+
+    try {
+      const response = await axios.patch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/collaborators/deactivate/${collaboratorId}`,
+        {},
+        { headers: { Authorization: `Bearer ${auth.token}` } }
+      );
+
+      if (response.data.success) {
+        alert('Colaborador desactivado exitosamente');
+        fetchWorkers(); // Refresh the workers list
+      } else {
+        setError(response.data.message);
+      }
+    } catch (err) {
+      setError(`Error al desactivar el colaborador: ${err.message}`);
+      console.error('Deactivate Error:', err);
+    }
+  };
+
   useEffect(() => {
     fetchWorkers();
   }, [auth]);
@@ -74,13 +98,18 @@ const Coworkers = () => {
       ) : (
         <ul className="workers-list">
           {workers.map((worker) => (
-            <li key={worker._id} className={`worker-item ${worker.isOwner ? 'owner' : ''}`}>
+            <li unsafe-classnameforstyle key={worker._id} className={`worker-item ${worker.isOwner ? 'owner' : ''}`}>
               <div className="worker-info">
                 <span className="worker-name">{worker.full_name}</span>
                 <span className="worker-email">{worker.email}</span>
                 <span className="worker-phone">{worker.phone || 'No registrado'}</span>
                 <span className="worker-role">
                   {worker.isOwner ? 'Propietario' : 'Empleado'}
+                  <button className='desactive-btn' onClick={() => handleDeactivate(worker._id)}>
+                    <i className="fa-solid fa-user-minus"></i>
+                    <span className="btn-text-full">Desactivar empleado</span>
+                    <span className="btn-text-short">Desactivar</span>
+                  </button>
                 </span>
               </div>
             </li>

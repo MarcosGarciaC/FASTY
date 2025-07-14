@@ -3,7 +3,8 @@ import {
   loginCollaborator, 
   registerCafeteriaEmployee, 
   updatePassword, 
-  getCafeteriaWorkers 
+  getCafeteriaWorkers,
+  deactivateCollaborator
 } from '../controllers/collaboratorController.js';
 
 const collaboratorRouter = express.Router();
@@ -13,5 +14,6 @@ collaboratorRouter.post("/login", loginCollaborator);
 collaboratorRouter.post("/register", registerCafeteriaEmployee);
 collaboratorRouter.patch("/password", updatePassword);
 collaboratorRouter.get("/cafeteria/:cafetin_id", getCafeteriaWorkers);
+collaboratorRouter.patch("/deactivate/:collaborator_id", deactivateCollaborator);
 
 export default collaboratorRouter;

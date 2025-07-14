@@ -63,6 +63,22 @@
   font-size: 0.85rem;
   color: #374151;
   font-style: italic;
+  display: flex;
+  justify-content:  space-between;
+  gap: 60px;
+}
+
+.worker-role .desactive-btn{
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;  /* Centra horizontalmente */
+  font-size: 0.80rem;
+}
+
+.worker-role .desactive-btn:hover{
+  color:  #ff0202;
+  background-color: #e5e5e5;
 }
 
 .loading, .error-message {
@@ -74,4 +90,24 @@
 
 .error-message {
   color: #dc2626;
+}
+
+.btn-text-full {
+  display: inline;
+}
+
+.btn-text-short {
+  display: none;
+}
+
+@media (max-width: 640px) {
+
+  .btn-text-full {
+    display: none;
+  }
+
+  .btn-text-short {
+    display: inline;
+    align-items: center;
+  }
 }
