@@ -1,5 +1,3 @@
-// frontend/src/components/FoodItem/FoodItem.jsx
-
 import React, { useContext } from 'react';
 import './FoodItem.css';
 import "https://kit.fontawesome.com/ce8be9cf0b.js";
@@ -23,6 +21,9 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
   const userRole = auth?.user?.role;
   const appliesToUser = auth.isAuthenticated && userRole && discount?.targets?.includes(userRole);
 
+  // Solo mostrar el badge si aplica al usuario o no hay usuario autenticado
+  const showDiscount = hasDiscount && (appliesToUser || !auth.isAuthenticated);
+
   return (
     <div className='food-item'>
       <div className='food-item-img-container'>
@@ -31,15 +32,14 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
         ) : (
           <p className='no-image'>No image available</p>
         )}
-        {hasDiscount && (
+        {showDiscount && (
           <div className={`discount-badge ${appliesToUser || !auth.isAuthenticated ? 'highlight' : ''}`}>
             <span>{discount.amount}% OFF</span>
-            <small>Para: {discount.targets.map(t => {
-              if (t === 'student') return 'Estudiantes';
-              if (t === 'professor') return 'Profesores';
-              if (t === 'admin_worker') return 'Personal';
-              return t;
-            }).join(', ')}</small>
+            <small>Para: {appliesToUser ? userRole && [
+              { role: 'student', label: 'Estudiantes' },
+              { role: 'professor', label: 'Profesores' },
+              { role: 'admin_worker', label: 'Personal' }
+            ].find(r => r.role === userRole).label : 'Todos'}</small>
           </div>
         )}
       </div>
@@ -51,7 +51,7 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
         <p className='food-item-desc'>{description}</p>
         <div className="food-item-bottom">
           <p className="food-item-price">
-            {hasDiscount && (appliesToUser || !auth.isAuthenticated) ? (
+            {showDiscount && (appliesToUser || !auth.isAuthenticated) ? (
               <>
                 <span className="original-price">C${price.toFixed(2)}</span>{' '}
                 <span className="discounted-price">C${(price * (1 - discount.amount / 100)).toFixed(2)}</span>
