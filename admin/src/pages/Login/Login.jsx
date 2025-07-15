@@ -76,69 +76,72 @@ const Login = () => {
   };
 
   return (
-    <div className="login-container">
-      <div className="login-card">
-        <h2 className="login-title">
-          {isEmployeeLogin ? 'Iniciar Sesión (Trabajador)' : 'Iniciar Sesión'}
-        </h2>
-        <form onSubmit={handleSubmit} className="login-form">
-          <div className="form-group">
-            <label htmlFor="email" className="form-label">Correo Electrónico</label>
-            <input
-              type="email"
-              id="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="form-input"
-              placeholder={isEmployeeLogin ? 'empleado@example.com' : 'admin@example.com'}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="password" className="form-label">Contraseña</label>
-            <input
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="form-input"
-              placeholder="••••••••"
-              required
-            />
-          </div>
-
-          <div className="form-options">
-            <label className="remember-me">
+    <div className='login'>
+      <h>Inicia Sesion en FASTY</h>
+      <div className="login-container">
+        <div className="login-card">
+          <h2 className="login-title">
+            {isEmployeeLogin ? 'Iniciar Sesión (Trabajador)' : 'Iniciar Sesión'}
+          </h2>
+          <form onSubmit={handleSubmit} className="login-form">
+            <div className="form-group">
+              <label htmlFor="email" className="form-label">Correo Electrónico</label>
               <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
+                type="email"
+                id="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="form-input"
+                placeholder={isEmployeeLogin ? 'empleado@example.com' : 'admin@example.com'}
+                required
               />
-              <span>Recordarme</span>
-            </label>
-          </div>
-
-          <button
-            type="submit"
-            className="login-button"
-            disabled={loading}
-          >
-            {loading ? 'Cargando...' : 'Ingresar'}
-          </button>
-
-          <div className="register-link">
-            <div className="employee__login">
-              <a
-                className="login-as__employee"
-                onClick={toggleLoginType}
-                style={{ cursor: 'pointer' }}
-              >
-                {isEmployeeLogin ? 'Ingresa como administrador/dueño' : 'Ingresa como trabajador'}
-              </a>
             </div>
-          </div>
-        </form>
+
+            <div className="form-group">
+              <label htmlFor="password" className="form-label">Contraseña</label>
+              <input
+                type="password"
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="form-input"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
+            <div className="form-options">
+              <label className="remember-me">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                />
+                <span>Recordarme</span>
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              className="login-button"
+              disabled={loading}
+            >
+              {loading ? 'Cargando...' : 'Ingresar'}
+            </button>
+
+            <div className="register-link">
+              <div className="employee__login">
+                <a
+                  className="login-as__employee"
+                  onClick={toggleLoginType}
+                  style={{ cursor: 'pointer' }}
+                >
+                  {isEmployeeLogin ? 'Ingresa como administrador/dueño' : 'Ingresa como trabajador'}
+                </a>
+              </div>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

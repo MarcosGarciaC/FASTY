@@ -109,6 +109,7 @@ const LoginPopUp = ({ setShowLogin }) => {
       <form onSubmit={onLogin} className="login-popup-container">
         <div className="login-popup-title">
           <i onClick={() => setShowLogin(false)} className="fa-solid fa-xmark" aria-label="Cerrar ventana de inicio de sesión"></i>
+          <p className='Fasty_name'>FASTY</p>
         </div>
         <img src={assets.fasty_logo} alt="Fasty Logo" className='logo' />
         <div className='login-popup-inputs'>

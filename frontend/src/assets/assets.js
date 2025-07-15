@@ -1,5 +1,7 @@
 import fasty_logo from './fasty_logo.png'
 import header_img from './header_img.jpg'
+import fasty_logo_white from './fasty_logo_white.png'
+
 //Menus images
 import menu_1 from './menu_1.jpg'
 import menu_2 from './menu_2.jpg'
@@ -11,9 +13,11 @@ import logo_4 from './logo_4.jpeg'
 import logo_5 from './logo_5.png'
 import logo_6 from './logo_6.jpeg'
 
+
 export const assets = {
   fasty_logo,
-  header_img
+  header_img,
+  fasty_logo_white
 }
 
 export const menu_list = [
