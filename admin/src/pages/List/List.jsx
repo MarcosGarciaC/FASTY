@@ -1,30 +1,51 @@
-// List.jsx
 import React, { useEffect, useState } from 'react';
 import './List.css';
 import axios from "axios";
 import { toast } from "react-toastify";
-// comentario de prueba para ver algo 
+
 const List = ({ url }) => {
   const [list, setList] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({});
   const [imageFile, setImageFile] = useState(null);
-  const [searchTerm, setSearchTerm] = useState(""); // 🔸 Añadido: estado para la búsqueda
+  const [searchTerm, setSearchTerm] = useState("");
+  const userType = localStorage.getItem("userType");
 
   useEffect(() => {
     fetchList();
   }, []);
 
   const fetchList = async () => {
-    const userId = localStorage.getItem("user_id");
-    if (!userId) return toast.error("User ID not found");
+    let cafeteriaId;
+
+    if (userType === "employee") {
+      cafeteriaId = localStorage.getItem("cafeteria_id");
+      if (!cafeteriaId) {
+        return toast.error("Cafeteria ID not found in local storage");
+      }
+    } else {
+      const userId = localStorage.getItem("user_id");
+      if (!userId) {
+        return toast.error("User ID not found");
+      }
+      try {
+        const caf = await axios.get(`${url}/api/cafetin/by-owner/${userId}`);
+        if (!caf.data.success) {
+          return toast.error("Cafeteria not found");
+        }
+        cafeteriaId = caf.data.data._id;
+        localStorage.setItem("cafeteria_id", cafeteriaId);
+      } catch (e) {
+        return toast.error("Error fetching cafeteria");
+      }
+    }
+
     try {
-      const caf = await axios.get(`${url}/api/cafetin/by-owner/${userId}`);
-      if (!caf.data.success) return toast.error("Cafeteria not found");
-      localStorage.setItem("cafeteria_id", caf.data.data._id);
-      const foods = await axios.get(`${url}/api/food/list/by-cafeteria/${caf.data.data._id}`);
+      const foods = await axios.get(`${url}/api/food/list/by-cafeteria/${cafeteriaId}`);
       if (foods.data.success) {
         setList(foods.data.data);
+      } else {
+        toast.error("Error loading foods");
       }
     } catch (e) {
       toast.error("Error loading foods");
@@ -96,6 +117,7 @@ const List = ({ url }) => {
   };
 
   const handleImage = e => {
+    if (userType === 'employee') return; // Prevent image selection for employees
     const file = e.target.files[0];
     if (file) setImageFile(file);
   };
@@ -108,7 +130,6 @@ const List = ({ url }) => {
     <div className="list-container">
       <h1>Menú Items</h1>
 
-      {/* 🔸 INICIO: Barra de búsqueda estilizada */}
       <div className="search-bar">
         <input
           type="text"
@@ -118,7 +139,6 @@ const List = ({ url }) => {
           onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
-      {/* 🔸 FIN: Barra de búsqueda */}
 
       <div className="food-grid">
         {filteredList.map(food => (
@@ -136,15 +156,28 @@ const List = ({ url }) => {
                     ) : (
                       <p>No image available</p>
                     )}
-                    <input type="file" accept="image/*" onChange={handleImage} />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImage}
+                      disabled={userType === 'employee'}
+                    />
                   </div>
                   <div className="form-group">
                     <label>Nombre</label>
-                    <input value={formData.name} onChange={(e) => handleChange(e, 'name')} />
+                    <input
+                      value={formData.name}
+                      onChange={(e) => handleChange(e, 'name')}
+                      disabled={userType === 'employee'}
+                    />
                   </div>
                   <div className="form-group">
                     <label>Categoria</label>
-                    <select value={formData.category} onChange={(e) => handleChange(e, 'category')}>
+                    <select
+                      value={formData.category}
+                      onChange={(e) => handleChange(e, 'category')}
+                      disabled={userType === 'employee'}
+                    >
                       <option value="Almuerzo">Almuerzo</option>
                       <option value="Bebida">Bebida</option>
                       <option value="Ensalada">Ensalada</option>
@@ -153,27 +186,51 @@ const List = ({ url }) => {
                   </div>
                   <div className="form-group">
                     <label>Precio</label>
-                    <input type="number" value={formData.price} onChange={(e) => handleChange(e, 'price')} step="0.01" />
+                    <input
+                      type="number"
+                      value={formData.price}
+                      onChange={(e) => handleChange(e, 'price')}
+                      step="0.01"
+                      disabled={userType === 'employee'}
+                    />
                   </div>
                   <div className="form-group">
                     <label>Descripción</label>
-                    <textarea value={formData.description} onChange={(e) => handleChange(e, 'description')} />
+                    <textarea
+                      value={formData.description}
+                      onChange={(e) => handleChange(e, 'description')}
+                    />
                   </div>
                   <div className="form-group">
                     <label>Ingredientes</label>
-                    <textarea value={formData.ingredients} onChange={(e) => handleChange(e, 'ingredients')} />
+                    <textarea
+                      value={formData.ingredients}
+                      onChange={(e) => handleChange(e, 'ingredients')}
+                    />
                   </div>
                   <div className="form-group">
                     <label>Tiempo de preparación</label>
-                    <input type="number" value={formData.preparation_time} onChange={(e) => handleChange(e, 'preparation_time')} />
+                    <input
+                      type="number"
+                      value={formData.preparation_time}
+                      onChange={(e) => handleChange(e, 'preparation_time')}
+                    />
                   </div>
                   <div className="form-group">
                     <label>Cantidad diaria</label>
-                    <input type="number" value={formData.daily_quantity} onChange={(e) => handleChange(e, 'daily_quantity')} />
+                    <input
+                      type="number"
+                      value={formData.daily_quantity}
+                      onChange={(e) => handleChange(e, 'daily_quantity')}
+                    />
                   </div>
                   <div className="form-group checkbox-group">
                     <label>
-                      <input type="checkbox" checked={formData.is_available} onChange={(e) => handleChange(e, 'is_available')} />
+                      <input
+                        type="checkbox"
+                        checked={formData.is_available}
+                        onChange={(e) => handleChange(e, 'is_available')}
+                      />
                       Disponible
                     </label>
                   </div>
@@ -203,7 +260,9 @@ const List = ({ url }) => {
                   </div>
                   <div className="form-actions">
                     <button onClick={() => startEdit(food)} className="edit-btn">Editar</button>
-                    <button onClick={() => removeFood(food._id)} className="delete-btn">Eliminar</button>
+                    {userType !== 'employee' && (
+                      <button onClick={() => removeFood(food._id)} className="delete-btn">Eliminar</button>
+                    )}
                   </div>
                 </div>
               </>
