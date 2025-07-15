@@ -75,6 +75,10 @@ const LoginPopUp = ({ setShowLogin }) => {
           if (response.data.user) {
             localStorage.setItem("user", JSON.stringify(response.data.user));
           }
+          alert("Inicio de sesion exitoso");
+            setTimeout(() => {
+          window.location.reload(); // Recarga la página después de 2 segundos
+            }, 100);
 
           setShowLogin(false);
         } else {

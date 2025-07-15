@@ -16,6 +16,10 @@ const Navbar = ({ setShowLogin }) => {
     localStorage.removeItem("token");
     localStorage.removeItem("user_id"); // Agregado para mantener consistencia con Order.jsx
     setToken("");
+    alert('Cierre de sesión exitoso');
+setTimeout(() => {
+      window.location.reload(); 
+    }, 100);
     navigate("/");
   };
 
