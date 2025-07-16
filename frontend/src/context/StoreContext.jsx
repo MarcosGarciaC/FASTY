@@ -82,16 +82,31 @@ const StoreContextProvider = (props) => {
     setOrderItems([]);
   };
 
-  const getTotalCartAmount = () => {
-    let totalAmount = 0;
-    for (const item in cartItems) {
-      if (cartItems[item] > 0) {
-        let itemInfo = food_list.find((product) => product._id === item);
-        totalAmount += itemInfo.price * cartItems[item];
+const getTotalCartAmount = () => {
+  const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
+  const userRole = user?.role || null;
+
+  let totalAmount = 0;
+  for (const item in cartItems) {
+    if (cartItems[item] > 0) {
+      let itemInfo = food_list.find((product) => product._id === item);
+      if (itemInfo) {
+        const price =
+          itemInfo.is_discount_available &&
+          typeof itemInfo.discount_percentage === 'number' &&
+          itemInfo.discount_percentage > 0 &&
+          itemInfo.discount_percentage <= 100 &&
+          Array.isArray(itemInfo.public_discount_goal) &&
+          userRole &&
+          itemInfo.public_discount_goal.includes(userRole)
+            ? itemInfo.price * (1 - itemInfo.discount_percentage / 100)
+            : itemInfo.price;
+        totalAmount += price * cartItems[item];
       }
     }
-    return totalAmount;
-  };
+  }
+  return totalAmount;
+};
 
   const fetchFoodList = async () => {
     const response = await axios.get(`${url}/api/food/list`);

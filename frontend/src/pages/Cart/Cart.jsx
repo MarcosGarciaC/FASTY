@@ -9,97 +9,93 @@ const Cart = () => {
   const { cartItems, food_list, removeFromCart, getTotalCartAmount, url } = useContext(StoreContext);
   const navigate = useNavigate();
 
-const getDefaultPickupTime = () => {
-  const now = new Date();
+  // Get user role from localStorage
+  const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
+  const userRole = user?.role || null;
 
-  // Obtener el tiempo de preparación más largo
-  const maxPreparationTime = Math.max(
-    ...food_list
-      .filter((item) => cartItems[item._id] > 0)
-      .map((item) => item.preparation_time || 0),
-    15 // al menos 15 minutos por defecto
-  );
+  const getDefaultPickupTime = () => {
+    const now = new Date();
+    const maxPreparationTime = food_list.length > 0
+      ? Math.max(
+          ...food_list
+            .filter((item) => cartItems[item._id] > 0)
+            .map((item) => item.preparation_time || 0),
+          15
+        )
+      : 15;
+    now.setMinutes(now.getMinutes() + maxPreparationTime + 1);
+    now.setSeconds(0);
+    now.setMilliseconds(0);
+    return now;
+  };
 
-  now.setMinutes(now.getMinutes() + maxPreparationTime);
-  now.setSeconds(0);
-  now.setMilliseconds(0);
-  return now;
-};
-
-
-  // Estados para los nuevos campos
   const [pickupTime, setPickupTime] = useState(getDefaultPickupTime());
   const [feedback, setFeedback] = useState('');
   const [rating, setRating] = useState(0);
   const [validationError, setValidationError] = useState('');
+  const [promoCode, setPromoCode] = useState('');
 
-  // Calcular la hora mínima (ahora + 15 minutos)
-  const getMinPickupTime = () => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() + 15);
-    return now.toISOString().slice(0, 16);
-  };
-
-const validatePickupTime = (time) => {
-  if (!time) {
-    setValidationError('Por favor seleccione una hora de retiro');
-    return false;
-  }
-
-  const selectedTime = new Date(time).getTime();
-  const now = new Date();
-
-  // Obtener el tiempo de preparación más largo
-  const maxPreparationTime = Math.max(
-    ...food_list
-      .filter((item) => cartItems[item._id] > 0)
-      .map((item) => item.preparation_time || 0),
-    15
-  );
-
-  now.setMinutes(now.getMinutes() + maxPreparationTime);
-
-  if (selectedTime < now.getTime()) {
-    setValidationError(`La hora de retiro debe ser al menos ${maxPreparationTime} minutos desde ahora`);
-    return false;
-  }
-
-  setValidationError('');
-  return true;
-};
-
-  // Manejar cambio en el tiempo de recogida
-  const handlePickupTimeChange = (e) => {
-    const time = e.target.value;
-    setPickupTime(time);
-    validatePickupTime(time);
-  };
-
-  // Calcular totales
-  const subtotal = food_list.reduce((total, item) => {
-    if (cartItems[item._id] > 0) {
-      return total + (item.price * cartItems[item._id]);
+  const validatePickupTime = (time) => {
+    if (!time) {
+      setValidationError('Por favor seleccione una hora de retiro');
+      return false;
     }
-    return total;
-  }, 0);
+    const selectedTime = new Date(time).getTime();
+    const now = new Date();
+    const maxPreparationTime = food_list.length > 0
+      ? Math.max(
+          ...food_list
+            .filter((item) => cartItems[item._id] > 0)
+            .map((item) => item.preparation_time || 0),
+          15
+        )
+      : 15;
+    now.setMinutes(now.getMinutes() + maxPreparationTime);
+    if (selectedTime <= now.getTime()) {
+      setValidationError(`La hora de retiro debe ser al menos ${maxPreparationTime} minutos desde ahora`);
+      return false;
+    }
+    setValidationError('');
+    return true;
+  };
 
-  const deliveryFee = 2; // Tarifa fija de envío
-  const total = subtotal + deliveryFee;
+  const getDiscountedPrice = (item) => {
+    // Check if discount is available, percentage is valid, and user's role is in public_discount_goal
+    if (
+      item.is_discount_available &&
+      typeof item.discount_percentage === 'number' &&
+      item.discount_percentage > 0 &&
+      item.discount_percentage <= 100 &&
+      Array.isArray(item.public_discount_goal) &&
+      userRole &&
+      item.public_discount_goal.includes(userRole)
+    ) {
+      return item.price * (1 - item.discount_percentage / 100);
+    }
+    return item.price;
+  };
 
-  // Manejar el envío al checkout
   const handleProceedToCheckout = () => {
     if (!validatePickupTime(pickupTime)) {
       return;
     }
-
-    // Guardar los datos adicionales en el localStorage para usarlos en PlaceOrder
     localStorage.setItem('orderFeedback', feedback);
     localStorage.setItem('orderRating', rating.toString());
-    localStorage.setItem('pickupTime', pickupTime);
-
-    // Navegar a la página de checkout
+    localStorage.setItem('pickupTime', pickupTime.toISOString());
     navigate('/order');
   };
+
+  const handleApplyPromoCode = () => {
+    if (promoCode) {
+      alert(`Código de promoción "${promoCode}" aplicado (funcionalidad pendiente)`);
+    } else {
+      alert('Por favor ingrese un código de promoción');
+    }
+  };
+
+  const subtotal = getTotalCartAmount();
+  const deliveryFee = 2;
+  const total = subtotal + deliveryFee;
 
   return (
     <div className='cart'>
@@ -114,10 +110,11 @@ const validatePickupTime = (time) => {
             <p>Remover</p>
           </div>
           <hr />
-
           <div className="cart-items-list">
             {food_list.map((item) => {
               if (cartItems[item._id] > 0) {
+                const discountedPrice = getDiscountedPrice(item);
+                const isDiscountApplied = discountedPrice < item.price;
                 return (
                   <div key={item._id} className='cart-items-item'>
                     {item.image ? (
@@ -126,9 +123,22 @@ const validatePickupTime = (time) => {
                       <p className='no-image'>No image available</p>
                     )}
                     <p>{item.name}</p>
-                    <p>C${item.price.toFixed(2)}</p>
+                    <p>
+                      {isDiscountApplied ? (
+                        <>
+                          <span style={{ textDecoration: 'line-through', color: '#888', marginRight: '8px' }}>
+                            C${item.price.toFixed(2)}
+                          </span>
+                          <span style={{ color: '#ff0000' }}>
+                            C${discountedPrice.toFixed(2)}
+                          </span>
+                        </>
+                      ) : (
+                        <span>C${item.price.toFixed(2)}</span>
+                      )}
+                    </p>
                     <p>{cartItems[item._id]}</p>
-                    <p>C${(item.price * cartItems[item._id]).toFixed(2)}</p>
+                    <p>C${(discountedPrice * cartItems[item._id]).toFixed(2)}</p>
                     <p onClick={() => removeFromCart(item._id)} className='cross'>×</p>
                   </div>
                 );
@@ -144,21 +154,20 @@ const validatePickupTime = (time) => {
             <div className="cart-total-details-container">
               <div className="cart-total-details">
                 <p>Subtotal</p>
-                <p>C${getTotalCartAmount().toFixed(2)}</p>
+                <p>C${subtotal.toFixed(2)}</p>
               </div>
               <hr />
               <div className="cart-total-details">
                 <p>Precio de pre orden</p>
-                <p>C${getTotalCartAmount() === 0 ? 0 : deliveryFee.toFixed(2)}</p>
+                <p>C${subtotal === 0 ? 0 : deliveryFee.toFixed(2)}</p>
               </div>
               <hr />
               <div className="cart-total-details">
                 <b>Total</b>
-                <b>C${(getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + deliveryFee).toFixed(2)}</b>
+                <b>C${(subtotal === 0 ? 0 : total).toFixed(2)}</b>
               </div>
             </div>
 
-            {/* Campos adicionales */}
             <div className="additional-fields">
               <div className="pickup-time">
                 <label htmlFor="pickupTime">Hora de retiro:</label>
@@ -166,27 +175,26 @@ const validatePickupTime = (time) => {
                   options={{
                     enableTime: true,
                     noCalendar: true,
-                    dateFormat: 'h:i K', // formato 12h con AM/PM
+                    dateFormat: 'h:i K',
                     time_24hr: false,
                     minuteIncrement: 1,
                     defaultDate: getDefaultPickupTime(),
                   }}
                   value={pickupTime}
                   onChange={(selectedDates) => {
-                    const now = new Date();
-                    const selectedTime = selectedDates[0];
-
-                    // Combinar fecha de hoy con hora seleccionada
-                    const combinedDate = new Date(
-                      now.getFullYear(),
-                      now.getMonth(),
-                      now.getDate(),
-                      selectedTime.getHours(),
-                      selectedTime.getMinutes()
-                    );
-
-                    setPickupTime(combinedDate);
-                    validatePickupTime(combinedDate.toISOString());
+                    if (selectedDates[0]) {
+                      const now = new Date();
+                      const selectedTime = selectedDates[0];
+                      const combinedDate = new Date(
+                        now.getFullYear(),
+                        now.getMonth(),
+                        now.getDate(),
+                        selectedTime.getHours(),
+                        selectedTime.getMinutes()
+                      );
+                      setPickupTime(combinedDate);
+                      validatePickupTime(combinedDate.toISOString());
+                    }
                   }}
                 />
                 {validationError && (
@@ -242,10 +250,10 @@ const validatePickupTime = (time) => {
             <button
               onClick={handleProceedToCheckout}
               className='checkout-btn'
-              disabled={getTotalCartAmount() === 0 || !!validationError}
+              disabled={subtotal === 0 || !!validationError}
               style={{
-                backgroundColor: getTotalCartAmount() === 0 || !!validationError ? '#ccc' : '#ffb700',
-                cursor: getTotalCartAmount() === 0 || !!validationError ? 'not-allowed' : 'pointer'
+                backgroundColor: subtotal === 0 || !!validationError ? '#ccc' : '#ffb700',
+                cursor: subtotal === 0 || !!validationError ? 'not-allowed' : 'pointer'
               }}
             >
               PROCEDER A CHECKOUT
@@ -258,6 +266,8 @@ const validatePickupTime = (time) => {
               <input
                 type='text'
                 placeholder='Código de promo'
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value)}
                 style={{
                   padding: '8px',
                   border: '1px solid #ddd',
@@ -267,6 +277,7 @@ const validatePickupTime = (time) => {
               />
               <button
                 className='promo-btn'
+                onClick={handleApplyPromoCode}
                 style={{
                   padding: '8px 12px',
                   backgroundColor: '#ffb700',
