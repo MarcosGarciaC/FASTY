@@ -93,7 +93,7 @@ const Cart = () => {
   };
 
   const subtotal = getTotalCartAmount();
-  const deliveryFee = 2;
+  const deliveryFee = 0;
   const total = subtotal + deliveryFee;
 
   return (
@@ -151,12 +151,7 @@ const Cart = () => {
                 <p>Subtotal</p>
                 <p>C${subtotal.toFixed(2)}</p>
               </div>
-              <hr />
-              <div className="cart-total-details">
-                <p>Precio de pre orden</p>
-                <p>C${subtotal === 0 ? 0 : deliveryFee.toFixed(2)}</p>
-              </div>
-              <hr />
+
               <div className="cart-total-details">
                 <b>Total</b>
                 <b>C${(subtotal === 0 ? 0 : total).toFixed(2)}</b>
