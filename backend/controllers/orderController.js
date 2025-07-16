@@ -36,7 +36,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
       <tr style="border-bottom: 1px solid #e0e0e0;">
         <td style="padding: 8px; font-size: 14px;">${item.food_id ? item.food_id.name : 'Item no encontrado'}</td>
         <td style="padding: 8px; font-size: 14px; text-align: center;">${item.quantity}</td>
-        <td style="padding: 8px; font-size: 14px; text-align: right;">$${item.price.toFixed(2)}</td>
+        <td style="padding: 8px; font-size: 14px; text-align: right;">C$${item.price.toFixed(2)}</td>
         <td style="padding: 8px; font-size: 14px;">${item.special_instructions || 'Ninguna'}</td>
       </tr>
     `).join('');
@@ -72,7 +72,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
               </tr>
               <tr>
                 <td style="padding: 5px 0; font-weight: bold;">Total:</td>
-                <td style="padding: 5px 0;">$${order.total_amount.toFixed(2)}</td>
+                <td style="padding: 5px 0;">C$${order.total_amount.toFixed(2)}</td>
               </tr>
               <tr>
                 <td style="padding: 5px 0; font-weight: bold;">Hora de Recogida:</td>
