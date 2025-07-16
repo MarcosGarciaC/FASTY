@@ -60,7 +60,6 @@ const Cart = () => {
   };
 
   const getDiscountedPrice = (item) => {
-    // Check if discount is available, percentage is valid, and user's role is in public_discount_goal
     if (
       item.is_discount_available &&
       typeof item.discount_percentage === 'number' &&
@@ -123,20 +122,16 @@ const Cart = () => {
                       <p className='no-image'>No image available</p>
                     )}
                     <p>{item.name}</p>
-                    <p>
-                      {isDiscountApplied ? (
-                        <>
-                          <span style={{ textDecoration: 'line-through', color: '#888', marginRight: '8px' }}>
-                            C${item.price.toFixed(2)}
-                          </span>
-                          <span style={{ color: '#ff0000' }}>
-                            C${discountedPrice.toFixed(2)}
-                          </span>
-                        </>
-                      ) : (
-                        <span>C${item.price.toFixed(2)}</span>
+                    <div className="price-container">
+                      <span className={isDiscountApplied ? 'original-price' : ''}>
+                        C${item.price.toFixed(2)}
+                      </span>
+                      {isDiscountApplied && (
+                        <span className="discounted-price">
+                          C${discountedPrice.toFixed(2)}
+                        </span>
                       )}
-                    </p>
+                    </div>
                     <p>{cartItems[item._id]}</p>
                     <p>C${(discountedPrice * cartItems[item._id]).toFixed(2)}</p>
                     <p onClick={() => removeFromCart(item._id)} className='cross'>×</p>

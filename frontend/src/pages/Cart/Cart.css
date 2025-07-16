@@ -39,6 +39,24 @@
   color: #333;
 }
 
+.price-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.original-price {
+  text-decoration: line-through;
+  color: #888;
+  font-size: 12px;
+}
+
+.discounted-price {
+  color: #ff0000;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
 .cross {
   cursor: pointer;
   font-size: 18px;
@@ -172,8 +190,6 @@
   }
 }
 
-
-/* Estilos para los nuevos campos */
 .additional-fields {
   margin-top: 20px;
   padding: 15px;
@@ -231,7 +247,6 @@
   resize: vertical;
 }
 
-/* Deshabilitar botón cuando el carrito está vacío */
 .checkout-btn:disabled {
   background-color: #cccccc;
   cursor: not-allowed;
