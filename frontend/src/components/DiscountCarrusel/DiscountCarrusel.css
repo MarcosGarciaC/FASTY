@@ -1,0 +1,101 @@
+.discount-carousel-container {
+  padding: 1.5rem 1rem;
+  background-color: #f8f8f8;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+}
+
+.carousel-title {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 1rem;
+  padding-left: 0.5rem;
+}
+
+.carousel-items {
+  display: flex;
+  gap: 1.2rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  scrollbar-width: none; /* Firefox */
+}
+
+.carousel-items::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
+.carousel-item {
+  min-width: 140px;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  transition: transform 0.2s ease;
+}
+
+.carousel-item:hover {
+  transform: translateY(-2px);
+}
+
+.food-image-container {
+  position: relative;
+  height: 100px;
+  overflow: hidden;
+}
+
+.food-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.discount-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background-color: #ff4757;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 12px;
+}
+
+.food-info {
+  padding: 0.8rem;
+}
+
+.food-name {
+  font-size: 0.85rem;
+  color: #333;
+  margin-bottom: 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.price-container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.original-price {
+  font-size: 0.75rem;
+  color: #999;
+  text-decoration: line-through;
+}
+
+.current-price {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #ff4757;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 1.5rem 0;
+  color: #888;
+  font-size: 0.9rem;
+}

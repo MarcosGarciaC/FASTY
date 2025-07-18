@@ -1,11 +1,53 @@
-import React from 'react'
+import React from 'react';
+import './DiscountCarrusel.css';
+import { StoreContext } from '../../context/StoreContext';
+import { useContext } from 'react';
 
-const DiscountCarrusel = ({cafeteriaId}) => {
+const DiscountCarrusel = ({ cafeteriaId }) => {
+  const { food_list } = useContext(StoreContext);
+
+  const discountedFoods = food_list.filter(food => 
+    food.is_discount_available && 
+    food.cafeteria_id === cafeteriaId &&
+    food.discount_percentage > 0
+  );
+
   return (
-    <div>
-      
+    <div className='discount-carousel-container'>
+      <h3 className='carousel-title'>Ofertas especiales</h3>
+      {discountedFoods.length > 0 ? (
+        <div className="carousel-items">
+          {discountedFoods.map((food) => (
+            <div key={food._id} className="carousel-item">
+              <div className="food-image-container">
+                <img 
+                  src={food.image} 
+                  alt={food.name} 
+                  className="food-image"
+                  onError={(e) => {
+                    e.target.onerror = null; 
+                    e.target.src = '/path/to/default-image.png';
+                  }}
+                />
+                <span className="discount-tag">{food.discount_percentage}%</span>
+              </div>
+              <div className="food-info">
+                <p className="food-name">{food.name}</p>
+                <div className="price-container">
+                  <span className="original-price">${food.price.toFixed(2)}</span>
+                  <span className="current-price">${(food.price * (1 - food.discount_percentage / 100)).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="empty-state">
+          <p>No hay ofertas disponibles</p>
+        </div>
+      )}
     </div>
-  )
-}
+  );
+};
 
-export default DiscountCarrusel
+export default DiscountCarrusel;

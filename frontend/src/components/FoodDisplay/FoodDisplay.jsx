@@ -2,11 +2,13 @@ import React, { useContext, useState, useEffect } from 'react';
 import './FoodDisplay.css';
 import { StoreContext } from '../../context/StoreContext';
 import FoodItem from '../FoodItem/FoodItem';
+import DiscountCarrusel from '../DiscountCarrusel/DiscountCarrusel';
 
 const FoodDisplay = ({ cafeteriaId }) => {
   const { food_list } = useContext(StoreContext);
   const [selectedCategories, setSelectedCategories] = useState(['Menú']);
   const [searchTerm, setSearchTerm] = useState('');
+  
 
   useEffect(() => {
     if (cafeteriaId !== "All") {
@@ -113,6 +115,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
         </div>
 
         <div className='food-display-content'>
+        <DiscountCarrusel cafeteriaId={cafeteriaId}/>
           {Object.keys(foodByCategory).length === 0 ? (
             <p>No hay elementos disponibles en este cafetín.</p>
           ) : (
