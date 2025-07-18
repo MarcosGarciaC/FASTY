@@ -113,7 +113,6 @@ const FoodDisplay = ({ cafeteriaId }) => {
         </div>
 
         <div className='food-display-content'>
-          <h2>Menú del Cafetín</h2>
           {Object.keys(foodByCategory).length === 0 ? (
             <p>No hay elementos disponibles en este cafetín.</p>
           ) : (

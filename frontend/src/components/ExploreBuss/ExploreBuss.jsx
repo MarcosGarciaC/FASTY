@@ -39,7 +39,6 @@ const ExploreBuss = ({ cafeteriaId, setCafeteriaId }) => {
 
   return (
     <div className='explore-buss' id='explore-buss'>
-      <h1>{cafeteriaId === "All" ? "Explora las distintas cafeterías" : "Cafetería seleccionada"}</h1>
       <div className="explore-buss__container">
         <div className={`explore-buss__list ${selectedCafeteria ? 'with-details' : ''}`}>
           {filteredCafetinList.map((item, index) => (
@@ -53,7 +52,7 @@ const ExploreBuss = ({ cafeteriaId, setCafeteriaId }) => {
                 src={item.logo}
                 alt={item.name}
               />
-              <p>{item.name}</p>
+            {!selectedCafeteria && <p>{item.name}</p>}
             </div>
           ))}
         </div>
@@ -63,21 +62,6 @@ const ExploreBuss = ({ cafeteriaId, setCafeteriaId }) => {
             <p className="explore-buss__location">
               <i className="fa-solid fa-map-marker-alt"></i> {selectedCafeteria.location || "No hay ubicación disponible."}
             </p>
-            <p className="explore-buss__location">
-              <i className="fa-solid fa-phone"></i> {selectedCafeteria.contact_phone || "No hay número de contacto disponible."}
-            </p>
-            <div className="explore-buss__hours">
-              <div className="hours-list">
-                <div className={`hours-item ${getDayStatus(selectedCafeteria.status).class}`}>
-                  <span className="hours-day"></span>
-                  <span className="hours-status">
-                    <span className={`status-dot ${getDayStatus(selectedCafeteria.status).class}`}></span>
-                    {getDayStatus(selectedCafeteria.status).status}
-                  </span>
-                </div>
-              </div>
-            </div>
-
           </div>
         )}
       </div>

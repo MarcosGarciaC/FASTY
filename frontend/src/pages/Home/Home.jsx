@@ -10,7 +10,7 @@ const Home = () => {
 
   return (
     <div>
-      <Header />
+      {cafeteriaId === "All" && <Header />}
       <ExploreBuss cafeteriaId={cafeteriaId} setCafeteriaId={setCafeteriaId} />
       <FoodDisplay cafeteriaId={cafeteriaId} />
     </div>

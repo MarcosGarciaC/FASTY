@@ -21,7 +21,6 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
   const userRole = auth?.user?.role;
   const appliesToUser = auth.isAuthenticated && userRole && discount?.targets?.includes(userRole);
 
-  // Solo mostrar el badge si aplica al usuario o no hay usuario autenticado
   const showDiscount = hasDiscount && (appliesToUser || !auth.isAuthenticated);
 
   return (
@@ -32,6 +31,34 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
         ) : (
           <p className='no-image'>No image available</p>
         )}
+        <div className='add_minus-icons'>
+          {!cartItems[id] ? (
+            <i
+              className={`fa-solid fa-plus ${isDisabled ? 'disabled' : ''}`}
+              onClick={() => !isDisabled && addToCart(id, cafeteria_id)}
+              title={
+                !isAvailable
+                  ? "Este producto no está disponible."
+                  : remainingQty <= 0
+                  ? "Ya alcanzaste la cantidad máxima disponible para hoy."
+                  : isOtherCafeteria
+                  ? "Comida no disponible."
+                  : "Agregar al carrito"
+              }
+              style={{ cursor: isDisabled ? 'not-allowed' : 'pointer', opacity: isDisabled ? 0.5 : 1 }}
+            ></i>
+          ) : (
+            <div className='food-item-counter'>
+              <i className="fa-solid fa-minus" onClick={() => removeFromCart(id)}></i>
+              <p className='item-count'>{cartItems[id]}</p>
+              <i
+                className={`fa-solid fa-plus ${isDisabled ? 'disabled' : ''}`}
+                onClick={() => !isDisabled && addToCart(id, cafeteria_id)}
+                style={{ cursor: isDisabled ? 'not-allowed' : 'pointer', opacity: isDisabled ? 0.5 : 1 }}
+              ></i>
+            </div>
+          )}
+        </div>
         {showDiscount && (
           <div className={`discount-badge ${appliesToUser || !auth.isAuthenticated ? 'highlight' : ''}`}>
             <span>{discount.amount}% OFF</span>
@@ -49,46 +76,16 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
           <span className="food-item-rating">⭐ {rating}</span>
         </div>
         <p className='food-item-desc'>{description}</p>
-        <div className="food-item-bottom">
-          <p className="food-item-price">
-            {showDiscount && (appliesToUser || !auth.isAuthenticated) ? (
-              <>
-                <span className="original-price">C${price.toFixed(2)}</span>{' '}
-                <span className="discounted-price">C${(price * (1 - discount.amount / 100)).toFixed(2)}</span>
-              </>
-            ) : (
-              <>C${price.toFixed(2)}</>
-            )}
-          </p>
-          <div className='add_minus-icons'>
-            {!cartItems[id] ? (
-              <i
-                className={`fa-solid fa-plus ${isDisabled ? 'disabled' : ''}`}
-                onClick={() => !isDisabled && addToCart(id, cafeteria_id)}
-                title={
-                  !isAvailable
-                    ? "Este producto no está disponible."
-                    : remainingQty <= 0
-                    ? "Ya alcanzaste la cantidad máxima disponible para hoy."
-                    : isOtherCafeteria
-                    ? "Comida no disponible."
-                    : "Agregar al carrito"
-                }
-                style={{ cursor: isDisabled ? 'not-allowed' : 'pointer', opacity: isDisabled ? 0.5 : 1 }}
-              ></i>
-            ) : (
-              <div className='food-item-counter'>
-                <i className="fa-solid fa-minus" onClick={() => removeFromCart(id)}></i>
-                <p className='item-count'>{cartItems[id]}</p>
-                <i
-                  className={`fa-solid fa-plus ${isDisabled ? 'disabled' : ''}`}
-                  onClick={() => !isDisabled && addToCart(id, cafeteria_id)}
-                  style={{ cursor: isDisabled ? 'not-allowed' : 'pointer', opacity: isDisabled ? 0.5 : 1 }}
-                ></i>
-              </div>
-            )}
-          </div>
-        </div>
+        <p className="food-item-price">
+          {showDiscount && (appliesToUser || !auth.isAuthenticated) ? (
+            <>
+              <span className="original-price">C${price.toFixed(2)}</span>{' '}
+              <span className="discounted-price">C${(price * (1 - discount.amount / 100)).toFixed(2)}</span>
+            </>
+          ) : (
+            <>C${price.toFixed(2)}</>
+          )}
+        </p>
       </div>
     </div>
   );
