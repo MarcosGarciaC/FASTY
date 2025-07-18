@@ -17,8 +17,8 @@ const Navbar = ({ setShowLogin }) => {
     localStorage.removeItem("user_id"); // Agregado para mantener consistencia con Order.jsx
     setToken("");
     alert('Cierre de sesión exitoso');
-setTimeout(() => {
-      window.location.reload(); 
+    setTimeout(() => {
+      window.location.reload();
     }, 100);
     navigate("/");
   };
@@ -27,7 +27,7 @@ setTimeout(() => {
     <div className='navbar'>
       <div className='navbar-left'>
         <Link to="/">
-        <img src={assets.fasty_logo} alt="" className='logo' />
+          <img src={assets.fasty_logo} alt="" className='logo' />
         </Link>
         <ul className='navbar-menu'>
           <li
@@ -75,6 +75,12 @@ setTimeout(() => {
               <span>Carrito</span>
             </Link>
           </li>
+          <li className='action-item cart-item'>
+           <Link to="/orders" className="action-button">
+              <i className="fa-solid fa-bag-shopping"></i>
+              <span>Ordenes</span>
+            </Link>
+          </li>
           <li className='action-item'>
             {!token ? (
               <button className='action-button' onClick={() => setShowLogin(true)}>
@@ -85,9 +91,9 @@ setTimeout(() => {
               <div className='navbar-profile'>
                 <i className="fa-regular fa-user"></i>
                 <ul className="nav-profile-dropdown">
-                  <li onClick={() => navigate('/orders')}>
-                    <i className="fa-solid fa-bag-shopping"></i>
-                    <p>Registro de ordenes</p>
+                  <li onClick={() => navigate('/profile-info')}>
+                    <i class="fa-solid fa-circle-info"></i>
+                    <p>Información de perfil</p>
                   </li>
                   <hr />
                   <li onClick={logout}>
