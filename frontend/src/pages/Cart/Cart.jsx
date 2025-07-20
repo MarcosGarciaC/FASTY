@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import './Cart.css';
 import { StoreContext } from '../../context/StoreContext';
 import { useNavigate } from 'react-router-dom';
@@ -6,12 +6,55 @@ import Flatpickr from 'react-flatpickr';
 import 'flatpickr/dist/themes/material_blue.css';
 
 const Cart = () => {
-  const { cartItems, food_list, removeFromCart, getTotalCartAmount, url } = useContext(StoreContext);
+  const { cartItems, food_list, removeFromCart, getTotalCartAmount, addToCart } = useContext(StoreContext);
   const navigate = useNavigate();
 
-  // Get user role from localStorage
+  // 1. Estado para manejar la cafetería actual
+  const [currentCafeteria, setCurrentCafeteria] = useState(() => {
+    return localStorage.getItem('currentCafeteria') || null;
+  });
+
+  // 2. Sincronizar con localStorage
+  useEffect(() => {
+    if (currentCafeteria) {
+      localStorage.setItem('currentCafeteria', currentCafeteria);
+    } else {
+      localStorage.removeItem('currentCafeteria');
+    }
+  }, [currentCafeteria]);
+
+  // 3. Verificar consistencia al cargar/modicar el carrito
+  useEffect(() => {
+    const itemsInCart = food_list.filter(item => cartItems[item._id] > 0);
+    
+    if (itemsInCart.length === 0) {
+      setCurrentCafeteria(null);
+      return;
+    }
+
+    const firstCafeteriaId = itemsInCart[0].cafeteria_id;
+    const allSameCafeteria = itemsInCart.every(item => 
+      item.cafeteria_id && item.cafeteria_id === firstCafeteriaId
+    );
+
+    if (allSameCafeteria) {
+      setCurrentCafeteria(firstCafeteriaId);
+    } else {
+      setCurrentCafeteria(null);
+    }
+  }, [cartItems, food_list]);
+
   const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
-  const userRole = user?.role || null;
+  const userRole = user?.role || 'guest';
+
+  const getRoleName = (role) => {
+    switch(role) {
+      case 'student': return 'Estudiante';
+      case 'professor': return 'Docente';
+      case 'staff': return 'Personal';
+      default: return 'Invitado';
+    }
+  };
 
   const getDefaultPickupTime = () => {
     const now = new Date();
@@ -33,7 +76,42 @@ const Cart = () => {
   const [feedback, setFeedback] = useState('');
   const [rating, setRating] = useState(0);
   const [validationError, setValidationError] = useState('');
-  const [promoCode, setPromoCode] = useState('');
+
+  // 4. Obtener productos extras del mismo cafetín (incluye disponibles)
+  const getExtraProducts = () => {
+    if (!currentCafeteria || !food_list) return [];
+    
+    return food_list.filter(item => {
+      const isSameCafeteria = item.cafeteria_id === currentCafeteria;
+      const isAvailable = item.is_available === true;
+      return isSameCafeteria && isAvailable;
+    });
+  };
+
+  const extraProducts = getExtraProducts();
+
+  // 5. Validación de consistencia
+  if (!currentCafeteria && Object.keys(cartItems).length > 0) {
+    return (
+      <div className='cart'>
+        <div className='cart-container'>
+          <div className='cart-error-message'>
+            <h3>¡Configuración inválida!</h3>
+            <p>Se detectaron productos de múltiples cafeterías o sin cafetería asignada.</p>
+            <div className='error-actions'>
+              <button onClick={() => navigate('/menu')}>Volver al menú</button>
+              <button onClick={() => {
+                Object.keys(cartItems).forEach(id => removeFromCart(id));
+                setCurrentCafeteria(null);
+              }}>
+                Vaciar carrito
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const validatePickupTime = (time) => {
     if (!time) {
@@ -75,21 +153,25 @@ const Cart = () => {
   };
 
   const handleProceedToCheckout = () => {
-    if (!validatePickupTime(pickupTime)) {
-      return;
-    }
+    if (!validatePickupTime(pickupTime)) return;
+    
     localStorage.setItem('orderFeedback', feedback);
     localStorage.setItem('orderRating', rating.toString());
     localStorage.setItem('pickupTime', pickupTime.toISOString());
     navigate('/order');
   };
 
-  const handleApplyPromoCode = () => {
-    if (promoCode) {
-      alert(`Código de promoción "${promoCode}" aplicado (funcionalidad pendiente)`);
-    } else {
-      alert('Por favor ingrese un código de promoción');
+  // 6. Función segura para añadir productos
+  const handleAddToCart = (productId) => {
+    const product = food_list.find(item => item._id === productId);
+    if (!product) return;
+
+    // Si el carrito está vacío, establecer cafetería
+    if (Object.keys(cartItems).length === 0) {
+      setCurrentCafeteria(product.cafeteria_id);
     }
+
+    addToCart(productId);
   };
 
   const subtotal = getTotalCartAmount();
@@ -101,7 +183,6 @@ const Cart = () => {
       <div className='cart-container'>
         <div className='cart-items'>
           <div className="cart-items-title">
-            <p></p>
             <p>Nombre</p>
             <p>Precio</p>
             <p>Cantidad</p>
@@ -112,28 +193,17 @@ const Cart = () => {
           <div className="cart-items-list">
             {food_list.map((item) => {
               if (cartItems[item._id] > 0) {
-                const discountedPrice = getDiscountedPrice(item);
-                const isDiscountApplied = discountedPrice < item.price;
+                const finalPrice = getDiscountedPrice(item);
                 return (
                   <div key={item._id} className='cart-items-item'>
-                    {item.image ? (
-                      <img src={item.image} alt={item.name} className='cart-item-image' />
-                    ) : (
-                      <p className='no-image'>No image available</p>
-                    )}
-                    <p>{item.name}</p>
+                    <p className='cart-item-name'>{item.name}</p>
                     <div className="price-container">
-                      <span className={isDiscountApplied ? 'original-price' : ''}>
-                        C${item.price.toFixed(2)}
+                      <span className="current-price">
+                        C${finalPrice.toFixed(2)}
                       </span>
-                      {isDiscountApplied && (
-                        <span className="discounted-price">
-                          C${discountedPrice.toFixed(2)}
-                        </span>
-                      )}
                     </div>
-                    <p>{cartItems[item._id]}</p>
-                    <p>C${(discountedPrice * cartItems[item._id]).toFixed(2)}</p>
+                    <p className='cart-item-quantity'>{cartItems[item._id]}</p>
+                    <p className='cart-item-total'>C${(finalPrice * cartItems[item._id]).toFixed(2)}</p>
                     <p onClick={() => removeFromCart(item._id)} className='cross'>×</p>
                   </div>
                 );
@@ -145,13 +215,16 @@ const Cart = () => {
 
         <div className='cart-bottom'>
           <div className="cart-total">
+            <div className="user-role-badge">
+              Rol: {getRoleName(userRole)}
+            </div>
             <h2>Total del carrito</h2>
             <div className="cart-total-details-container">
               <div className="cart-total-details">
                 <p>Subtotal</p>
                 <p>C${subtotal.toFixed(2)}</p>
               </div>
-
+              <hr />
               <div className="cart-total-details">
                 <b>Total</b>
                 <b>C${(subtotal === 0 ? 0 : total).toFixed(2)}</b>
@@ -188,29 +261,22 @@ const Cart = () => {
                   }}
                 />
                 {validationError && (
-                  <p className="error-message" style={{ color: 'red', fontSize: '0.8rem' }}>
-                    {validationError}
-                  </p>
+                  <p className="error-message">{validationError}</p>
                 )}
-                <p className="time-note" style={{ fontSize: '0.8rem', color: '#555' }}>
+                <p className="time-note">
                   Por favor seleccione un tiempo de al menos 15 minutos desde ahora
                 </p>
               </div>
 
               <div className="rating-feedback">
                 <div className="rating">
-                  <label>Rating (optional):</label>
+                  <label>Calificación (opcional):</label>
                   <div className="stars">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <span
                         key={star}
                         className={star <= rating ? 'filled' : ''}
                         onClick={() => setRating(star)}
-                        style={{
-                          cursor: 'pointer',
-                          fontSize: '1.5rem',
-                          color: star <= rating ? '#ffb700' : '#ccc'
-                        }}
                       >
                         ★
                       </span>
@@ -219,19 +285,13 @@ const Cart = () => {
                 </div>
 
                 <div className="feedback">
-                  <label htmlFor="feedback">Notas para el producto (optional):</label>
+                  <label htmlFor="feedback">Notas para el producto (opcional):</label>
                   <textarea
                     id="feedback"
                     value={feedback}
                     onChange={(e) => setFeedback(e.target.value)}
                     placeholder="Escribe tus notas especiales para el producto..."
                     rows="3"
-                    style={{
-                      width: '100%',
-                      padding: '8px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px'
-                    }}
                   />
                 </div>
               </div>
@@ -241,44 +301,49 @@ const Cart = () => {
               onClick={handleProceedToCheckout}
               className='checkout-btn'
               disabled={subtotal === 0 || !!validationError}
-              style={{
-                backgroundColor: subtotal === 0 || !!validationError ? '#ccc' : '#ffb700',
-                cursor: subtotal === 0 || !!validationError ? 'not-allowed' : 'pointer'
-              }}
             >
               PROCEDER A CHECKOUT
             </button>
           </div>
 
-          <div className="cart-promocode">
-            <p className='promo-text'>Si tienes un código de promoción ponlo aqui!</p>
-            <div className="cart-promocode-input">
-              <input
-                type='text'
-                placeholder='Código de promo'
-                value={promoCode}
-                onChange={(e) => setPromoCode(e.target.value)}
-                style={{
-                  padding: '8px',
-                  border: '1px solid #ddd',
-                  borderRadius: '4px 0 0 4px',
-                  width: '70%'
-                }}
-              />
-              <button
-                className='promo-btn'
-                onClick={handleApplyPromoCode}
-                style={{
-                  padding: '8px 12px',
-                  backgroundColor: '#ffb700',
-                  border: 'none',
-                  borderRadius: '0 4px 4px 0',
-                  cursor: 'pointer'
-                }}
-              >
-                Aplicar
-              </button>
-            </div>
+          <div className="cart-extras">
+            <h3>Productos adicionales de este cafetín</h3>
+            {extraProducts.length > 0 ? (
+              <div className="extras-list">
+                {extraProducts.map((item) => {
+                  const finalPrice = getDiscountedPrice(item);
+                  return (
+                    <div key={item._id} className="extra-item">
+                      <div className="extra-item-info">
+                        <div className="extra-item-details">
+                          <p className="extra-item-name">{item.name}</p>
+                          <div className="extra-item-price-container">
+                            <span className="extra-item-price">C${finalPrice.toFixed(2)}</span>
+                            {item.is_discount_available && item.public_discount_goal?.includes(userRole) && (
+                              <span className="extra-item-discount">
+                                {item.discount_percentage}% OFF
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <button 
+                        onClick={() => handleAddToCart(item._id)}
+                        className="add-extra-btn"
+                      >
+                        + Añadir
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="no-extras-message">
+                {Object.keys(cartItems).length > 0 
+                  ? "No hay más productos disponibles en este cafetín" 
+                  : "Añade productos para ver opciones adicionales"}
+              </p>
+            )}
           </div>
         </div>
       </div>

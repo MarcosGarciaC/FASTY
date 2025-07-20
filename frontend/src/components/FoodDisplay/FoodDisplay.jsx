@@ -9,6 +9,10 @@ const FoodDisplay = ({ cafeteriaId }) => {
   const [selectedCategories, setSelectedCategories] = useState(['Menú']);
   const [searchTerm, setSearchTerm] = useState('');
   
+  // Obtener usuario del localStorage
+  const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
+  const userRole = user?.role || null;
+  const isLoggedIn = !!user; // Verifica si el usuario está logueado
 
   useEffect(() => {
     if (cafeteriaId !== "All") {
@@ -47,7 +51,8 @@ const FoodDisplay = ({ cafeteriaId }) => {
   const filteredFoodList = food_list.filter(item =>
     item.cafeteria_id === cafeteriaId &&
     (selectedCategories.includes('Menú') || selectedCategories.includes(item.category || 'Uncategorized')) &&
-    item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    item.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+    item.is_available
   );
 
   const foodByCategory = filteredFoodList.reduce((acc, item) => {
@@ -71,6 +76,9 @@ const FoodDisplay = ({ cafeteriaId }) => {
         />
       </div>
 
+      {/* Mostrar carrusel de descuentos solo si el usuario está logueado */}
+      {isLoggedIn && <DiscountCarrusel cafeteriaId={cafeteriaId} />}
+
       <div className='food-display-container'>
         <div className='food-display-filter'>
           <h3>Filtros por Categoría</h3>
@@ -88,34 +96,9 @@ const FoodDisplay = ({ cafeteriaId }) => {
           ) : (
             <p>No hay categorías disponibles.</p>
           )}
-          <div className='food-display-filter-mobile mobile-only'>
-            {desktopCategories.length > 0 ? (
-              <>
-                <span
-                  className={`filter-menu ${selectedCategories.includes('Menú') ? 'selected' : ''}`}
-                  onClick={() => handleCategoryChange('Menú')}
-                >
-                  Menú
-                </span>
-                <span className='filter-separator'>|</span>
-                {desktopCategories.map((category, index) => (
-                  <span
-                    key={index}
-                    className={`filter-item ${selectedCategories.includes(category) ? 'selected' : ''}`}
-                    onClick={() => handleCategoryChange(category)}
-                  >
-                    {category}
-                  </span>
-                ))}
-              </>
-            ) : (
-              <p>No hay categorías disponibles.</p>
-            )}
-          </div>
         </div>
 
         <div className='food-display-content'>
-        <DiscountCarrusel cafeteriaId={cafeteriaId}/>
           {Object.keys(foodByCategory).length === 0 ? (
             <p>No hay elementos disponibles en este cafetín.</p>
           ) : (
@@ -134,7 +117,9 @@ const FoodDisplay = ({ cafeteriaId }) => {
                       rating={item.rating}
                       cafeteria_id={item.cafeteria_id}
                       discount={
-                        item.is_discount_available
+                        isLoggedIn && // Solo mostrar descuento si está logueado
+                        item.is_discount_available && 
+                        item.public_discount_goal?.includes(userRole)
                           ? {
                               amount: item.discount_percentage,
                               targets: item.public_discount_goal
