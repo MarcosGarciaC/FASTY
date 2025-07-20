@@ -2,7 +2,6 @@
   padding: 1.5rem 1rem;
   background-color: #f8f8f8;
   border-radius: 8px;
-  margin-bottom: 2rem;
 }
 
 .carousel-title {
@@ -32,6 +31,7 @@
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0,0,0,0.05);
   transition: transform 0.2s ease;
+  position: relative; /* For positioning cart controls */
 }
 
 .carousel-item:hover {
@@ -98,4 +98,60 @@
   padding: 1.5rem 0;
   color: #888;
   font-size: 0.9rem;
+}
+
+.cart-controls {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.cart-button {
+  width: 24px;
+  height: 24px;
+  background-color: #ff4757;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+  opacity: 0;
+  transform: scale(0.8);
+  animation: popIn 0.3s ease forwards;
+}
+
+.cart-button:hover {
+  background-color: #e63e4d;
+  transform: scale(1.1);
+}
+
+.add-button {
+  background-color: #ff4757;
+}
+
+.remove-button {
+  background-color: #666;
+}
+
+.remove-button:hover {
+  background-color: #555;
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

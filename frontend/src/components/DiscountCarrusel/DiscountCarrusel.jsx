@@ -4,7 +4,7 @@ import { StoreContext } from '../../context/StoreContext';
 import { useContext } from 'react';
 
 const DiscountCarrusel = ({ cafeteriaId }) => {
-  const { food_list } = useContext(StoreContext);
+  const { food_list, addToCart, removeFromCart, cartItems } = useContext(StoreContext);
 
   const discountedFoods = food_list.filter(food => 
     food.is_discount_available && 
@@ -37,6 +37,22 @@ const DiscountCarrusel = ({ cafeteriaId }) => {
                   <span className="original-price">${food.price.toFixed(2)}</span>
                   <span className="current-price">${(food.price * (1 - food.discount_percentage / 100)).toFixed(2)}</span>
                 </div>
+              </div>
+              <div className="cart-controls">
+                <button 
+                  className="cart-button add-button"
+                  onClick={() => addToCart(food._id, food.cafeteria_id)}
+                >
+                  +
+                </button>
+                {cartItems[food._id] > 0 && (
+                  <button 
+                    className="cart-button remove-button"
+                    onClick={() => removeFromCart(food._id)}
+                  >
+                    -
+                  </button>
+                )}
               </div>
             </div>
           ))}

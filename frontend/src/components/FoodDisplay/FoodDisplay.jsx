@@ -66,7 +66,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
 
   return (
     <div className='food-display' id='food-display'>
-      <div className='food-display-search'>
+     {/* <div className='food-display-search'>
         <input
           type="text"
           placeholder="Buscar platillos..."
@@ -75,9 +75,8 @@ const FoodDisplay = ({ cafeteriaId }) => {
           className="food-search-input"
         />
       </div>
-
-      {/* Mostrar carrusel de descuentos solo si el usuario está logueado */}
-      {isLoggedIn && <DiscountCarrusel cafeteriaId={cafeteriaId} />}
+      */}
+   
 
       <div className='food-display-container'>
         <div className='food-display-filter'>
@@ -121,6 +120,8 @@ const FoodDisplay = ({ cafeteriaId }) => {
             )}
           </div>
         </div>
+      {/* Mostrar carrusel de descuentos solo si el usuario está logueado */}
+      {isLoggedIn && <DiscountCarrusel cafeteriaId={cafeteriaId} />}
 
         <div className='food-display-content'>
           {Object.keys(foodByCategory).length === 0 ? (
