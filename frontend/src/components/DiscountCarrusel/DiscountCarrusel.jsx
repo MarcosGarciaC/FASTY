@@ -30,6 +30,9 @@ const DiscountCarrusel = ({ cafeteriaId }) => {
                   }}
                 />
                 <span className="discount-tag">{food.discount_percentage}%</span>
+                {cartItems[food._id] > 0 && (
+                  <span className="quantity-counter">{cartItems[food._id]}</span>
+                )}
               </div>
               <div className="food-info">
                 <p className="food-name">{food.name}</p>

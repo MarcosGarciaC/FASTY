@@ -31,7 +31,7 @@
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0,0,0,0.05);
   transition: transform 0.2s ease;
-  position: relative; /* For positioning cart controls */
+  position: relative; /* For positioning cart controls and quantity counter */
 }
 
 .carousel-item:hover {
@@ -60,6 +60,20 @@
   font-weight: 600;
   padding: 0.25rem 0.5rem;
   border-radius: 12px;
+}
+
+.quantity-counter {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background-color: #333;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 12px;
+  min-width: 1.5rem;
+  text-align: center;
 }
 
 .food-info {
@@ -138,11 +152,11 @@
 }
 
 .remove-button {
-  background-color: #666;
+  background-color: #ffc832;
 }
 
 .remove-button:hover {
-  background-color: #555;
+  background-color: #ffbb00;
 }
 
 @keyframes popIn {
