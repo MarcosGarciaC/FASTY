@@ -11,31 +11,16 @@ const ExploreBuss = ({ cafeteriaId, setCafeteriaId }) => {
     : cafetinList.filter(item => item._id === cafeteriaId);
 
   const handleCafeteriaClick = (itemId) => {
-    if (cafeteriaId === itemId && orderItems.length > 0) {
-      // If trying to deselect the current cafeteria and cart is not empty
-      const confirmClear = window.confirm(
-        "Tienes artículos de esta cafetería en tu carrito. Si los deseleccionas, se vaciarán. ¿Quieres continuar?"
-      );
-      if (confirmClear) {
-        clearCart(); // Clear the cart
-        setCafeteriaId("All"); // Deselect the cafeteria
-      }
-      // If user cancels, do nothing (keep current cafeteriaId)
-    } else {
-      // Toggle between selecting a new cafeteria or deselecting to "All"
-      setCafeteriaId(cafeteriaId === itemId ? "All" : itemId);
+    // Limpiar el carrito siempre que se seleccione una cafetería (incluso si es la misma)
+    if (orderItems.length > 0) {
+      clearCart();
     }
+    
+    // Toggle entre seleccionar una nueva cafetería o deseleccionar a "All"
+    setCafeteriaId(cafeteriaId === itemId ? "All" : itemId);
   };
 
   const selectedCafeteria = cafeteriaId !== "All" && filteredCafetinList[0];
-
-
-  // Function to get status for the current day
-  const getDayStatus = (cafeteriaStatus) => {
-    return cafeteriaStatus === 'active'
-      ? { status: 'Abierto', class: 'open' }
-      : { status: 'Cerrado', class: 'closed' };
-  };
 
   return (
     <div className='explore-buss' id='explore-buss'>

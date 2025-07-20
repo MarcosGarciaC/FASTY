@@ -12,11 +12,6 @@ const StoreContextProvider = (props) => {
   const [orderItems, setOrderItems] = useState([]);
 
   const addToCart = (food_id, cafeteria_id) => {
-    const currentCafeteriaId = orderItems.length > 0 ? orderItems[0].cafeteria_id : null;
-    if (currentCafeteriaId && currentCafeteriaId !== cafeteria_id) {
-      alert("Solo puedes seleccionar items de una cafetería a la vez.");
-      return;
-    }
 
     const foodInfo = food_list.find(item => item._id === food_id);
     if (!foodInfo?.is_available) {
