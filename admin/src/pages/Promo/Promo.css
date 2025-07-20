@@ -6,16 +6,20 @@
   --gray-dark: #bdc3c7;
   --white: #ffffff;
   --text: #2d3436;
+  --black: #000000; /* Añadido para corregir el error en promo-highlight */
   --radius: 12px;
   --shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --shadow-hover: 0 6px 16px rgba(0, 0, 0, 0.1); /* Sombra más pronunciada para hover */
   --transition: all 0.25s ease;
 }
 
 body {
-  background-color: var(--gray);
-  font-family: 'Segoe UI', sans-serif;
+  background-color: var(--white);
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
   margin: 0;
   font-size: clamp(14px, 2.5vw, 16px);
+  color: var(--text);
+  line-height: 1.6;
 }
 
 /* Main container */
@@ -23,7 +27,7 @@ body {
   max-width: 1400px;
   margin: 0 auto;
   padding: clamp(1rem, 3vw, 2rem);
-  background-color: var(--gray);
+  background-color: var(--white);
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -54,36 +58,40 @@ body {
 
 /* Promo Card */
 .promo-card {
-  background-color: var(--white);
+  background-color: var(--white); /* Cambiado de accent a white para mejor contraste */
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   overflow: hidden;
-  transition: var(--transition);
+  transition: var(--transition), transform 0.3s ease, box-shadow 0.3s ease;
   display: flex;
   flex-direction: column;
 }
 
 .promo-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
 }
 
 /* Promo Badge */
 .promo-highlight {
   background-color: var(--accent);
-  color: var(--white);
+  color: var(--black); /* Corregido el error */
   text-align: center;
   padding: clamp(0.8rem, 2vw, 1rem);
+  font-weight: 500;
 }
 
 .discount-percentage {
   font-size: clamp(1.2rem, 4vw, 1.5rem);
   font-weight: bold;
+  display: block;
 }
 
 .promo-status {
+  display: block;
   padding: clamp(0.5rem, 2vw, 0.75rem);
   font-size: clamp(0.8rem, 2.5vw, 0.9rem);
-  opacity: 0.9;
+  opacity: 0.85;
 }
 
 /* Food Info */
@@ -92,6 +100,7 @@ body {
   align-items: center;
   padding: clamp(0.8rem, 2vw, 1rem);
   gap: clamp(0.8rem, 2vw, 1rem);
+  background-color: var(--gray); /* Fondo más claro para destacar la info */
 }
 
 .food-image {
@@ -118,6 +127,7 @@ body {
 .discount-goals {
   font-size: clamp(0.75rem, 2.5vw, 0.85rem);
   color: var(--text);
+  opacity: 0.9;
 }
 
 /* Actions */
@@ -133,19 +143,23 @@ body {
 
 button {
   font-size: clamp(0.75rem, 2.5vw, 0.85rem);
-  padding: clamp(0.4rem, 1.5vw, 0.5rem) clamp(0.7rem, 2vw, 0.9rem);
+  padding: clamp(0.4rem, 1.5 VW, 0.5rem) clamp(0.7rem, 2vw, 0.9rem);
   border-radius: 6px;
   border: none;
   cursor: pointer;
   font-weight: 500;
-  transition: var(--transition);
+  transition: var(--transition), transform 0.2s ease;
   flex: 1;
   min-width: 100px;
 }
 
+button:hover {
+  transform: translateY(-1px);
+}
+
 .edit-btn {
   background-color: var(--accent);
-  color: white;
+  color: var(--white);
 }
 
 .edit-btn:hover {
@@ -154,12 +168,12 @@ button {
 
 .toggle-btn.activate {
   background-color: var(--accent);
-  color: white;
+  color: var(--white);
 }
 
 .toggle-btn.deactivate {
   background-color: var(--danger);
-  color: white;
+  color: var(--white);
 }
 
 .toggle-btn:hover {
@@ -183,6 +197,12 @@ button {
   font-size: clamp(0.8rem, 2.5vw, 0.9rem);
   width: 100%;
   box-sizing: border-box;
+  transition: border-color 0.2s ease;
+}
+
+.edit-input:focus {
+  border-color: var(--accent);
+  outline: none;
 }
 
 .edit-select {
@@ -198,17 +218,18 @@ button {
 
 .save-btn {
   background-color: var(--accent);
-  color: white;
+  color: var(--white);
 }
 
 .cancel-btn {
   background-color: var(--gray-dark);
-  color: white;
+  color: var(--white);
 }
 
 .save-btn:hover,
 .cancel-btn:hover {
   opacity: 0.85;
+  transform: translateY(-1px);
 }
 
 /* Status messages */
@@ -219,6 +240,7 @@ button {
   font-size: clamp(0.9rem, 2.5vw, 1rem);
   color: var(--text);
   margin-top: clamp(0.8rem, 2vw, 1rem);
+  padding: 1rem;
 }
 
 .error-message {
@@ -229,6 +251,33 @@ button {
 .filter-select {
   min-width: clamp(150px, 40vw, 200px);
   font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+}
+
+/* Estilizar react-select */
+.select__control {
+  border-radius: 6px;
+  border: 1px solid var(--gray-dark);
+  box-shadow: none;
+  transition: border-color 0.2s ease;
+}
+
+.select__control--is-focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(26, 188, 156, 0.2);
+}
+
+.select__menu {
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+
+.select__option--is-focused {
+  background-color: var(--gray);
+}
+
+.select__option--is-selected {
+  background-color: var(--accent);
+  color: var(--white);
 }
 
 /* Responsive Design */
@@ -268,9 +317,8 @@ button {
   }
 
   .promo-grid {
-    display: grid;
     grid-template-columns: 1fr;
-    gap: clamp(1rem, 2vw, 1.5rem);
+    gap: clamp(0.8rem, 2vw, 1rem);
   }
 
   .promo-card {
