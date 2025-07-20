@@ -2,9 +2,10 @@
   width: 18%;
   min-height: 100vh;
   border-right: 1.5px solid #e0e0e0;
-  background-color: #f8f9fa;
+  background-color: white;
   font-size: max(1vw, 10px);
   box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+  position: static;
 }
 
 .sidebar-options {
