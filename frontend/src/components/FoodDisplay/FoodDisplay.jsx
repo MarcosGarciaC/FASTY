@@ -96,6 +96,30 @@ const FoodDisplay = ({ cafeteriaId }) => {
           ) : (
             <p>No hay categorías disponibles.</p>
           )}
+          <div className='food-display-filter-mobile mobile-only'>
+            {desktopCategories.length > 0 ? (
+              <>
+                <span
+                  className={`filter-menu ${selectedCategories.includes('Menú') ? 'selected' : ''}`}
+                  onClick={() => handleCategoryChange('Menú')}
+                >
+                  Menú
+                </span>
+                <span className='filter-separator'>|</span>
+                {desktopCategories.map((category, index) => (
+                  <span
+                    key={index}
+                    className={`filter-item ${selectedCategories.includes(category) ? 'selected' : ''}`}
+                    onClick={() => handleCategoryChange(category)}
+                  >
+                    {category}
+                  </span>
+                ))}
+              </>
+            ) : (
+              <p>No hay categorías disponibles.</p>
+            )}
+          </div>
         </div>
 
         <div className='food-display-content'>
