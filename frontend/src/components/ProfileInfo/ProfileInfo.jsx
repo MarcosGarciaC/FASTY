@@ -102,19 +102,22 @@ const ProfileInfo = () => {
       return;
     }
 
+    const requestBody = {
+      full_name: formData.full_name,
+      email: formData.email,
+      phone: formData.phone,
+      ...(isPasswordUpdate && {
+        currentPassword: formData.currentPassword,
+        newPassword: formData.newPassword,
+      }),
+    };
+    console.log("Cuerpo de la solicitud enviado al backend:", requestBody);
+
     try {
       console.log("Enviando solicitud a:", `${url}/api/user/update`);
       const response = await axios.post(
         `${url}/api/user/update`,
-        {
-          full_name: formData.full_name,
-          email: formData.email,
-          phone: formData.phone,
-          ...(isPasswordUpdate && {
-            currentPassword: formData.currentPassword,
-            newPassword: formData.newPassword,
-          }),
-        },
+        requestBody,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -123,29 +126,16 @@ const ProfileInfo = () => {
       );
 
       if (response.data.success) {
+        const updatedUserData = response.data.user || {}; // Manejar caso donde user podría ser undefined
         const updatedUser = {
           ...user,
-          full_name: response.data.user.full_name,
-          email: response.data.user.email,
-          phone: response.data.user.phone,
-          status: response.data.user.status,
+          full_name: updatedUserData.full_name || user.full_name,
+          email: updatedUserData.email || user.email,
+          phone: updatedUserData.phone || user.phone,
+          status: updatedUserData.status || user.status,
         };
         localStorage.setItem("user", JSON.stringify(updatedUser));
-        setSuccess(response.data.message);
-
-        if (response.data.user.status === "pending") {
-          setToken("");
-          localStorage.removeItem("token");
-        }
-
-        if (isPasswordUpdate) {
-          setFormData((prev) => ({
-            ...prev,
-            currentPassword: "",
-            newPassword: "",
-            confirmPassword: "",
-          }));
-        }
+        setSuccess(response.data.message || "Actualización exitosa");
       } else {
         setError(response.data.message || "Error al actualizar el perfil o la contraseña");
       }
