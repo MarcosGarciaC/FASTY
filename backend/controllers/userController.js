@@ -1,30 +1,31 @@
+// En userController.js
 import userModel from "../models/userModel.js";
 import cafetinModel from "../models/cafetinModel.js";
-import jwt from 'jsonwebtoken';
-import bcrypt from 'bcrypt';
-import validator from 'validator';
-import crypto from 'crypto';
-import nodemailer from 'nodemailer';
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
+import validator from "validator";
+import crypto from "crypto";
+import nodemailer from "nodemailer";
 
 const sendVerificationEmail = async (user) => {
-  const token = crypto.randomBytes(32).toString('hex');
+  const token = crypto.randomBytes(32).toString("hex");
   user.verificationToken = token;
   await user.save();
 
   const link = `${process.env.FRONTEND_URL}/verify-email?token=${token}&email=${user.email}`;
 
   const transporter = nodemailer.createTransport({
-    service: 'gmail',
+    service: "gmail",
     auth: {
       user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
-    }
+      pass: process.env.EMAIL_PASS,
+    },
   });
 
   const mailOptions = {
     from: '"FASTY" <no-reply@fasty.com>',
     to: user.email,
-    subject: 'Confirma tu cuenta',
+    subject: "Confirma tu cuenta",
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #000; color: #ffffff; padding: 20px; border-radius: 8px; text-align: center;">
         <img src="https://fastynn.netlify.app/assets/fasty_logo-BL5_-Dqk.png" alt="Fasty Logo" style="width: 90px; height: 90px; margin: 10px auto; display: block;">
@@ -47,13 +48,13 @@ const sendVerificationEmail = async (user) => {
           © 2025 FASTY. Todos los derechos reservados.
         </p>
       </div>
-    `
+    `,
   };
 
   await transporter.sendMail(mailOptions);
 };
 
-// login user
+// login user, register user, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, createToken (sin cambios)
 const loginUser = async (req, res) => {
   const { email, password } = req.body;
   try {
@@ -62,7 +63,7 @@ const loginUser = async (req, res) => {
       return res.json({ success: false, message: "El usuario no existe" });
     }
 
-    if (!['student', 'professor', 'admin_worker','cafeteria_owner','cafeteria_employee'].includes(user.role)) {
+    if (!["student", "professor", "admin_worker", "cafeteria_owner", "cafeteria_employee"].includes(user.role)) {
       return res.json({ success: false, message: "Rol de usuario no permitido" });
     }
 
@@ -71,7 +72,7 @@ const loginUser = async (req, res) => {
       return res.json({ success: false, message: "Credenciales inválidas" });
     }
 
-    if (user.status !== 'active') {
+    if (user.status !== "active") {
       return res.json({ success: false, message: "Debes confirmar tu correo para iniciar sesión" });
     }
 
@@ -84,7 +85,7 @@ const loginUser = async (req, res) => {
         full_name: user.full_name,
         email: user.email,
         role: user.role,
-      }
+      },
     });
   } catch (error) {
     console.log(error);
@@ -96,22 +97,18 @@ const createToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET);
 };
 
-// register user
 const registerUser = async (req, res) => {
   const { full_name, email, password, phone, role } = req.body;
   try {
-    // Verificar si ya existe
     const exists = await userModel.findOne({ email });
     if (exists) {
       return res.json({ success: false, message: "El usuario ya existe" });
     }
 
-    // Validar rol
-    if (!['student', 'professor', 'admin_worker'].includes(role)) {
+    if (!["student", "professor", "admin_worker"].includes(role)) {
       return res.json({ success: false, message: "Rol no válido. Debe ser estudiante, profesor o personal administrativo" });
     }
 
-    // Validaciones básicas
     if (!validator.isEmail(email)) {
       return res.json({ success: false, message: "Correo inválido" });
     }
@@ -120,23 +117,19 @@ const registerUser = async (req, res) => {
       return res.json({ success: false, message: "La contraseña debe tener al menos 8 caracteres" });
     }
 
-    // Encriptar la contraseña
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Crear nuevo usuario con estado pending
     const newUser = new userModel({
       full_name,
       email,
       password: hashedPassword,
       phone,
       role,
-      status: 'pending'
+      status: "pending",
     });
 
     await newUser.save();
-
-    // Enviar correo de verificación
     await sendVerificationEmail(newUser);
 
     res.json({ success: true, message: "Te hemos enviado un correo para verificar tu cuenta" });
@@ -146,28 +139,23 @@ const registerUser = async (req, res) => {
   }
 };
 
-// register cafeteria employee
 const registerCafeteriaEmployee = async (req, res) => {
   const { full_name, email, password, phone, cafeteria_id } = req.body;
   try {
-    // Verificar si el usuario ya existe
     const exists = await userModel.findOne({ email });
     if (exists) {
       return res.json({ success: false, message: "El usuario ya existe" });
     }
 
-    // Validar cafeteria_id
     if (!cafeteria_id.match(/^[0-9a-fA-F]{24}$/)) {
       return res.status(400).json({ success: false, message: "ID de cafetería inválido" });
     }
 
-    // Verificar si la cafetería existe
     const cafeteria = await cafetinModel.findById(cafeteria_id);
     if (!cafeteria) {
       return res.status(404).json({ success: false, message: "Cafetería no encontrada" });
     }
 
-    // Validaciones básicas
     if (!validator.isEmail(email)) {
       return res.json({ success: false, message: "Correo inválido" });
     }
@@ -176,68 +164,29 @@ const registerCafeteriaEmployee = async (req, res) => {
       return res.json({ success: false, message: "La contraseña debe tener al menos 8 caracteres" });
     }
 
-    // Encriptar la contraseña
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Crear nuevo usuario con rol cafeteria_employee
     const newUser = new userModel({
       full_name,
       email,
       password: hashedPassword,
       phone,
-      role: 'cafeteria_employee',
+      role: "cafeteria_employee",
       cafeteria_id,
-      status: 'pending'
+      status: "pending",
     });
 
     await newUser.save();
-
-    // Enviar correo de verificación
     await sendVerificationEmail(newUser);
 
     res.json({ success: true, message: "Colaborador registrado. Se ha enviado un correo para verificar la cuenta." });
   } catch (error) {
-    console.error('Error in registerCafeteriaEmployee:', error);
+    console.error("Error in registerCafeteriaEmployee:", error);
     res.status(500).json({ success: false, message: "Error al registrar el colaborador", error: error.message });
   }
 };
 
-// update password
-const updatePassword = async (req, res) => {
-  const { email, currentPassword, newPassword } = req.body;
-
-  try {
-    const user = await userModel.findOne({ email });
-
-    if (!user) {
-      return res.json({ success: false, message: "Usuario no encontrado" });
-    }
-
-    const isMatch = await bcrypt.compare(currentPassword, user.password);
-
-    if (!isMatch) {
-      return res.json({ success: false, message: "La contraseña actual es incorrecta" });
-    }
-
-    if (newPassword.length < 8) {
-      return res.json({ success: false, message: "La nueva contraseña debe tener al menos 8 caracteres" });
-    }
-
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(newPassword, salt);
-
-    user.password = hashedPassword;
-    await user.save();
-
-    res.json({ success: true, message: "Contraseña actualizada exitosamente" });
-  } catch (error) {
-    console.log(error);
-    res.json({ success: false, message: "Error al actualizar la contraseña" });
-  }
-};
-
-// verify email
 const verifyEmail = async (req, res) => {
   const { token, email } = req.query;
 
@@ -247,7 +196,7 @@ const verifyEmail = async (req, res) => {
       return res.status(400).json({ success: false, message: "Token inválido o expirado" });
     }
 
-    user.status = 'active';
+    user.status = "active";
     user.verificationToken = undefined;
     await user.save();
 
@@ -258,49 +207,134 @@ const verifyEmail = async (req, res) => {
   }
 };
 
-// fetch cafeteria workers
 const getCafeteriaWorkers = async (req, res) => {
   const { cafeteria_id } = req.params;
 
   try {
-    // Validate cafeteria_id
     if (!cafeteria_id.match(/^[0-9a-fA-F]{24}$/)) {
       return res.status(400).json({ success: false, message: "ID de cafetería inválido" });
     }
 
-    // Fetch the cafeteria to get owner_id
     const cafeteria = await cafetinModel.findById(cafeteria_id);
     if (!cafeteria) {
       return res.status(404).json({ success: false, message: "Cafetería no encontrada" });
     }
 
-    // Fetch the owner (cafeteria_owner)
-    const owner = await userModel.findOne({ 
-      role: 'cafeteria_owner', 
-      _id: cafeteria.owner_id 
-    }).select('full_name email role');
+    const owner = await userModel.findOne({
+      role: "cafeteria_owner",
+      _id: cafeteria.owner_id,
+    }).select("full_name email role");
 
     if (!owner) {
       return res.status(404).json({ success: false, message: "Propietario no encontrado" });
     }
 
-    // Fetch employees (cafeteria_employee) associated with the cafeteria
-    const employees = await userModel.find({ 
-      role: 'cafeteria_employee', 
-      cafeteria_id 
-    }).select('full_name email role');
+    const employees = await userModel.find({
+      role: "cafeteria_employee",
+      cafeteria_id,
+    }).select("full_name email role");
 
-    // Combine and prioritize owner at the top
     const workers = [
       { ...owner.toObject(), isOwner: true },
-      ...employees.map(emp => ({ ...emp.toObject(), isOwner: false }))
+      ...employees.map((emp) => ({ ...emp.toObject(), isOwner: false })),
     ];
 
     res.json({ success: true, workers });
   } catch (error) {
-    console.error('Error in getCafeteriaWorkers:', error);
+    console.error("Error in getCafeteriaWorkers:", error);
     res.status(500).json({ success: false, message: "Error al obtener los trabajadores", error: error.message });
   }
 };
 
-export { loginUser, registerUser, registerCafeteriaEmployee, updatePassword, verifyEmail, getCafeteriaWorkers };
+// Nueva función combinada para actualizar perfil y contraseña
+
+
+const updateUser = async (req, res) => {
+  const userId = req.user.id; // Obtener userId del token
+  const { full_name, email, phone, currentPassword, newPassword } = req.body;
+
+  try {
+    const user = await userModel.findById(userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "Usuario no encontrado" });
+    }
+
+    if (!["student", "professor", "admin_worker"].includes(user.role)) {
+      return res.status(403).json({ success: false, message: "No tienes permiso para actualizar estos datos" });
+    }
+
+    let updates = false;
+    let message = [];
+
+    // Actualizar perfil si se proporcionan los campos
+    if (full_name !== undefined || email !== undefined || phone !== undefined) {
+      if (email !== undefined && !validator.isEmail(email)) {
+        return res.json({ success: false, message: "Correo electrónico inválido" });
+      }
+
+      if (email !== undefined && email !== user.email) {
+        const emailExists = await userModel.findOne({ email });
+        if (emailExists) {
+          return res.json({ success: false, message: "Este correo ya está en uso por otro usuario" });
+        }
+
+        user.email = email;
+        user.status = "pending";
+        await sendVerificationEmail(user);
+        message.push("Perfil actualizado. Se ha enviado un correo de verificación a tu nuevo email.");
+      } else {
+        if (full_name !== undefined) user.full_name = full_name;
+        if (phone !== undefined) user.phone = phone; // Permitir teléfono vacío
+        if (full_name !== undefined || phone !== undefined) {
+          message.push("Perfil actualizado exitosamente");
+        }
+      }
+      updates = true;
+    }
+
+    // Actualizar contraseña solo si ambos campos están presentes y no vacíos
+    if (currentPassword && newPassword && currentPassword.trim() !== "" && newPassword.trim() !== "") {
+      const isMatch = await bcrypt.compare(currentPassword, user.password);
+      if (!isMatch) {
+        return res.json({ success: false, message: "La contraseña actual es incorrecta" });
+      }
+
+      if (newPassword.length < 8) {
+        return res.json({ success: false, message: "La nueva contraseña debe tener al menos 8 caracteres" });
+      }
+
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(newPassword, salt);
+      user.password = hashedPassword;
+      message.push("Contraseña actualizada exitosamente");
+      updates = true;
+    } else if (currentPassword !== undefined || newPassword !== undefined) {
+      // Si se envían campos de contraseña pero no cumplen las condiciones, devolver error
+      return res.json({ success: false, message: "Debes proporcionar tanto la contraseña actual como la nueva para actualizarla" });
+    }
+
+    if (!updates) {
+      return res.json({ success: false, message: "No se proporcionaron datos para actualizar" });
+    }
+
+    await user.save();
+
+    res.json({
+      success: true,
+      message: message.join(" "),
+      user: {
+        _id: user._id,
+        full_name: user.full_name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        status: user.status,
+      },
+    });
+  } catch (error) {
+    console.error("Error al actualizar usuario:", error);
+    res.status(500).json({ success: false, message: "Error al actualizar el usuario", error: error.message });
+  }
+};
+
+export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updateUser };

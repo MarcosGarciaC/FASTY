@@ -4,32 +4,32 @@
   margin: 0 auto;
   padding: 24px;
   background-color: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   position: relative;
   top: 20px;
   box-sizing: border-box;
   margin-bottom: 80px;
-  border: 2px solid #00000022; /* borde general sutil */
+  border: 1px solid #e5e5e5;
 }
 
-/* === TÍTULO === */
+/* === TÍTULOS === */
 .text-2xl {
-  font-size: 28px;
-  font-weight: 700; /* más negrita */
+  font-size: 26px;
+  font-weight: 700;
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   color: #1a1a1a;
-  padding-bottom: 12px;
-  border-bottom: 2px solid #000;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #333;
   width: 100%;
   box-sizing: border-box;
 }
 
 /* === FORMULARIO === */
 .space-y-4 > div {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 /* Etiquetas */
@@ -38,10 +38,10 @@
 }
 
 .text-sm {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  color: #222;
-  margin-bottom: 4px;
+  color: #333;
+  margin-bottom: 6px;
 }
 
 .mt-1 {
@@ -54,45 +54,46 @@
 
 /* === INPUTS === */
 .rounded-md {
-  border-radius: 12px;
-  border: 2px solid #222; /* borde negro */
-  background-color: #fefefe;
-  padding: 12px 14px;
-  font-size: 15px;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  border: 1px solid #666;
+  background-color: #f8fafc;
+  padding: 10px 12px;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
-/* Focus en negro */
 .rounded-md:focus {
-  border-color: #000;
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.15);
+  border-color: #333;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
   outline: none;
 }
 
 /* === CONTENEDOR DE CADA CAMPO === */
 .input-box {
-  border: 2px solid #000;
-  border-radius: 14px;
-  padding: 16px;
-  background-color: #f9f9f9;
-  transition: background-color 0.3s ease;
+  border: 1px solid #999;
+  border-radius: 10px;
+  padding: 12px;
+  background-color: #ffffff;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .input-box:hover {
-  background-color: #f2f2f2;
+  background-color: #f9fafb;
+  border-color: #666;
 }
 
 /* === BOTÓN GUARDAR === */
-.bg-blue-500 {
-  background-color: #e11a06;
+.bg-red-500 {
+  background-color: #dc2626; /* Red background */
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   font-weight: 600;
+  color: #000000; /* Black text */
 }
 
-.text-white {
-  color: #ffffff;
+.text-black {
+  color: #000000;
 }
 
 .py-2 {
@@ -101,20 +102,20 @@
 }
 
 .px-4 {
-  padding-left: 1.2rem;
-  padding-right: 1.2rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
-.hover\:bg-blue-600:hover {
-  background-color: #b31203;
+.hover\:bg-red-600:hover {
+  background-color: #b91c1c; /* Darker red on hover */
 }
 
 .transition {
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 
 .duration-300 {
-  transition-duration: 0.3s;
+  transition-duration: 0.2s;
 }
 
 .opacity-50 {
@@ -128,35 +129,24 @@
 /* === MENSAJES === */
 .text-red-500,
 .text-green-500 {
-  font-size: 14px;
+  font-size: 13px;
   text-align: center;
-  padding: 10px;
-  border-radius: 10px;
-  margin-top: 12px;
+  padding: 8px;
+  border-radius: 8px;
+  margin-top: 10px;
   border: 1px solid transparent;
 }
 
 .text-red-500 {
-  background-color: #ffe6e6;
-  color: #c0392b;
-  border-color: #e74c3c;
+  background-color: #fef2f2;
+  color: #dc2626;
+  border-color: #f87171;
 }
 
 .text-green-500 {
-  background-color: #e6ffed;
-  color: #27ae60;
-  border-color: #2ecc71;
-}
-
-/* === FOOTER === */
-.footer {
-  background-color: #111827;
-  color: white;
-  padding: 20px;
-  text-align: center;
-  font-size: 14px;
-  width: 100%;
-  margin-top: 40px;
+  background-color: #f0fdf4;
+  color: #16a34a;
+  border-color: #4ade80;
 }
 
 /* === MOBILE === */
@@ -164,41 +154,35 @@
   .max-w-md {
     padding: 16px;
     max-width: 100%;
-    margin: 0 auto;
-    top: 40px;
+    margin: 0 12px;
+    top: 20px;
     margin-bottom: 60px;
-    border-radius: 12px;
+    border-radius: 10px;
   }
 
   .text-2xl {
-    font-size: 22px;
+    font-size: 20px;
     margin-bottom: 16px;
-    padding-top: 5px;
+    padding-bottom: 8px;
   }
 
   .rounded-md {
-    font-size: 14px;
-    padding: 10px 12px;
+    font-size: 13px;
+    padding: 8px 10px;
   }
 
   .py-2 {
-    padding-top: 0.6rem;
-    padding-bottom: 0.6rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
   }
 
   .px-4 {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
   }
 
   .space-y-4 > div {
-    margin-bottom: 14px;
-  }
-
-  .footer {
-    font-size: 13px;
-    padding: 16px;
-    margin-top: 30px;
+    margin-bottom: 12px;
   }
 }
 
@@ -207,10 +191,10 @@
   .max-w-md {
     max-width: 460px;
     padding: 20px;
-    margin-bottom: 80px;
+    margin-bottom: 60px;
   }
 
   .text-2xl {
-    font-size: 24px;
+    font-size: 22px;
   }
 }
