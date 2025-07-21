@@ -178,44 +178,6 @@ const verifyEmail = async (req, res) => {
     res.status(500).json({ success: false, message: "Error al verificar la cuenta" });
   }
 };
-const getCafeteriaWorkers = async (req, res) => {
-  const { cafeteria_id } = req.params;
-
-  try {
-    if (!cafeteria_id.match(/^[0-9a-fA-F]{24}$/)) {
-      return res.status(400).json({ success: false, message: "ID de cafetería inválido" });
-    }
-
-    const cafeteria = await cafetinModel.findById(cafeteria_id);
-    if (!cafeteria) {
-      return res.status(404).json({ success: false, message: "Cafetería no encontrada" });
-    }
-
-    const owner = await userModel.findOne({
-      role: "cafeteria_owner",
-      _id: cafeteria.owner_id,
-    }).select("full_name email role");
-
-    if (!owner) {
-      return res.status(404).json({ success: false, message: "Propietario no encontrado" });
-    }
-
-    const employees = await userModel.find({
-      role: "cafeteria_employee",
-      cafeteria_id,
-    }).select("full_name email role");
-
-    const workers = [
-      { ...owner.toObject(), isOwner: true },
-      ...employees.map((emp) => ({ ...emp.toObject(), isOwner: false })),
-    ];
-
-    res.json({ success: true, workers });
-  } catch (error) {
-    console.error("Error in getCafeteriaWorkers:", error);
-    res.status(500).json({ success: false, message: "Error al obtener los trabajadores", error: error.message });
-  }
-};
 
 
-export { loginUser, registerUser, updatePassword, verifyEmail, getCafeteriaWorkers }
+export { loginUser, registerUser, updatePassword, verifyEmail }
