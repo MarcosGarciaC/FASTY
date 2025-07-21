@@ -252,8 +252,6 @@ const updateUser = async (req, res) => {
   const { full_name, email, phone } = req.body;
 
   try {
-    console.log("Updating user:", { userId, body: req.body });
-
     const user = await userModel.findById(userId);
     if (!user) {
       return res.status(404).json({ success: false, message: "Usuario no encontrado" });
@@ -271,10 +269,6 @@ const updateUser = async (req, res) => {
         return res.json({ success: false, message: "Correo electrónico inválido" });
       }
 
-      if (full_name !== undefined && !full_name.trim()) {
-        return res.json({ success: false, message: "El nombre completo es requerido" });
-      }
-
       if (email !== undefined && email !== user.email) {
         const emailExists = await userModel.findOne({ email });
         if (emailExists) {
@@ -283,16 +277,8 @@ const updateUser = async (req, res) => {
 
         user.email = email;
         user.status = "pending";
-        try {
-          await sendVerificationEmail(user);
-          message.push("Perfil actualizado. Se ha enviado un correo de verificación a tu nuevo email.");
-        } catch (emailError) {
-          console.error("Error sending verification email:", {
-            message: emailError.message,
-            stack: emailError.stack,
-          });
-          return res.status(500).json({ success: false, message: "Error al enviar el correo de verificación" });
-        }
+        await sendVerificationEmail(user);
+        message.push("Perfil actualizado. Se ha enviado un correo de verificación a tu nuevo email.");
       }
 
       if (full_name !== undefined) user.full_name = full_name;
@@ -323,20 +309,8 @@ const updateUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Error in updateUser:", {
-      message: error.message,
-      code: error.code, // Capture MongoDB error code (e.g., E11000)
-      stack: error.stack,
-      userId,
-      requestBody: req.body,
-    });
-    if (error.code === 11000) {
-      return res.json({ success: false, message: "El correo electrónico ya está en uso por otro usuario" });
-    }
-    if (error.name === "ValidationError") {
-      return res.json({ success: false, message: `Error de validación: ${error.message}` });
-    }
-    res.status(500).json({ success: false, message: `Error al actualizar el usuario: ${error.message}` });
+    console.error("Error al actualizar usuario:", error);
+    res.status(500).json({ success: false, message: error.message || "Error al actualizar el usuario" });
   }
 };
 
