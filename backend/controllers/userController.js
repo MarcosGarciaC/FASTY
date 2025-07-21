@@ -325,13 +325,16 @@ const updateUser = async (req, res) => {
   } catch (error) {
     console.error("Error in updateUser:", {
       message: error.message,
+      code: error.code, // Capture MongoDB error code (e.g., E11000)
       stack: error.stack,
-      code: error.code, // For MongoDB errors like E11000
       userId,
       requestBody: req.body,
     });
     if (error.code === 11000) {
       return res.json({ success: false, message: "El correo electrónico ya está en uso por otro usuario" });
+    }
+    if (error.name === "ValidationError") {
+      return res.json({ success: false, message: `Error de validación: ${error.message}` });
     }
     res.status(500).json({ success: false, message: `Error al actualizar el usuario: ${error.message}` });
   }
