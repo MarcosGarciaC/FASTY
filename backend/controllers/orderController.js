@@ -429,73 +429,21 @@ export const updateOrderStatus = async (req, res) => {
   }
 };
 
-// Obtener órdenes de un usuario específico
 export const getOrdersByUser = async (req, res) => {
   try {
-    const { user_id } = req.params;
-    const { limit = 10, page = 1, status } = req.query;
-
-    if (!mongoose.Types.ObjectId.isValid(user_id)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "ID de usuario inválido" 
-      });
+    const { user_id } = req.body;
+    if (!user_id) {
+      return res.status(400).json({ success: false, message: "user_id is required" });
     }
-
-    // Construir query
-    const query = { user_id };
-    if (status && ['pending', 'completed', 'cancelled'].includes(status)) {
-      query.status = status;
-    }
-
-    // Opciones de paginación
-    const options = {
-      page: parseInt(page),
-      limit: parseInt(limit),
-      sort: { created_at: -1 },
-      populate: [
-        {
-          path: 'cafeteria_id',
-          select: 'name location',
-          model: 'cafetin'
-        },
-        {
-          path: 'items.food_id',
-          select: 'name price',
-          model: 'food'
-        }
-      ],
-      lean: true
-    };
-
-    const result = await orderModel.paginate(query, options);
-
-    // Procesar resultados
-    const processedDocs = result.docs.map(order => ({
-      ...order,
-      cafeteria_name: order.cafeteria_id?.name || 'Cafetería no disponible',
-      items: order.items.map(item => ({
-        ...item,
-        food_name: item.food_id?.name || 'Producto no disponible',
-        total: item.quantity * (item.food_id?.price || 0)
-      }))
-    }));
-
-    res.json({
-      success: true,
-      data: {
-        ...result,
-        docs: processedDocs
-      }
-    });
-
+    const orders = await orderModel.find({ user_id })
+      .populate('user_id', 'name email')
+      .populate('cafeteria_id', 'name')
+      .populate('items.food_id', 'name price')
+      .sort({ createdAt: -1 }); // Ordenar por fecha de creación descendente
+    res.json({ success: true, data: orders });
   } catch (error) {
-    console.error('Error en getOrdersByUser:', error);
-    res.status(500).json({
-      success: false,
-      message: "Error al obtener órdenes del usuario",
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined
-    });
+    console.log(error);
+    res.status(500).json({ success: false, message: "Error fetching user orders" });
   }
 };
 
