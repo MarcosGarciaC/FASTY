@@ -3,6 +3,7 @@ import './FoodDisplay.css';
 import { StoreContext } from '../../context/StoreContext';
 import FoodItem from '../FoodItem/FoodItem';
 import DiscountCarrusel from '../DiscountCarrusel/DiscountCarrusel';
+import ComboCarrusel from '../ComboCarrusel/ComboCarrusel';
 
 const FoodDisplay = ({ cafeteriaId }) => {
   const { food_list } = useContext(StoreContext);
@@ -122,6 +123,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
         </div>
       {/* Mostrar carrusel de descuentos solo si el usuario está logueado */}
       {isLoggedIn && <DiscountCarrusel cafeteriaId={cafeteriaId} />}
+      {isLoggedIn && <ComboCarrusel cafeteriaId={cafeteriaId}/>}
 
         <div className='food-display-content'>
           {Object.keys(foodByCategory).length === 0 ? (
