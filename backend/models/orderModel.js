@@ -6,7 +6,7 @@ const orderSchema = new Schema({
 
   user_id: {
     type: Types.ObjectId,
-    ref: 'user',
+    ref: 'userModel', // Referencia exacta al modelo
     required: true
   },
 
@@ -16,29 +16,27 @@ const orderSchema = new Schema({
     required: true
   },
 
-  items: [
-    {
-      food_id: {
-        type: Types.ObjectId,
-        ref: 'food',
-        required: true
-      },
-      quantity: {
-        type: Number,
-        required: true,
-        min: 1
-      },
-      price: {
-        type: Number,
-        required: false,
-        min: 0
-      },
-      special_instructions: {
-        type: String,
-        default: ''
-      }
+  items: [{
+    food_id: {
+      type: Types.ObjectId,
+      ref: 'food',
+      required: true
+    },
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1
+    },
+    price: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    special_instructions: {
+      type: String,
+      default: ''
     }
-  ],
+  }],
 
   total_amount: {
     type: Number,
@@ -48,7 +46,13 @@ const orderSchema = new Schema({
 
   pickup_time: {
     type: Date,
-    required: true
+    required: true,
+    validate: {
+      validator: function(value) {
+        return value > new Date();
+      },
+      message: 'La hora de recogida debe ser en el futuro'
+    }
   },
 
   status: {
@@ -65,21 +69,21 @@ const orderSchema = new Schema({
 
   payment_status: {
     type: String,
-    enum: ['pending', 'paid', 'failed'],
+    enum: ['pending', 'paid', 'failed', 'refunded'],
     default: 'pending'
   },
 
   confirmation_code: {
     type: String,
     required: true,
-    unique: true
+    unique: true,
+    index: true
   },
 
   rating: {
     type: Number,
     min: 0,
     max: 5,
-    required:false,
     default: 0
   },
 
@@ -88,23 +92,53 @@ const orderSchema = new Schema({
     default: ''
   },
 
+  cancel_reason: {
+    type: String,
+    default: ''
+  },
+
   created_at: {
     type: Date,
-    default: Date.now
+    default: Date.now,
+    immutable: true
   },
 
   updated_at: {
     type: Date,
     default: Date.now
   }
+
+}, {
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true }
 });
 
-// Middleware para actualizar automáticamente updated_at antes de guardar
-orderSchema.pre('save', function (next) {
-  this.updated_at = Date.now();
+// Índices para mejorar el rendimiento
+orderSchema.index({ user_id: 1 });
+orderSchema.index({ cafeteria_id: 1 });
+orderSchema.index({ status: 1 });
+orderSchema.index({ pickup_time: 1 });
+orderSchema.index({ created_at: -1 });
+
+// Middleware para actualizar automáticamente updated_at
+orderSchema.pre('save', function(next) {
+  this.updated_at = new Date();
   next();
 });
 
-const orderModel = mongoose.models.order || mongoose.model('order', orderSchema);
+// Virtual para el tiempo restante
+orderSchema.virtual('time_remaining').get(function() {
+  const now = new Date();
+  const diff = this.pickup_time - now;
+  
+  if (diff <= 0) return 'Expirado';
+  
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  
+  return `${hours}h ${minutes}m`;
+});
 
-export default orderModel;
+const Order = mongoose.models.order || mongoose.model('order', orderSchema);
+
+export default Order;

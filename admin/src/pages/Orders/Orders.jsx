@@ -1,18 +1,31 @@
-// Orders.jsx
 import React, { useState, useEffect } from 'react';
 import './Orders.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash, faSearch } from '@fortawesome/free-solid-svg-icons';
+import { faTrash, faSearch, faTimes, faCheck, faUserTag, faInfoCircle } from '@fortawesome/free-solid-svg-icons';
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCancelled, setShowCancelled] = useState(false);
-  const [searchTerm, setSearchTerm] = useState(""); // ← Añadido: estado para búsqueda
+  const [searchTerm, setSearchTerm] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
+  const [orderToCancel, setOrderToCancel] = useState(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const cafeteriaId = localStorage.getItem("cafeteria_id");
 
   const statusOptions = ['pending', 'completed', 'cancelled'];
 
+  // Función para obtener el nombre del rol
+  const getRoleName = (role) => {
+    switch(role) {
+      case 'student': return 'Estudiante';
+      case 'professor': return 'Profesor';
+      case 'admin_worker': return 'Personal Admin';
+      default: return 'Cliente';
+    }
+  };
+
+  // Efecto para cargar órdenes
   useEffect(() => {
     let intervalId;
 
@@ -50,19 +63,28 @@ const Orders = () => {
     };
   }, [cafeteriaId]);
 
-  const handleStatusChange = async (orderId, newStatus) => {
+  // Función para actualizar estado de la orden
+  const updateOrderStatus = async (orderId, newStatus, reason = "") => {
     try {
+      const body = { status: newStatus };
+      if (reason) body.cancel_reason = reason;
+
       const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/${orderId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus })
+        body: JSON.stringify(body)
       });
 
       const result = await res.json();
       if (result.success) {
         setOrders(prev =>
           prev.map(order =>
-            order._id === orderId ? { ...order, status: newStatus, updated: true } : order
+            order._id === orderId ? { 
+              ...order, 
+              status: newStatus, 
+              cancel_reason: reason,
+              updated: true 
+            } : order
           )
         );
 
@@ -79,6 +101,31 @@ const Orders = () => {
     }
   };
 
+  // Función para manejar cambio de estado
+  const handleStatusChange = async (orderId, newStatus) => {
+    if (newStatus === 'cancelled') {
+      setOrderToCancel(orderId);
+      setShowCancelModal(true);
+      return;
+    }
+
+    await updateOrderStatus(orderId, newStatus);
+  };
+
+  // Función para cancelar orden
+  const handleCancelOrder = async () => {
+    if (cancelReason.trim() === "") {
+      alert("Por favor ingrese una razón para cancelar la orden");
+      return;
+    }
+
+    await updateOrderStatus(orderToCancel, 'cancelled', cancelReason);
+    setShowCancelModal(false);
+    setCancelReason("");
+    setOrderToCancel(null);
+  };
+
+  // Función para calcular tiempo restante
   const getTimeRemaining = (pickupTime) => {
     const now = new Date();
     const pickup = new Date(pickupTime);
@@ -93,31 +140,36 @@ const Orders = () => {
     return `${hours > 0 ? hours + "h " : ""}${remMins}min`;
   };
 
-  if (loading) return <div className="loading">Cargando órdenes...</div>;
-  if (!cafeteriaId) return <div className="error">No se encontró el ID de la cafetería</div>;
-
-  // Filtrar por término de búsqueda
-  const filteredOrders = orders.filter(order => {
-    const search = searchTerm.toLowerCase();
-    return (
-      order.confirmation_code?.toLowerCase().includes(search) ||
-      order.user_id?.full_name?.toLowerCase().includes(search)
-    );
-  });
-
-  const pendingOrders = filteredOrders.filter(order => order.status !== 'completed' && order.status !== 'cancelled');
-  const completedOrders = filteredOrders.filter(order => order.status === 'completed');
-  const cancelledOrders = filteredOrders.filter(order => order.status === 'cancelled');
-
+  // Función para renderizar cada orden
   const renderOrder = (order) => (
     <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
       <div className="order-header">
         <div className="order-meta">
           <span className="order-number">#{order.confirmation_code}</span>
-          <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
+          <div className="customer-info">
+            <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
+            {order.user_id?.role ? (
+              <span className={`customer-role ${order.user_id.role}`}>
+                <FontAwesomeIcon icon={faUserTag} size="xs" />
+                <span>{getRoleName(order.user_id.role)}</span>
+              </span>
+            ) : (
+              <span className="customer-role unknown">
+                <FontAwesomeIcon icon={faUserTag} size="xs" />
+                <span>Cliente</span>
+              </span>
+            )}
+          </div>
+          {order.status === 'cancelled' && (
+            <div className="cancel-reason">
+              <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
+              <strong>Motivo de cancelación:</strong> {order.cancel_reason || 'No especificado'}
+            </div>
+          )}
         </div>
         <div className="order-time">
-          {new Date(order.pickup_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          <span>{new Date(order.createdAt).toLocaleDateString()}</span>
+          <span>{new Date(order.pickup_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           <span className="time-remaining">{getTimeRemaining(order.pickup_time)}</span>
         </div>
       </div>
@@ -126,8 +178,8 @@ const Orders = () => {
         <div className="order-items">
           {order.items.map((item, idx) => (
             <div key={idx} className="order-item-row">
-              <span>{item.food_id?.name || 'Platillo'} × {item.quantity}</span>
-              <span>C${(item.food_id?.price * item.quantity).toFixed(2)}</span>
+              <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
+              <span>C${(item.price * item.quantity).toFixed(2)}</span>
             </div>
           ))}
         </div>
@@ -138,9 +190,13 @@ const Orders = () => {
             <select 
               value={order.status} 
               onChange={(e) => handleStatusChange(order._id, e.target.value)}
+              disabled={order.status === 'completed' || order.status === 'cancelled'}
             >
               {statusOptions.map(status => (
-                <option key={status} value={status}>{status}</option>
+                <option key={status} value={status}>
+                  {status === 'pending' ? 'Pendiente' : 
+                   status === 'completed' ? 'Completada' : 'Cancelada'}
+                </option>
               ))}
             </select>
           </div>
@@ -149,17 +205,68 @@ const Orders = () => {
     </div>
   );
 
+  if (loading) return <div className="loading">Cargando órdenes...</div>;
+  if (!cafeteriaId) return <div className="error">No se encontró el ID de la cafetería</div>;
+
+  // Filtrar órdenes según búsqueda
+  const filteredOrders = orders.filter(order => {
+    const search = searchTerm.toLowerCase();
+    return (
+      order.confirmation_code?.toLowerCase().includes(search) ||
+      order.user_id?.full_name?.toLowerCase().includes(search) ||
+      (order.status === 'cancelled' && order.cancel_reason?.toLowerCase().includes(search))
+    );
+  });
+
+  // Clasificar órdenes
+  const pendingOrders = filteredOrders.filter(order => order.status !== 'completed' && order.status !== 'cancelled');
+  const completedOrders = filteredOrders.filter(order => order.status === 'completed');
+  const cancelledOrders = filteredOrders.filter(order => order.status === 'cancelled');
+
   return (
     <div className="orders-container">
+      {showCancelModal && (
+        <div className="cancel-modal-overlay">
+          <div className="cancel-modal">
+            <h3>Cancelar Orden</h3>
+            <p>Por favor ingrese la razón de cancelación:</p>
+            <textarea
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Ej: Producto no disponible, tiempo de espera excedido..."
+              rows={3}
+              className="cancel-reason-input"
+            />
+            <div className="modal-actions">
+              <button 
+                onClick={() => {
+                  setShowCancelModal(false);
+                  setCancelReason("");
+                  setOrderToCancel(null);
+                }}
+                className="cancel-btn"
+              >
+                <FontAwesomeIcon icon={faTimes} /> Cancelar
+              </button>
+              <button 
+                onClick={handleCancelOrder}
+                className="confirm-btn"
+              >
+                <FontAwesomeIcon icon={faCheck} /> Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <header className="orders-header">
         <h1>Órdenes</h1>
         <div className="header-controls">
-          {/* Añadido: barra de búsqueda */}
           <div className="search-bar">
             <FontAwesomeIcon icon={faSearch} className="search-icon" />
             <input
               type="text"
-              placeholder="Buscar por nombre o código"
+              placeholder="Buscar por nombre, código o motivo"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="search-input"

@@ -3,7 +3,7 @@ import './Order.css';
 import { StoreContext } from '../../context/StoreContext';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faTrash, faInfoCircle, faUserTag } from '@fortawesome/free-solid-svg-icons';
 
 const Order = () => {
   const { url } = useContext(StoreContext);
@@ -36,6 +36,84 @@ const Order = () => {
     }
   }, [user_id]);
 
+  const getStatusText = (status) => {
+    const statusMap = {
+      'pending': 'Pendiente',
+      'confirmed': 'Confirmada',
+      'preparing': 'En preparación',
+      'ready': 'Lista para recoger',
+      'completed': 'Completada',
+      'cancelled': 'Cancelada'
+    };
+    return statusMap[status] || status;
+  };
+
+  const getRoleName = (role) => {
+    switch(role) {
+      case 'student': return 'Estudiante';
+      case 'professor': return 'Docente';
+      case 'staff': return 'Personal';
+      default: return 'Cliente';
+    }
+  };
+
+  const renderOrderCard = (order) => (
+    <div key={order._id} className={`order-card ${order.status}`}>
+      <div className="order-card-header">
+        <div>
+          <h3>Orden #{order.confirmation_code}</h3>
+          <p className="order-date">
+            {new Date(order.createdAt).toLocaleDateString()} - {new Date(order.pickup_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </p>
+        </div>
+        <span className="order-status">
+          {getStatusText(order.status)}
+        </span>
+      </div>
+      
+      <div className="order-card-body">
+        <div className="order-info-row">
+          <p><strong>Cafetería:</strong> {order.cafeteria_id?.name || 'Desconocida'}</p>
+          <p><strong>Rol:</strong> <span className={`user-role ${order.user_id?.role || 'unknown'}`}>
+            <FontAwesomeIcon icon={faUserTag} /> {getRoleName(order.user_id?.role)}
+          </span></p>
+        </div>
+
+        <div className="order-items">
+          <h4>Items:</h4>
+          <ul>
+            {order.items.map((item, index) => (
+              <li key={index}>
+                <span>{item.food_id?.name || 'Item desconocido'} (x{item.quantity})</span>
+                <span>C${(item.food_id?.price * item.quantity).toFixed(2)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {order.feedback && (
+          <p className="order-feedback">
+            <strong>Notas:</strong> {order.feedback}
+          </p>
+        )}
+
+        {order.status === 'cancelled' && (
+          <div className="order-cancel-reason">
+            <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
+            <div>
+              <strong>Motivo de cancelación:</strong>
+              <p>{order.cancel_reason || 'No especificado por el vendedor'}</p>
+            </div>
+          </div>
+        )}
+
+        <div className="order-total">
+          <strong>Total:</strong> C${order.total_amount.toFixed(2)}
+        </div>
+      </div>
+    </div>
+  );
+
   if (!user_id) {
     return (
       <div className="order-container">
@@ -60,49 +138,16 @@ const Order = () => {
     );
   }
 
-  // Separar órdenes en pendientes, completadas y canceladas
   const pendingOrders = orders.filter(order => 
     ['pending', 'confirmed', 'preparing', 'ready'].includes(order.status)
   );
   const completedOrders = orders.filter(order => order.status === 'completed');
   const cancelledOrders = orders.filter(order => order.status === 'cancelled');
 
-  const renderOrderCard = (order) => (
-    <div key={order._id} className="order-card">
-      <h3>Orden #{order.confirmation_code}</h3>
-      <p><strong>Cafetería:</strong> {order.cafeteria_id?.name || 'Desconocida'}</p>
-      <p>
-        <strong>Estado:</strong>{' '}
-        <span className={`order-status ${order.status}`}>
-          <i className={`fas fa-${getStatusIcon(order.status)}`}></i>
-          {order.status}
-        </span>
-      </p>
-      <p><strong>Total:</strong> C${order.total_amount.toFixed(2)}</p>
-      <div className="order-items">
-        <h4>Items:</h4>
-        <ul>
-          {order.items.map((item, index) => (
-            <li key={index}>
-              <span>{item.food_id?.name || 'Item desconocido'} (x{item.quantity})</span>
-              <span>C${(item.food_id?.price * item.quantity).toFixed(2)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      {order.feedback && (
-        <p className="order-feedback"><strong>Descripción:</strong> {order.feedback}</p>
-      )}
-      <p className="order-confirmation-code">
-        <strong>Código de Confirmación:</strong> {order.confirmation_code}
-      </p>
-    </div>
-  );
-
   return (
     <div className="order-container">
       <h2>Tus Órdenes</h2>
-      {/* Sección de órdenes pendientes */}
+      
       <div className="order-section">
         <h3 className="order-section-title">Órdenes Pendientes</h3>
         {pendingOrders.length === 0 ? (
@@ -114,7 +159,6 @@ const Order = () => {
         )}
       </div>
 
-      {/* Sección de órdenes completadas */}
       <div className="order-section">
         <h3 className="order-section-title">Órdenes Completadas</h3>
         {completedOrders.length === 0 ? (
@@ -126,7 +170,7 @@ const Order = () => {
         )} 
       </div>
 
-       <button 
+      <button 
         className="toggle-cancelled-btn" 
         onClick={() => setShowCancelled(!showCancelled)}
       >
@@ -134,7 +178,6 @@ const Order = () => {
         {showCancelled ? 'Ocultar Canceladas' : 'Mostrar Canceladas'} ({cancelledOrders.length})
       </button>
 
-      {/* Sección de órdenes canceladas */}
       {showCancelled && (
         <div className="order-section">
           <h3 className="order-section-title">Órdenes Canceladas</h3>
@@ -149,26 +192,6 @@ const Order = () => {
       )}
     </div>
   );
-};
-
-// Función para asignar íconos según el estado
-const getStatusIcon = (status) => {
-  switch (status) {
-    case 'pending':
-      return 'clock';
-    case 'confirmed':
-      return 'check-circle';
-    case 'preparing':
-      return 'utensils';
-    case 'ready':
-      return 'box-open';
-    case 'completed':
-      return 'check-double';
-    case 'cancelled':
-      return 'times-circle';
-    default:
-      return 'info-circle';
-  }
 };
 
 export default Order;
