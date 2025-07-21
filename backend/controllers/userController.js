@@ -277,8 +277,13 @@ const updateUser = async (req, res) => {
 
         user.email = email;
         user.status = "pending";
-        await sendVerificationEmail(user);
-        message.push("Perfil actualizado. Se ha enviado un correo de verificación a tu nuevo email.");
+        try {
+          await sendVerificationEmail(user);
+          message.push("Perfil actualizado. Se ha enviado un correo de verificación a tu nuevo email.");
+        } catch (emailError) {
+          console.error("Error sending verification email:", emailError);
+          return res.status(500).json({ success: false, message: "Error al enviar el correo de verificación" });
+        }
       }
 
       if (full_name !== undefined) user.full_name = full_name;
@@ -309,8 +314,13 @@ const updateUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Error al actualizar usuario:", error);
-    res.status(500).json({ success: false, message: error.message || "Error al actualizar el usuario" });
+    console.error("Error in updateUser:", {
+      message: error.message,
+      stack: error.stack,
+      userId,
+      requestBody: req.body,
+    });
+    res.status(500).json({ success: false, message: "Error al actualizar el usuario", error: error.message });
   }
 };
 
