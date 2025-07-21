@@ -113,7 +113,7 @@ export const createOrder = async (req, res) => {
       );
     }
 
-    await sendOrderConfirmation(order, req.body.cafeteria_id);
+    await sendOrderConfirmation(order);
 
     res.json({ success: true, message: "Orden creada correctamente", data: order });
   } catch (error) {
