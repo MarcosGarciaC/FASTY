@@ -1,3 +1,4 @@
+// StoreContextProvider.jsx
 import { createContext, useEffect, useState } from "react";
 import axios from "axios";
 
@@ -10,10 +11,26 @@ const StoreContextProvider = (props) => {
   const [food_list, setFoodList] = useState([]);
   const [cafetinList, setCafetinList] = useState([]);
   const [orderItems, setOrderItems] = useState([]);
+  const [userRole, setUserRole] = useState(null); // Add userRole state
+
+  // Set user role from localStorage
+  useEffect(() => {
+    async function loadData() {
+      await fetchFoodList();
+      await fetchCafetines();
+      if (localStorage.getItem("token")) {
+        setToken(localStorage.getItem("token"));
+      }
+      const user = localStorage.getItem("user")
+        ? JSON.parse(localStorage.getItem("user"))
+        : null;
+      setUserRole(user?.role || null); // Set userRole
+    }
+    loadData();
+  }, []);
 
   const addToCart = (food_id, cafeteria_id) => {
-
-    const foodInfo = food_list.find(item => item._id === food_id);
+    const foodInfo = food_list.find((item) => item._id === food_id);
     if (!foodInfo?.is_available) {
       alert("Este producto no está disponible.");
       return;
@@ -27,7 +44,7 @@ const StoreContextProvider = (props) => {
 
     setCartItems((prev) => ({
       ...prev,
-      [food_id]: quantityInCart + 1
+      [food_id]: quantityInCart + 1,
     }));
 
     setOrderItems((prev) => {
@@ -43,7 +60,6 @@ const StoreContextProvider = (props) => {
       }
     });
   };
-
 
   const removeFromCart = (food_id) => {
     setCartItems((prev) => {
@@ -77,31 +93,28 @@ const StoreContextProvider = (props) => {
     setOrderItems([]);
   };
 
-const getTotalCartAmount = () => {
-  const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
-  const userRole = user?.role || null;
-
-  let totalAmount = 0;
-  for (const item in cartItems) {
-    if (cartItems[item] > 0) {
-      let itemInfo = food_list.find((product) => product._id === item);
-      if (itemInfo) {
-        const price =
-          itemInfo.is_discount_available &&
-          typeof itemInfo.discount_percentage === 'number' &&
-          itemInfo.discount_percentage > 0 &&
-          itemInfo.discount_percentage <= 100 &&
-          Array.isArray(itemInfo.public_discount_goal) &&
-          userRole &&
-          itemInfo.public_discount_goal.includes(userRole)
-            ? itemInfo.price * (1 - itemInfo.discount_percentage / 100)
-            : itemInfo.price;
-        totalAmount += price * cartItems[item];
+  const getTotalCartAmount = () => {
+    let totalAmount = 0;
+    for (const item in cartItems) {
+      if (cartItems[item] > 0) {
+        let itemInfo = food_list.find((product) => product._id === item);
+        if (itemInfo) {
+          const price =
+            itemInfo.is_discount_available &&
+            typeof itemInfo.discount_percentage === "number" &&
+            itemInfo.discount_percentage > 0 &&
+            itemInfo.discount_percentage <= 100 &&
+            Array.isArray(itemInfo.public_discount_goal) &&
+            userRole &&
+            itemInfo.public_discount_goal.includes(userRole)
+              ? itemInfo.price * (1 - itemInfo.discount_percentage / 100)
+              : itemInfo.price;
+          totalAmount += price * cartItems[item];
+        }
       }
     }
-  }
-  return totalAmount;
-};
+    return totalAmount;
+  };
 
   const fetchFoodList = async () => {
     const response = await axios.get(`${url}/api/food/list`);
@@ -117,19 +130,6 @@ const getTotalCartAmount = () => {
     }
   };
 
-  useEffect(() => {
-    async function loadData() {
-      await fetchFoodList();
-      await fetchCafetines();
-      if (localStorage.getItem("token")) {
-        setToken(localStorage.getItem("token"));
-      }
-    }
-    loadData();
-  }, []);
-
-
-
   const contextValue = {
     food_list,
     cartItems,
@@ -142,7 +142,8 @@ const getTotalCartAmount = () => {
     token,
     setToken,
     cafetinList,
-    orderItems
+    orderItems,
+    userRole, // Add userRole to context
   };
 
   return (
