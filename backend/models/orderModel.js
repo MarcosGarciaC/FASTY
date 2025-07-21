@@ -6,7 +6,7 @@ const orderSchema = new Schema({
 
   user_id: {
     type: Types.ObjectId,
-    ref: 'userModel', // Referencia exacta al modelo
+    ref: 'user', // Referencia exacta al modelo
     required: true
   },
 
