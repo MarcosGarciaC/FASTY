@@ -26,49 +26,67 @@ const getRoleDisplayName = (role) => {
   return roleMap[role] || 'Usuario';
 };
 
-// Helper: Enviar email de confirmación
-const sendOrderConfirmation = async (order) => {
-  try {
-    const [cafeteria, user] = await Promise.all([
-      cafeteriaModel.findById(order.cafeteria_id),
-      userModel.findById(order.user_id)
-    ]);
-
-    if (!cafeteria || !user) {
-      throw new Error('Datos incompletos para enviar correo');
-    }
-
-    const mailOptions = {
-      from: `"Sistema de Pedidos" <${process.env.EMAIL_FROM}>`,
-      to: user.email,
-      subject: `Confirmación de Pedido #${order.confirmation_code}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px;">
-          <h2 style="color: #2c3e50;">¡Pedido Confirmado!</h2>
-          <p>Hola ${user.full_name},</p>
-          <p>Tu pedido en <strong>${cafeteria.name}</strong> ha sido recibido.</p>
-          
-          <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0;">
-            <h3 style="margin-top: 0;">Detalles del Pedido</h3>
-            <p><strong>Código:</strong> ${order.confirmation_code}</p>
-            <p><strong>Hora de Recogida:</strong> ${order.pickup_time.toLocaleString('es-ES')}</p>
-            <p><strong>Total:</strong> C$${order.total_amount.toFixed(2)}</p>
-          </div>
-          
-          <p style="text-align: center;">
-            <a href="${process.env.FRONTEND_URL}/orders/${order._id}" 
-               style="background-color: #3498db; color: white; padding: 10px 15px; text-decoration: none; border-radius: 5px;">
-              Ver Detalles
-            </a>
-          </p>
-        </div>
-      `
-    };
-
-    await transporter.sendMail(mailOptions);
-  } catch (error) {
-    console.error('Error enviando email de confirmación:', error);
+// Configuración para enviar correo de confirmación de orden
+const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
+  // Obtener la cafetería
+  const cafeteria = await cafeteriaModel.findById(cafeteriaId);
+  if (!cafeteria) {
+    throw new Error('Cafeteria not found');
   }
+
+  // Obtener el email del propietario de la cafetería
+  const owner = await userModel.findById(cafeteria.owner_id);
+  if (!owner || !owner.email) {
+    throw new Error('Cafeteria owner email not found');
+  }
+  const cafeteriaEmail = owner.email;
+
+  // Obtener los detalles de los ítems con populate
+  const populatedOrder = await orderModel.findById(order._id)
+    .populate('items.food_id', 'name price');
+
+  // Formatear los ítems para el correo
+  const itemsHtml = populatedOrder.items.map(item => `
+    <li>
+      <strong>Ítem:</strong> ${item.food_id.name}<br>
+      <strong>Cantidad:</strong> ${item.quantity}<br>
+      <strong>Precio unitario:</strong> $${item.price.toFixed(2)}<br>
+      <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
+    </li>
+  `).join('');
+
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS
+    }
+  });
+
+  // Correo para la cafetería
+  const cafeteriaMailOptions = {
+    from: '"FASTY" <no-reply@fasty.com>',
+    to: cafeteriaEmail,
+    subject: 'Nueva orden recibida',
+    html: `
+      <p>Se ha recibido una nueva orden para ${cafeteria.name}:</p>
+      <p>Detalles de la orden:</p>
+      <ul>
+        <li><strong>Código de confirmación:</strong> ${order.confirmation_code}</li>
+        <li><strong>Total:</strong> $${order.total_amount.toFixed(2)}</li>
+        <li><strong>Hora de recogida:</strong> ${new Date(order.pickup_time).toLocaleString()}</li>
+        <li><strong>Método de pago:</strong> ${order.payment_method}</li>
+      </ul>
+      <p>Ítems de la orden:</p>
+      <ul>
+        ${itemsHtml}
+      </ul>
+      <p>Por favor, prepara el pedido para la hora indicada.</p>
+    `
+  };
+
+  // Enviar correo a la cafetería
+  await transporter.sendMail(cafeteriaMailOptions);
 };
 
 // Crear nueva orden
@@ -113,7 +131,7 @@ export const createOrder = async (req, res) => {
       );
     }
 
-    await sendOrderConfirmation(order);
+    await sendOrderConfirmationEmail(order, req.body.cafeteria_id);
 
     res.json({ success: true, message: "Orden creada correctamente", data: order });
   } catch (error) {
