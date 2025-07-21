@@ -246,73 +246,7 @@ const getCafeteriaWorkers = async (req, res) => {
   }
 };
 
-// Nueva función combinada para actualizar perfil y contraseña
-const updateUser = async (req, res) => {
-  const userId = req.user.id;
-  const { full_name, email, phone } = req.body;
 
-  try {
-    const user = await userModel.findById(userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: "Usuario no encontrado" });
-    }
-
-    if (!["student", "professor", "admin_worker"].includes(user.role)) {
-      return res.status(403).json({ success: false, message: "No tienes permiso para actualizar estos datos" });
-    }
-
-    let updates = false;
-    let message = [];
-
-    if (full_name !== undefined || email !== undefined || phone !== undefined) {
-      if (email !== undefined && !validator.isEmail(email)) {
-        return res.json({ success: false, message: "Correo electrónico inválido" });
-      }
-
-      if (email !== undefined && email !== user.email) {
-        const emailExists = await userModel.findOne({ email });
-        if (emailExists) {
-          return res.json({ success: false, message: "Este correo ya está en uso por otro usuario" });
-        }
-
-        user.email = email;
-        user.status = "pending";
-        await sendVerificationEmail(user);
-        message.push("Perfil actualizado. Se ha enviado un correo de verificación a tu nuevo email.");
-      }
-
-      if (full_name !== undefined) user.full_name = full_name;
-      if (phone !== undefined) user.phone = phone;
-
-      if (full_name !== undefined || phone !== undefined) {
-        message.push("Perfil actualizado exitosamente");
-      }
-
-      updates = true;
-    }
-
-    if (!updates) {
-      return res.json({ success: false, message: "No se proporcionaron datos para actualizar" });
-    }
-
-    const savedUser = await user.save();
-    res.json({
-      success: true,
-      message: message.join(" "),
-      user: {
-        _id: savedUser._id,
-        full_name: savedUser.full_name,
-        email: savedUser.email,
-        phone: savedUser.phone,
-        role: savedUser.role,
-        status: savedUser.status,
-      },
-    });
-  } catch (error) {
-    console.error("Error al actualizar usuario:", error);
-    res.status(500).json({ success: false, message: error.message || "Error al actualizar el usuario" });
-  }
-};
 
 const updatePassword = async (req, res) => {
   const userId = req.user.id;
@@ -356,4 +290,4 @@ const updatePassword = async (req, res) => {
   }
 };
 
-export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updateUser, updatePassword };
+export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword };
