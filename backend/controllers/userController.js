@@ -252,6 +252,8 @@ const updateUser = async (req, res) => {
   const { full_name, email, phone } = req.body;
 
   try {
+    console.log("Updating user:", { userId, body: req.body });
+
     const user = await userModel.findById(userId);
     if (!user) {
       return res.status(404).json({ success: false, message: "Usuario no encontrado" });
@@ -269,6 +271,10 @@ const updateUser = async (req, res) => {
         return res.json({ success: false, message: "Correo electrónico inválido" });
       }
 
+      if (full_name !== undefined && !full_name.trim()) {
+        return res.json({ success: false, message: "El nombre completo es requerido" });
+      }
+
       if (email !== undefined && email !== user.email) {
         const emailExists = await userModel.findOne({ email });
         if (emailExists) {
@@ -281,7 +287,10 @@ const updateUser = async (req, res) => {
           await sendVerificationEmail(user);
           message.push("Perfil actualizado. Se ha enviado un correo de verificación a tu nuevo email.");
         } catch (emailError) {
-          console.error("Error sending verification email:", emailError);
+          console.error("Error sending verification email:", {
+            message: emailError.message,
+            stack: emailError.stack,
+          });
           return res.status(500).json({ success: false, message: "Error al enviar el correo de verificación" });
         }
       }
@@ -317,10 +326,14 @@ const updateUser = async (req, res) => {
     console.error("Error in updateUser:", {
       message: error.message,
       stack: error.stack,
+      code: error.code, // For MongoDB errors like E11000
       userId,
       requestBody: req.body,
     });
-    res.status(500).json({ success: false, message: "Error al actualizar el usuario", error: error.message });
+    if (error.code === 11000) {
+      return res.json({ success: false, message: "El correo electrónico ya está en uso por otro usuario" });
+    }
+    res.status(500).json({ success: false, message: `Error al actualizar el usuario: ${error.message}` });
   }
 };
 
