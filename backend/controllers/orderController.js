@@ -73,122 +73,55 @@ const sendOrderConfirmation = async (order) => {
 
 // Crear nueva orden
 export const createOrder = async (req, res) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
-
   try {
-    const { items, user_id, cafeteria_id, pickup_time, payment_method } = req.body;
+    const items = req.body.items;
 
-    // Validación básica
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      await session.abortTransaction();
-      return res.status(400).json({ success: false, message: "Items no válidos" });
-    }
-
-    // Verificar existencia de usuario y cafetería
-    const [userExists, cafeteriaExists] = await Promise.all([
-      userModel.exists({ _id: user_id }).session(session),
-      cafeteriaModel.exists({ _id: cafeteria_id }).session(session)
-    ]);
-
-    if (!userExists || !cafeteriaExists) {
-      await session.abortTransaction();
-      return res.status(404).json({ 
-        success: false, 
-        message: "Usuario o cafetería no encontrados" 
-      });
-    }
-
-    // Validar productos y disponibilidad
-    let totalAmount = 0;
-    const validatedItems = [];
-
+    // Validar disponibilidad antes de crear la orden
     for (const item of items) {
-      const product = await foodModel.findById(item.food_id).session(session);
-      
-      if (!product || !product.is_available) {
-        await session.abortTransaction();
+      const food = await foodModel.findById(item.food_id);
+      if (!food || !food.is_available) {
+        return res.status(400).json({ success: false, message: `El producto no está disponible.` });
+      }
+      if (food.daily_quantity < item.quantity) {
         return res.status(400).json({
           success: false,
-          message: `Producto ${product?.name || item.food_id} no disponible`
+          message: `No hay suficiente cantidad de ${food.name}. Disponible: ${food.daily_quantity}, Solicitado: ${item.quantity}`
         });
       }
-
-      if (product.daily_quantity < item.quantity) {
-        await session.abortTransaction();
-        return res.status(400).json({
-          success: false,
-          message: `Stock insuficiente para ${product.name} (Disponible: ${product.daily_quantity})`
-        });
-      }
-
-      totalAmount += product.price * item.quantity;
-      validatedItems.push({
-        food_id: product._id,
-        quantity: item.quantity,
-        price: product.price,
-        special_instructions: item.special_instructions || ''
-      });
-
-      // Actualizar stock
-      product.daily_quantity -= item.quantity;
-      await product.save({ session });
     }
 
     // Crear la orden
-    const newOrder = new orderModel({
-      user_id,
-      cafeteria_id,
-      items: validatedItems,
-      total_amount: totalAmount,
-      pickup_time: new Date(pickup_time),
-      payment_method,
-      confirmation_code: `ORD-${Date.now().toString(36).toUpperCase()}`,
-      status: 'pending'
+    const order = new orderModel({
+      user_id: req.body.user_id,
+      cafeteria_id: req.body.cafeteria_id,
+      items,
+      total_amount: req.body.total_amount,
+      pickup_time: req.body.pickup_time,
+      payment_method: req.body.payment_method,
+      confirmation_code: req.body.confirmation_code,
+      rating: req.body.rating,
+      feedback: req.body.feedback
     });
 
-    const savedOrder = await newOrder.save({ session });
+    await order.save();
 
-    await session.commitTransaction();
-    
-    // Enviar notificación (sin esperar)
-    sendOrderConfirmation(savedOrder);
+    // Descontar cantidades del inventario
+    for (const item of items) {
+      await foodModel.findByIdAndUpdate(
+        item.food_id,
+        { $inc: { daily_quantity: -item.quantity } }
+      );
+    }
 
-    // Obtener orden poblada para respuesta
-    const populatedOrder = await orderModel.findById(savedOrder._id)
-      .populate({
-        path: 'user_id',
-        select: 'full_name email role phone profile_image',
-        model: userModel
-      })
-      .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price')
-      .lean();
+    await sendOrderConfirmationEmail(order, req.body.cafeteria_id);
 
-    res.status(201).json({
-      success: true,
-      message: "Orden creada exitosamente",
-      data: {
-        ...populatedOrder,
-        user_data: {
-          ...populatedOrder.user_id,
-          role_display: getRoleDisplayName(populatedOrder.user_id.role)
-        }
-      }
-    });
-
+    res.json({ success: true, message: "Orden creada correctamente", data: order });
   } catch (error) {
-    await session.abortTransaction();
-    console.error('Error en createOrder:', error);
-    res.status(500).json({
-      success: false,
-      message: "Error al crear orden",
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined
-    });
-  } finally {
-    session.endSession();
+    console.error(error);
+    res.status(500).json({ success: false, message: "Error al crear la orden" });
   }
 };
+
 
 // Obtener todas las órdenes de una cafetería
 export const getOrdersByCafeteria = async (req, res) => {
