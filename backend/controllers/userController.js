@@ -1,4 +1,3 @@
-// En userController.js
 import userModel from "../models/userModel.js";
 import cafetinModel from "../models/cafetinModel.js";
 import jwt from "jsonwebtoken";
@@ -246,7 +245,7 @@ const getCafeteriaWorkers = async (req, res) => {
   }
 };
 
-// Nueva función combinada para actualizar perfil y contraseña
+// Updated function to update profile without sending verification email
 const updateUser = async (req, res) => {
   const userId = req.user.id;
   const { full_name, email, phone } = req.body;
@@ -274,11 +273,8 @@ const updateUser = async (req, res) => {
         if (emailExists) {
           return res.json({ success: false, message: "Este correo ya está en uso por otro usuario" });
         }
-
         user.email = email;
-        user.status = "pending";
-        await sendVerificationEmail(user);
-        message.push("Perfil actualizado. Se ha enviado un correo de verificación a tu nuevo email.");
+        message.push("Correo electrónico actualizado exitosamente");
       }
 
       if (full_name !== undefined) user.full_name = full_name;
