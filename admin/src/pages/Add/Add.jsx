@@ -78,7 +78,7 @@ const Add = ({ url }) => {
     }
 
     // Category validation
-    const validCategories = ['Almuerzo', 'Bebida', 'Ensalada', 'Reposteria'];
+    const validCategories = ['Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo'];
     if (!validCategories.includes(data.category)) {
       newErrors.category = 'Invalid category selected';
     }
@@ -232,6 +232,7 @@ const Add = ({ url }) => {
               <option value="Bebida">Bebida</option>
               <option value="Ensalada">Ensalada</option>
               <option value="Reposteria">Reposteria</option>
+              <option value="Combo">Combo</option>
             </select>
             {errors.category && <span className="error">{errors.category}</span>}
           </div>
