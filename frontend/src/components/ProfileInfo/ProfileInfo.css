@@ -9,9 +9,9 @@
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   position: relative;
   top: 20px;
-  box-sizing: border-box;
   margin-bottom: 80px;
   border: 1px solid #e5e5e5;
+  box-sizing: border-box;
 }
 
 /* === TÍTULOS === */
@@ -25,6 +25,10 @@
   border-bottom: 2px solid #333;
   width: 100%;
   box-sizing: border-box;
+}
+
+.mt-10 {
+  margin-top: 2.5rem;
 }
 
 /* === FORMULARIO === */
@@ -83,13 +87,13 @@
   border-color: #666;
 }
 
-/* === BOTÓN GUARDAR === */
+/* === BOTONES === */
 .bg-red-500 {
-  background-color: #dc2626; /* Red background */
+  background-color: #dc2626;
   border: none;
   border-radius: 8px;
   font-weight: 600;
-  color: #000000; /* Black text */
+  color: #000000;
 }
 
 .text-black {
@@ -107,7 +111,7 @@
 }
 
 .hover\:bg-red-600:hover {
-  background-color: #b91c1c; /* Darker red on hover */
+  background-color: #b91c1c;
 }
 
 .transition {
@@ -147,6 +151,13 @@
   background-color: #f0fdf4;
   color: #16a34a;
   border-color: #4ade80;
+}
+
+/* === SEPARADORES === */
+hr {
+  margin: 2rem 0;
+  border: none;
+  border-top: 1px solid #ccc;
 }
 
 /* === MOBILE === */

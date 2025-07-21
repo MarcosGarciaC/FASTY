@@ -5,7 +5,7 @@ import validator from "validator";
 import "./ProfileInfo.css";
 
 const ProfileInfo = () => {
-  const { url, token, setToken } = useContext(StoreContext);
+  const { url, token } = useContext(StoreContext);
   const user = (() => {
     try {
       return localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null;
@@ -19,242 +19,242 @@ const ProfileInfo = () => {
     return <div className="text-red-500 text-center">Por favor, inicia sesión para ver esta página.</div>;
   }
 
-  const [formData, setFormData] = useState({
+  // Datos del perfil
+  const [profileData, setProfileData] = useState({
     full_name: user?.full_name || "",
     email: user?.email || "",
     phone: user?.phone || "",
+  });
+
+  // Datos de la contraseña
+  const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
 
-  const handleChange = (e) => {
+  // Estados para perfil
+  const [profileError, setProfileError] = useState("");
+  const [profileSuccess, setProfileSuccess] = useState("");
+  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
+
+  // Estados para contraseña
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
+  const [isLoadingPassword, setIsLoadingPassword] = useState(false);
+
+  // Manejo de cambios en perfil
+  const handleProfileChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    setError("");
-    setSuccess("");
+    setProfileData((prev) => ({ ...prev, [name]: value }));
+    setProfileError("");
+    setProfileSuccess("");
   };
 
-  const handleSubmit = async (e) => {
+  // Manejo de cambios en contraseña
+  const handlePasswordChange = (e) => {
+    const { name, value } = e.target;
+    setPasswordData((prev) => ({ ...prev, [name]: value }));
+    setPasswordError("");
+    setPasswordSuccess("");
+  };
+
+  // Envío formulario perfil
+  const handleProfileSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
-    setIsLoading(true);
+    setProfileError("");
+    setProfileSuccess("");
+    setIsLoadingProfile(true);
 
-    console.log("API Base URL:", url);
-    console.log("Token:", token);
-    console.log("User ID:", user._id);
-    console.log("Form Data:", formData);
-
-    // Validar campos del perfil
-    if (!formData.full_name.trim()) {
-      setError("El nombre completo es requerido");
-      setIsLoading(false);
+    if (!profileData.full_name.trim()) {
+      setProfileError("El nombre completo es requerido");
+      setIsLoadingProfile(false);
       return;
     }
 
-    if (!validator.isEmail(formData.email)) {
-      setError("Por favor, ingresa un correo electrónico válido");
-      setIsLoading(false);
+    if (!validator.isEmail(profileData.email)) {
+      setProfileError("Por favor, ingresa un correo electrónico válido");
+      setIsLoadingProfile(false);
       return;
     }
 
-    if (formData.phone && !validator.isMobilePhone(formData.phone, "any")) {
-      setError("Por favor, ingresa un número de teléfono válido");
-      setIsLoading(false);
+    if (profileData.phone && !validator.isMobilePhone(profileData.phone, "any")) {
+      setProfileError("Por favor, ingresa un número de teléfono válido");
+      setIsLoadingProfile(false);
       return;
     }
-
-    // Validar campos de contraseña solo si se proporcionan valores no vacíos
-    const isPasswordUpdate = formData.currentPassword.trim() !== "" || formData.newPassword.trim() !== "" || formData.confirmPassword.trim() !== "";
-    if (isPasswordUpdate) {
-      if (!formData.currentPassword.trim()) {
-        setError("La contraseña actual es requerida");
-        setIsLoading(false);
-        return;
-      }
-
-      if (!formData.newPassword.trim() || formData.newPassword.length < 8) {
-        setError("La nueva contraseña debe tener al menos 8 caracteres");
-        setIsLoading(false);
-        return;
-      }
-
-      if (formData.newPassword !== formData.confirmPassword) {
-        setError("Las contraseñas no coinciden");
-        setIsLoading(false);
-        return;
-      }
-    }
-
-    // Verificar si el perfil ha cambiado
-    const profileChanged =
-      formData.full_name !== user.full_name ||
-      formData.email !== user.email ||
-      formData.phone !== user.phone;
-
-    if (!profileChanged && !isPasswordUpdate) {
-      setError("No se han proporcionado cambios para actualizar");
-      setIsLoading(false);
-      return;
-    }
-
-    const requestBody = {
-      full_name: formData.full_name,
-      email: formData.email,
-      phone: formData.phone,
-      ...(isPasswordUpdate && {
-        currentPassword: formData.currentPassword,
-        newPassword: formData.newPassword,
-      }),
-    };
-    console.log("Cuerpo de la solicitud enviado al backend:", requestBody);
 
     try {
-      console.log("Enviando solicitud a:", `${url}/api/user/update`);
-      const response = await axios.post(
-        `${url}/api/user/update`,
-        requestBody,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+      const response = await axios.put(`${url}/api/user/update-profile`, profileData, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (response.data.success) {
+        const updatedUser = {
+          ...user,
+          full_name: response.data.user.full_name,
+          email: response.data.user.email,
+          phone: response.data.user.phone,
+          status: response.data.user.status,
+        };
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        setProfileSuccess(response.data.message);
+      } else {
+        setProfileError(response.data.message);
+      }
+    } catch (error) {
+      console.error("Error al actualizar perfil:", error);
+      setProfileError(error.response?.data?.message || "Error al conectar con el servidor");
+    } finally {
+      setIsLoadingProfile(false);
+    }
+  };
+
+  // Envío formulario contraseña
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    setPasswordError("");
+    setPasswordSuccess("");
+    setIsLoadingPassword(true);
+
+    const { currentPassword, newPassword, confirmPassword } = passwordData;
+
+    if (!currentPassword.trim() || !newPassword.trim() || !confirmPassword.trim()) {
+      setPasswordError("Todos los campos de contraseña son obligatorios");
+      setIsLoadingPassword(false);
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setPasswordError("La nueva contraseña debe tener al menos 8 caracteres");
+      setIsLoadingPassword(false);
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError("Las contraseñas no coinciden");
+      setIsLoadingPassword(false);
+      return;
+    }
+
+    try {
+      const response = await axios.put(
+        `${url}/api/user/update-password`,
+        { currentPassword, newPassword },
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
       if (response.data.success) {
-        const updatedUserData = response.data.user || {}; // Manejar caso donde user podría ser undefined
-        const updatedUser = {
-          ...user,
-          full_name: updatedUserData.full_name || user.full_name,
-          email: updatedUserData.email || user.email,
-          phone: updatedUserData.phone || user.phone,
-          status: updatedUserData.status || user.status,
-        };
-        localStorage.setItem("user", JSON.stringify(updatedUser));
-        setSuccess(response.data.message || "Actualización exitosa");
+        setPasswordSuccess(response.data.message);
+        setPasswordData({ currentPassword: "", newPassword: "", confirmPassword: "" });
       } else {
-        setError(response.data.message || "Error al actualizar el perfil o la contraseña");
+        setPasswordError(response.data.message);
       }
     } catch (error) {
-      console.error("Error al actualizar perfil o contraseña:", {
-        mensaje: error.message,
-        respuesta: error.response?.data,
-        estado: error.response?.status,
-        encabezados: error.response?.headers,
-        config: error.config,
-      });
-      setError(error.response?.data?.message || "Error al conectar con el servidor");
+      console.error("Error al cambiar contraseña:", error);
+      setPasswordError(error.response?.data?.message || "Error al conectar con el servidor");
     } finally {
-      setIsLoading(false);
+      setIsLoadingPassword(false);
     }
   };
 
-  console.log("Rendering ProfileInfo component, user:", user);
   return (
     <div className="max-w-md mx-auto mt-10 p-6 bg-white rounded-lg shadow-md">
       <h2 className="text-2xl font-bold mb-6 text-center">Editar Perfil</h2>
-      <form onSubmit={handleSubmit} className="space-y-4">
+
+      <form onSubmit={handleProfileSubmit} className="space-y-4">
         <div className="input-box">
-          <label htmlFor="full_name" className="text-sm">
-            Nombre Completo
-          </label>
+          <label htmlFor="full_name">Nombre Completo</label>
           <input
-            type="text"
             id="full_name"
+            type="text"
             name="full_name"
-            value={formData.full_name}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md"
-            placeholder="Ingresa tu nombre completo"
+            value={profileData.full_name}
+            onChange={handleProfileChange}
+            required
           />
         </div>
         <div className="input-box">
-          <label htmlFor="email" className="text-sm">
-            Correo Electrónico
-          </label>
+          <label htmlFor="email">Correo Electrónico</label>
           <input
-            type="email"
             id="email"
+            type="email"
             name="email"
-            value={formData.email}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md"
-            placeholder="Ingresa tu correo electrónico"
+            value={profileData.email}
+            onChange={handleProfileChange}
+            required
           />
         </div>
         <div className="input-box">
-          <label htmlFor="phone" className="text-sm">
-            Número de Teléfono
-          </label>
+          <label htmlFor="phone">Número de Teléfono</label>
           <input
-            type="tel"
             id="phone"
+            type="tel"
             name="phone"
-            value={formData.phone}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md"
-            placeholder="Ingresa tu número de teléfono"
-          />
-        </div>
-        <div className="input-box">
-          <label htmlFor="currentPassword" className="text-sm">
-            Contraseña Actual
-          </label>
-          <input
-            type="password"
-            id="currentPassword"
-            name="currentPassword"
-            value={formData.currentPassword}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md"
-            placeholder="Ingresa tu contraseña actual (opcional)"
-          />
-        </div>
-        <div className="input-box">
-          <label htmlFor="newPassword" className="text-sm">
-            Nueva Contraseña
-          </label>
-          <input
-            type="password"
-            id="newPassword"
-            name="newPassword"
-            value={formData.newPassword}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md"
-            placeholder="Ingresa tu nueva contraseña (opcional)"
-          />
-        </div>
-        <div className="input-box">
-          <label htmlFor="confirmPassword" className="text-sm">
-            Confirmar Nueva Contraseña
-          </label>
-          <input
-            type="password"
-            id="confirmPassword"
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md"
-            placeholder="Confirma tu nueva contraseña (opcional)"
+            value={profileData.phone}
+            onChange={handleProfileChange}
           />
         </div>
         <button
           type="submit"
-          disabled={isLoading}
-          className={`w-full bg-red-500 text-black py-2 px-4 rounded-md hover:bg-red-600 transition duration-300 ${
-            isLoading ? "opacity-50 cursor-not-allowed" : ""
-          }`}
+          disabled={isLoadingProfile}
+          className="w-full bg-blue-500 text-white py-2 rounded-md hover:bg-blue-600 transition"
         >
-          {isLoading ? "Actualizando..." : "Actualizar Perfil"}
+          {isLoadingProfile ? "Actualizando..." : "Actualizar Perfil"}
         </button>
       </form>
 
-      {error && <p className="text-red-500 text-sm mt-4">{error}</p>}
-      {success && <p className="text-green-500 text-sm mt-4">{success}</p>}
+      <hr className="my-8" />
+
+      <h3 className="text-xl font-bold mb-4">Actualizar Contraseña</h3>
+      <form onSubmit={handlePasswordSubmit} className="space-y-4">
+        <div className="input-box">
+          <label htmlFor="currentPassword">Contraseña Actual</label>
+          <input
+            id="currentPassword"
+            type="password"
+            name="currentPassword"
+            value={passwordData.currentPassword}
+            onChange={handlePasswordChange}
+            required
+          />
+        </div>
+        <div className="input-box">
+          <label htmlFor="newPassword">Nueva Contraseña</label>
+          <input
+            id="newPassword"
+            type="password"
+            name="newPassword"
+            value={passwordData.newPassword}
+            onChange={handlePasswordChange}
+            required
+          />
+        </div>
+        <div className="input-box">
+          <label htmlFor="confirmPassword">Confirmar Nueva Contraseña</label>
+          <input
+            id="confirmPassword"
+            type="password"
+            name="confirmPassword"
+            value={passwordData.confirmPassword}
+            onChange={handlePasswordChange}
+            required
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={isLoadingPassword}
+          className="w-full bg-green-500 text-white py-2 rounded-md hover:bg-green-600 transition"
+        >
+          {isLoadingPassword ? "Actualizando..." : "Cambiar Contraseña"}
+        </button>
+      </form>
+
+      {profileError && <p className="text-red-500 text-sm mt-4">{profileError}</p>}
+      {profileSuccess && <p className="text-green-500 text-sm mt-4">{profileSuccess}</p>}
+
+      {passwordError && <p className="text-red-500 text-sm mt-4">{passwordError}</p>}
+      {passwordSuccess && <p className="text-green-500 text-sm mt-4">{passwordSuccess}</p>}
     </div>
   );
 };
