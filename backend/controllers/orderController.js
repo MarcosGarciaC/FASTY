@@ -65,25 +65,32 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
 
   // Correo para la cafetería
   const cafeteriaMailOptions = {
-    from: '"FASTY" <no-reply@fasty.com>',
-    to: cafeteriaEmail,
-    subject: 'Nueva orden recibida',
-    html: `
-      <p>Se ha recibido una nueva orden para ${cafeteria.name}:</p>
-      <p>Detalles de la orden:</p>
+  from: '"FASTY" <no-reply@fasty.com>',
+  to: cafeteriaEmail,
+  subject: 'Nueva orden recibida',
+  html: `
+    <div style="font-family: Arial, sans-serif; color: #333; padding: 10px;">
+      <h2 style="color: #007bff;">📦 Nueva orden para ${cafeteria.name}</h2>
+      <p><strong>Cliente:</strong> ${user.full_name}</p>
+      <p><strong>Rol:</strong> ${getRoleDisplayName(user.role)}</p>
+
+      <h3 style="margin-top: 20px;">🧾 Detalles de la orden</h3>
       <ul>
         <li><strong>Código de confirmación:</strong> ${order.confirmation_code}</li>
         <li><strong>Total:</strong> $${order.total_amount.toFixed(2)}</li>
         <li><strong>Hora de recogida:</strong> ${new Date(order.pickup_time).toLocaleString()}</li>
         <li><strong>Método de pago:</strong> ${order.payment_method}</li>
       </ul>
-      <p>Ítems de la orden:</p>
+
+      <h3 style="margin-top: 20px;">🍽️ Ítems de la orden</h3>
       <ul>
         ${itemsHtml}
       </ul>
-      <p>Por favor, prepara el pedido para la hora indicada.</p>
-    `
-  };
+
+      <p style="margin-top: 20px;">Por favor, prepara el pedido para la hora indicada. Gracias por usar <strong>FASTY</strong>.</p>
+    </div>
+  `
+};
 
   // Enviar correo a la cafetería
   await transporter.sendMail(cafeteriaMailOptions);
@@ -312,21 +319,23 @@ export const updateOrderStatus = async (req, res) => {
 
     // Actualizar orden
     const updatedOrder = await orderModel.findByIdAndUpdate(
-      order_id,
-      {
-        status,
-        cancel_reason: status === 'cancelled' ? cancel_reason : undefined,
-        updated_at: Date.now()
-      },
-      { new: true, session }
-    )
-    .populate({
-      path: 'user_id',
-      select: 'full_name email',
-      model: userModel
-    })
-    .populate('cafeteria_id', 'name')
-    .lean();
+  order_id,
+  {
+    status,
+    cancel_reason: status === 'cancelled' ? cancel_reason : undefined,
+    updated_at: Date.now()
+  },
+  { new: true, session }
+)
+.populate({
+  path: 'user_id',
+  select: 'full_name email',
+  model: userModel
+})
+.populate('cafeteria_id', 'name')
+.populate('items.food_id', 'name') // este es el importante
+.lean();
+
 
     if (!updatedOrder) {
       await session.abortTransaction();
@@ -340,26 +349,44 @@ export const updateOrderStatus = async (req, res) => {
 
     // Enviar notificación si se canceló
     if (status === 'cancelled') {
-      const mailOptions = {
-        from: `"Sistema de Pedidos" <${process.env.EMAIL_FROM}>`,
-        to: updatedOrder.user_id.email,
-        subject: `Pedido Cancelado #${updatedOrder.confirmation_code}`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px;">
-            <h2 style="color: #e74c3c;">Pedido Cancelado</h2>
-            <p>Hola ${updatedOrder.user_id.full_name},</p>
-            <p>Lamentamos informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> ha sido cancelado.</p>
-            
-            <div style="background-color: #fdecea; padding: 15px; border-radius: 8px; margin: 15px 0;">
-              <p><strong>Motivo:</strong> ${cancel_reason}</p>
-              <p><strong>Código:</strong> ${updatedOrder.confirmation_code}</p>
-              <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
-            </div>
-          </div>
-        `
-      };
-      transporter.sendMail(mailOptions).catch(console.error);
-    }
+  const itemsHtml = updatedOrder.items.map(item => `
+    <li>
+      ${item.food_id?.name || 'Producto'} - Cantidad: ${item.quantity} - Precio: C$${item.price.toFixed(2)}
+      ${item.special_instructions ? `<br><em>Instrucciones: ${item.special_instructions}</em>` : ''}
+    </li>
+  `).join('');
+
+  const mailOptions = {
+    from: `"Sistema de Pedidos" <${process.env.EMAIL_FROM}>`,
+    to: updatedOrder.user_id.email,
+    subject: `Pedido Cancelado #${updatedOrder.confirmation_code}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px;">
+        <h2 style="color: #e74c3c;">Pedido Cancelado</h2>
+        <p>Hola ${updatedOrder.user_id.full_name},</p>
+        <p>Lamentamos informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> ha sido cancelado.</p>
+        
+        <div style="background-color: #fdecea; padding: 15px; border-radius: 8px; margin: 15px 0;">
+          <p><strong>Motivo:</strong> ${cancel_reason}</p>
+          <p><strong>Código:</strong> ${updatedOrder.confirmation_code}</p>
+          <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
+        </div>
+
+        <h3 style="margin-top: 20px;">🛍️ Ítems del pedido</h3>
+        <ul style="padding-left: 20px;">
+          ${itemsHtml}
+        </ul>
+
+        <p>Si tienes alguna duda o necesitas más información, no dudes en contactarnos.</p>
+        <p style="margin-top: 20px;">Gracias por utilizar <strong>FASTY</strong>.</p>
+      </div>
+    `
+  };
+
+  transporter.sendMail(mailOptions).catch(console.error);
+}
+
+
 
     res.json({
       success: true,
