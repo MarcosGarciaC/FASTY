@@ -323,21 +323,27 @@ export const updateOrderStatus = async (req, res) => {
 
     // Actualizar orden
     const updatedOrder = await orderModel.findByIdAndUpdate(
-      order_id,
-      {
-        status,
-        cancel_reason: status === 'cancelled' ? cancel_reason : undefined,
-        updated_at: Date.now()
-      },
-      { new: true, session }
-    )
-    .populate({
-      path: 'user_id',
-      select: 'full_name email',
-      model: userModel
-    })
-    .populate('cafeteria_id', 'name')
-    .lean();
+  order_id,
+  {
+    status,
+    cancel_reason: status === 'cancelled' ? cancel_reason : undefined,
+    updated_at: Date.now()
+  },
+  { new: true, session }
+)
+.populate({
+  path: 'user_id',
+  select: 'full_name email',
+  model: userModel
+})
+.populate('cafeteria_id', 'name')
+.populate({
+  path: 'items.food_id',
+  select: 'name price',
+  model: 'food'
+})
+.lean();
+
 
     if (!updatedOrder) {
       await session.abortTransaction();
