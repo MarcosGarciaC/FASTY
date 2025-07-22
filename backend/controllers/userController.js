@@ -1,4 +1,3 @@
-// En userController.js
 import userModel from "../models/userModel.js";
 import cafetinModel from "../models/cafetinModel.js";
 import jwt from "jsonwebtoken";
@@ -6,58 +5,6 @@ import bcrypt from "bcrypt";
 import validator from "validator";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
-
-const forgotPassword = async (req, res) => {
-  const { email } = req.body;
-
-  try {
-    if (!email) {
-      return res.status(400).json({ success: false, message: "Email requerido" });
-    }
-
-    const user = await userModel.findOne({ email });
-    if (!user) {
-      return res.status(404).json({ success: false, message: "Usuario no encontrado" });
-    }
-
-    // Generar token de recuperación
-    const token = crypto.randomBytes(32).toString("hex");
-    user.resetToken = token;
-    user.resetTokenExpire = Date.now() + 3600000; // 1 hora
-    await user.save();
-
-    const resetLink = `${process.env.FRONTEND_URL}/reset-password/${token}`;
-
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
-
-    const mailOptions = {
-      from: '"FASTY" <no-reply@fasty.com>',
-      to: user.email,
-      subject: "Recuperación de contraseña - FASTY",
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; background-color: #000; color: #fff; padding: 20px; border-radius: 8px;">
-          <h2>Recupera tu contraseña</h2>
-          <p>Haz clic en el siguiente enlace para restablecer tu contraseña:</p>
-          <a href="${resetLink}" style="color: #00bfff;">${resetLink}</a>
-          <p>Este enlace expirará en 1 hora.</p>
-        </div>
-      `,
-    };
-
-    await transporter.sendMail(mailOptions);
-    res.json({ success: true, message: "Correo de recuperación enviado con éxito" });
-  } catch (error) {
-    console.error("Error en forgotPassword:", error);
-    res.status(500).json({ success: false, message: "Error al enviar el correo. Intenta nuevamente." });
-  }
-};
-
 
 const sendVerificationEmail = async (user) => {
   const token = crypto.randomBytes(32).toString("hex");
@@ -297,48 +244,101 @@ const getCafeteriaWorkers = async (req, res) => {
     res.status(500).json({ success: false, message: "Error al obtener los trabajadores", error: error.message });
   }
 };
-
 const updatePassword = async (req, res) => {
-  const userId = req.user.id;
-  const { currentPassword, newPassword } = req.body;
+  const { email, currentPassword, newPassword } = req.body;
 
   try {
-    const user = await userModel.findById(userId);
+    console.log('Solicitud recibida para updatePassword:', { email, currentPassword, newPassword });
+
+    // Validar campos requeridos
+    if (!email || !currentPassword || !newPassword) {
+      console.log('Faltan campos requeridos');
+      return res.status(400).json({
+        success: false,
+        message: 'Se requiere email, contraseña actual y nueva contraseña',
+      });
+    }
+
+    // Buscar usuario por email
+    console.log('Buscando usuario con email:', email);
+    const user = await userModel.findOne({ email });
     if (!user) {
-      return res.status(404).json({ success: false, message: "Usuario no encontrado" });
+      console.log('Usuario no encontrado para email:', email);
+      return res.status(404).json({
+        success: false,
+        message: 'Usuario no encontrado',
+      });
+    }
+    console.log('Usuario encontrado:', { id: user._id, email: user.email, role: user.role, hasPassword: !!user.password });
+
+    // Verificar rol
+    console.log('Verificando rol del usuario:', user.role);
+    if (user.role && !['student', 'professor', 'admin_worker'].includes(user.role)) {
+      console.log('Rol inválido:', user.role);
+      return res.status(403).json({
+        success: false,
+        message: 'No tienes permiso para actualizar la contraseña',
+      });
     }
 
-    if (!["student", "professor", "admin_worker"].includes(user.role)) {
-      return res.status(403).json({ success: false, message: "No tienes permiso para actualizar la contraseña" });
+    // Verificar contraseña actual
+    console.log('Verificando contraseña actual');
+    if (!user.password) {
+      console.log('No se encontró contraseña para el usuario');
+      return res.status(400).json({
+        success: false,
+        message: 'El usuario no tiene una contraseña registrada',
+      });
     }
-
-    if (
-      currentPassword === undefined || currentPassword.trim() === "" ||
-      newPassword === undefined || newPassword.trim() === ""
-    ) {
-      return res.json({ success: false, message: "Debes proporcionar tanto la contraseña actual como la nueva para actualizarla" });
-    }
-
     const isMatch = await bcrypt.compare(currentPassword, user.password);
+    console.log('Resultado de comparación de contraseña:', isMatch);
     if (!isMatch) {
-      return res.json({ success: false, message: "La contraseña actual es incorrecta" });
+      console.log('Contraseña actual incorrecta');
+      return res.status(401).json({
+        success: false,
+        message: 'La contraseña actual es incorrecta',
+      });
     }
 
+    // Validar longitud de la nueva contraseña
     if (newPassword.length < 8) {
-      return res.json({ success: false, message: "La nueva contraseña debe tener al menos 8 caracteres" });
+      console.log('Nueva contraseña demasiado corta:', newPassword.length);
+      return res.status(400).json({
+        success: false,
+        message: 'La nueva contraseña debe tener al menos 8 caracteres',
+      });
     }
 
+    // Hashear la nueva contraseña
+    console.log('Generando salt para hashear');
     const salt = await bcrypt.genSalt(10);
+    console.log('Hasheando nueva contraseña');
     const hashedPassword = await bcrypt.hash(newPassword, salt);
+    console.log('Nueva contraseña hasheada generada');
     user.password = hashedPassword;
 
-    const savedUser = await user.save();
-    res.json({ success: true, message: "Contraseña actualizada exitosamente" });
+    // Guardar cambios
+    console.log('Guardando usuario con nueva contraseña');
+    await user.save();
+    console.log('Usuario guardado exitosamente');
+
+    res.json({
+      success: true,
+      message: 'Contraseña actualizada exitosamente',
+    });
   } catch (error) {
-    console.error("Error al actualizar contraseña:", error);
-    res.status(500).json({ success: false, message: error.message || "Error al actualizar la contraseña" });
+    console.error('Error en updatePassword:', error, {
+      message: error.message,
+      stack: error.stack,
+      requestBody: req.body,
+    });
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error al actualizar la contraseña',
+    });
   }
 };
+
 const updateUserProfile = async (req, res) => {
   const { email, password, full_name, phone } = req.body;
 
@@ -401,4 +401,4 @@ const updateUserProfile = async (req, res) => {
   }
 };
 
-export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword, updateUserProfile, forgotPassword };
+export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword, updateUserProfile };
