@@ -20,6 +20,7 @@ const ProfileInfo = () => {
   const [message, setMessage] = useState('');
   const [passwordMessage, setPasswordMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showPasswordUpdate, setShowPasswordUpdate] = useState(false); // New state for toggle
 
   const apiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
 
@@ -240,8 +241,20 @@ const ProfileInfo = () => {
             required
             minLength="8"
           />
+          <button
+            type="button"
+            className="update-button"
+            onClick={() => setShowPasswordUpdate(true)}
+            style={{ marginTop: '0.75rem', display: showPasswordUpdate ? 'none' : 'block' }}
+          >
+            Actualizar contraseña
+          </button>
         </div>
-
+            
+            <Link to="/forgot-password" className="forgot-password">¿Olvidaste tu contraseña?</Link>
+     
+     
+     
         {message && (
           <div style={{
             color: message.includes('éxito') ? 'green' : 'red',
@@ -261,79 +274,81 @@ const ProfileInfo = () => {
         </button>
       </form>
 
-      <form className="profile-info__form" onSubmit={handlePasswordSubmit}>
-        <h2>Actualizar contraseña</h2>
+      {showPasswordUpdate && (
+        <form className="profile-info__form" onSubmit={handlePasswordSubmit}>
+          <h2>Actualizar contraseña</h2>
 
-        <div className='form-group'>
-          <label>Correo electrónico</label>
-          <div className="input-with-button">
+          <div className='form-group'>
+            <label>Correo electrónico</label>
+            <div className="input-with-button">
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                disabled
+                className="disabled-field"
+              />
+            </div>
+          </div>
+
+          <div className='form-group'>
+            <label>Contraseña actual</label>
             <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              disabled
-              className="disabled-field"
+              type="password"
+              name="currentPassword"
+              value={passwordData.currentPassword}
+              onChange={handlePasswordInputChange}
+              className="editable-field"
+              required
             />
           </div>
-        </div>
 
-        <div className='form-group'>
-          <label>Contraseña actual</label>
-          <input
-            type="password"
-            name="currentPassword"
-            value={passwordData.currentPassword}
-            onChange={handlePasswordInputChange}
-            className="editable-field"
-            required
-          />
-        </div>
-
-        <div className='form-group'>
-          <label>Nueva contraseña</label>
-          <input
-            type="password"
-            name="newPassword"
-            value={passwordData.newPassword}
-            onChange={handlePasswordInputChange}
-            className="editable-field"
-            required
-            minLength="8"
-          />
-        </div>
-
-        <div className='form-group'>
-          <label>Confirmar nueva contraseña</label>
-          <input
-            type="password"
-            name="confirmNewPassword"
-            value={passwordData.confirmNewPassword}
-            onChange={handlePasswordInputChange}
-            className="editable-field"
-            required
-            minLength="8"
-          />
-        </div>
-
-        {passwordMessage && (
-          <div style={{
-            color: passwordMessage.includes('éxito') ? 'green' : 'red',
-            margin: '10px 0',
-            fontSize: '0.9rem'
-          }}>
-            {passwordMessage}
+          <div className='form-group'>
+            <label>Nueva contraseña</label>
+            <input
+              type="password"
+              name="newPassword"
+              value={passwordData.newPassword}
+              onChange={handlePasswordInputChange}
+              className="editable-field"
+              required
+              minLength="8"
+            />
           </div>
-        )}
 
-        <button
-          type="submit"
-          className="update-button"
-          disabled={isLoading}
-        >
-          {isLoading ? 'Actualizando...' : 'Actualizar contraseña'}
-        </button>
-      </form>
+          <div className='form-group'>
+            <label>Confirmar nueva contraseña</label>
+            <input
+              type="password"
+              name="confirmNewPassword"
+              value={passwordData.confirmNewPassword}
+              onChange={handlePasswordInputChange}
+              className="editable-field"
+              required
+              minLength="8"
+            />
+          </div>
+
+          {passwordMessage && (
+            <div style={{
+              color: passwordMessage.includes('éxito') ? 'green' : 'red',
+              margin: '10px 0',
+              fontSize: '0.9rem'
+            }}>
+              {passwordMessage}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="update-button"
+            disabled={isLoading}
+          >
+            {isLoading ? 'Actualizando...' : 'Actualizar contraseña'}
+          </button>
+        </form>
+      )}
     </div>
   );
 };

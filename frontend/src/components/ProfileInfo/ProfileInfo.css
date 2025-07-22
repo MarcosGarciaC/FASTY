@@ -149,6 +149,23 @@ input {
   width: 10rem;
 }
 
+.forgot-password {
+  display: block;
+  text-align: right;
+  margin-top: 0.25rem;
+  margin-bottom: 0.75rem;
+  color: #3498db;  
+  font-size: 0.85rem; 
+  font-weight: 500; 
+  text-decoration: none;
+  transition: all 0.2s ease; 
+}
+
+.forgot-password:hover {
+  color: #2980b9; 
+  text-decoration: underline;
+}
+
 /* Responsive styles */
 @media (max-width: 768px) {
   .profile-info {
@@ -196,4 +213,22 @@ input {
   .form-group label {
     margin-bottom: 0.2rem;
   }
+
+   
+  .forgot-password {
+  display: block;
+  text-align: left;
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem; /* Reduced to avoid extra space before the input */
+  color: #3498db;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.forgot-password:hover {
+  color: #2980b9;
+  text-decoration: underline;
+}
 }
