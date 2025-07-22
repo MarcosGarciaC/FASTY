@@ -3,6 +3,7 @@ import "./LoginPopUp.css";
 import { StoreContext } from '../../context/StoreContext';
 import { assets } from '../../assets/assets';
 import axios from "axios";
+import { Link } from "react-router-dom";
 
 const LoginPopUp = ({ setShowLogin }) => {
   const { url, setToken } = useContext(StoreContext);
@@ -204,7 +205,7 @@ const LoginPopUp = ({ setShowLogin }) => {
               />
             </>
           )}
-          <a href="#" className="forgot-password">¿Olvidaste tu contraseña?</a>
+          <Link to="/forgot-password" className="forgot-password">¿Olvidaste tu contraseña?</Link>
         </div>
         <button type="submit" className="login-button">{currState === "Sign Up" ? "Regístrarse" : "Iniciar sesión"}</button>
         <p className="signup-prompt">

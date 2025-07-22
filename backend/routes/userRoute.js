@@ -1,5 +1,6 @@
 import express from 'express'
-import { loginUser, registerUser, verifyEmail, updatePassword, updateUserProfile } from '../controllers/userController.js'
+import { loginUser, registerUser, verifyEmail, updatePassword, updateUserProfile, forgotPassword } from '../controllers/userController.js'
+import { forgotPassword } from '../controllers/userController.js';
 
 const userRouter = express.Router()
 
@@ -9,5 +10,6 @@ userRouter.post("/login", loginUser)
 userRouter.get('/verify-email', verifyEmail);
 userRouter.post("/update-password",updatePassword);
 userRouter.post("/update-profile", updateUserProfile);  // Nueva ruta
+userRouter.post("/forgot-password", forgotPassword);
 
 export default userRouter

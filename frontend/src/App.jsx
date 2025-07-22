@@ -1,15 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import Navbar from './components/Navbar/Navbar';
 import { Route, Routes } from 'react-router-dom';
+
+import Navbar from './components/Navbar/Navbar';
+import Footer from './components/Footer/Footer';
+import LoginPopUp from './components/LoginPopUp/LoginPopUp';
+
 import Home from './pages/Home/Home';
 import Cart from './pages/Cart/Cart';
 import PlaceOrder from './pages/PlaceOrder/PlaceOrder';
-import Footer from './components/Footer/Footer';
-import LoginPopUp from './components/LoginPopUp/LoginPopUp';
 import Order from './pages/Order/Order';
 import OrderConfirmation from './pages/OrderConfirmation/OrderConfirmation';
 import VerifyEmail from './components/VerifyEmail/VerifyEmail';
 import ProfileInfo from './components/ProfileInfo/ProfileInfo';
+import ForgotPassword from './components/ForgotPassword/ForgotPassword'; // <-- Agregado
+import ResetPassword from './components/ResetPassword/ResetPassword';   // <-- Agregado
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -24,9 +28,12 @@ const App = () => {
 
   return (
     <>
-      {showLogin ? <LoginPopUp setShowLogin={setShowLogin} /> : <></>}
+      {/* Login modal */}
+      {showLogin && <LoginPopUp setShowLogin={setShowLogin} />}
+
       <div className="app">
         <Navbar setShowLogin={setShowLogin} />
+
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/cart" element={<Cart />} />
@@ -35,8 +42,13 @@ const App = () => {
           <Route path="/order-confirmation" element={<OrderConfirmation />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/profile-info" element={<ProfileInfo />} />
+
+          {/* Nuevas rutas para recuperación de contraseña */}
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
         </Routes>
       </div>
+
       <Footer />
     </>
   );

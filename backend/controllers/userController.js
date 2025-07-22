@@ -7,6 +7,58 @@ import validator from "validator";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
 
+const forgotPassword = async (req, res) => {
+  const { email } = req.body;
+
+  try {
+    if (!email) {
+      return res.status(400).json({ success: false, message: "Email requerido" });
+    }
+
+    const user = await userModel.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ success: false, message: "Usuario no encontrado" });
+    }
+
+    // Generar token de recuperación
+    const token = crypto.randomBytes(32).toString("hex");
+    user.resetToken = token;
+    user.resetTokenExpire = Date.now() + 3600000; // 1 hora
+    await user.save();
+
+    const resetLink = `${process.env.FRONTEND_URL}/reset-password/${token}`;
+
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    });
+
+    const mailOptions = {
+      from: '"FASTY" <no-reply@fasty.com>',
+      to: user.email,
+      subject: "Recuperación de contraseña - FASTY",
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; background-color: #000; color: #fff; padding: 20px; border-radius: 8px;">
+          <h2>Recupera tu contraseña</h2>
+          <p>Haz clic en el siguiente enlace para restablecer tu contraseña:</p>
+          <a href="${resetLink}" style="color: #00bfff;">${resetLink}</a>
+          <p>Este enlace expirará en 1 hora.</p>
+        </div>
+      `,
+    };
+
+    await transporter.sendMail(mailOptions);
+    res.json({ success: true, message: "Correo de recuperación enviado con éxito" });
+  } catch (error) {
+    console.error("Error en forgotPassword:", error);
+    res.status(500).json({ success: false, message: "Error al enviar el correo. Intenta nuevamente." });
+  }
+};
+
+
 const sendVerificationEmail = async (user) => {
   const token = crypto.randomBytes(32).toString("hex");
   user.verificationToken = token;
@@ -349,4 +401,4 @@ const updateUserProfile = async (req, res) => {
   }
 };
 
-export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword, updateUserProfile };
+export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword, updateUserProfile, forgotPassword };
