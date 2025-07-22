@@ -1,3 +1,4 @@
+// En userController.js
 import userModel from "../models/userModel.js";
 import cafetinModel from "../models/cafetinModel.js";
 import jwt from "jsonwebtoken";
@@ -286,48 +287,66 @@ const updatePassword = async (req, res) => {
     res.status(500).json({ success: false, message: error.message || "Error al actualizar la contraseña" });
   }
 };
+const updateUserProfile = async (req, res) => {
+  const { email, password, full_name, phone } = req.body;
 
-const updateUser = async (req, res) => {
   try {
-    const userId = req.user.id;
-    const updateData = { ...req.body };
-
-    // Validate input
-    if (!updateData.full_name && !updateData.phone) {
-      return res.status(400).json({ success: false, message: "Debe proporcionar al menos un nombre o número de teléfono para actualizar" });
+    // Validar campos requeridos
+    if (!email || !password) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Se requiere email y contraseña para actualizar el perfil" 
+      });
     }
 
-    if (updateData.full_name && updateData.full_name.trim() === "") {
-      return res.status(400).json({ success: false, message: "El nombre no puede estar vacío" });
+    // Buscar usuario por email
+    const user = await userModel.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ 
+        success: false, 
+        message: "Usuario no encontrado" 
+      });
     }
 
-    if (updateData.phone && !validator.isMobilePhone(updateData.phone, 'any', { strictMode: false })) {
-      return res.status(400).json({ success: false, message: "Número de teléfono inválido" });
+    // Verificar contraseña
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ 
+        success: false, 
+        message: "Contraseña incorrecta" 
+      });
     }
 
-    const updatedUser = await userModel.findByIdAndUpdate(
-      userId,
-      { 
-        full_name: updateData.full_name,
-        phone: updateData.phone,
-        updated_at: Date.now()
-      },
-      { new: true, select: 'full_name email phone role status' }
-    );
-
-    if (!updatedUser) {
-      return res.status(404).json({ success: false, message: "Usuario no encontrado" });
+    // Validar y actualizar campos
+    if (full_name && full_name.trim() !== "") {
+      user.full_name = full_name.trim();
     }
+
+    if (phone && phone.trim() !== "") {
+      user.phone = phone.trim();
+    }
+
+    // Guardar cambios
+    await user.save();
 
     res.json({ 
       success: true, 
-      message: "Usuario actualizado exitosamente", 
-      data: updatedUser 
+      message: "Perfil actualizado exitosamente",
+      user: {
+        full_name: user.full_name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role
+      }
     });
   } catch (error) {
-    console.error("Error al actualizar usuario:", error);
-    res.status(500).json({ success: false, message: "Error al actualizar el usuario" });
+    console.error("Error al actualizar perfil:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: "Error al actualizar el perfil",
+      error: error.message 
+    });
   }
 };
 
-export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword, updateUser };
+export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword, updateUserProfile };
