@@ -1,4 +1,3 @@
-// En userController.js
 import userModel from "../models/userModel.js";
 import cafetinModel from "../models/cafetinModel.js";
 import jwt from "jsonwebtoken";
@@ -246,8 +245,6 @@ const getCafeteriaWorkers = async (req, res) => {
   }
 };
 
-
-
 const updatePassword = async (req, res) => {
   const userId = req.user.id;
   const { currentPassword, newPassword } = req.body;
@@ -290,4 +287,47 @@ const updatePassword = async (req, res) => {
   }
 };
 
-export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword };
+const updateUser = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const updateData = { ...req.body };
+
+    // Validate input
+    if (!updateData.full_name && !updateData.phone) {
+      return res.status(400).json({ success: false, message: "Debe proporcionar al menos un nombre o número de teléfono para actualizar" });
+    }
+
+    if (updateData.full_name && updateData.full_name.trim() === "") {
+      return res.status(400).json({ success: false, message: "El nombre no puede estar vacío" });
+    }
+
+    if (updateData.phone && !validator.isMobilePhone(updateData.phone, 'any', { strictMode: false })) {
+      return res.status(400).json({ success: false, message: "Número de teléfono inválido" });
+    }
+
+    const updatedUser = await userModel.findByIdAndUpdate(
+      userId,
+      { 
+        full_name: updateData.full_name,
+        phone: updateData.phone,
+        updated_at: Date.now()
+      },
+      { new: true, select: 'full_name email phone role status' }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({ success: false, message: "Usuario no encontrado" });
+    }
+
+    res.json({ 
+      success: true, 
+      message: "Usuario actualizado exitosamente", 
+      data: updatedUser 
+    });
+  } catch (error) {
+    console.error("Error al actualizar usuario:", error);
+    res.status(500).json({ success: false, message: "Error al actualizar el usuario" });
+  }
+};
+
+export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword, updateUser };
