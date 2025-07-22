@@ -45,7 +45,7 @@ const App = () => {
 
           {/* Rutas para recuperación de contraseña */}
           <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password/:token" element={<ResetPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
         </Routes>
       </div>
 

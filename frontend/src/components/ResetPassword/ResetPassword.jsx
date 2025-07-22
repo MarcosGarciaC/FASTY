@@ -1,53 +1,75 @@
-import React, { useState, useContext, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import axios from "axios";
-import { StoreContext } from "../../context/StoreContext";
-import "./ResetPassword.css";
+import React, { useState } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import './ResetPassword.css';
 
 const ResetPassword = () => {
-  const { url } = useContext(StoreContext);
-  const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token');
+  const email = searchParams.get('email');
   const navigate = useNavigate();
 
-  const query = new URLSearchParams(location.search);
-  const token = query.get("token");
-  const email = query.get("email");
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
-  const handleSubmit = async (e) => {
+  const handleReset = async (e) => {
     e.preventDefault();
+
+    if (password !== confirmPassword) {
+      setError('Las contraseñas no coinciden.');
+      return;
+    }
+
     try {
-      const res = await axios.post(`${url}/api/user/reset-password`, {
+      const res = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/reset-password`, {
         token,
         email,
         password,
       });
-      setMessage(res.data.message || "Contraseña actualizada.");
-      setTimeout(() => navigate("/"), 3000);
+
+      if (res.data.success) {
+        setMessage('Contraseña actualizada correctamente. Ahora puedes iniciar sesión.');
+        setTimeout(() => navigate('/'), 3000); // redirige a home
+      } else {
+        setError(res.data.message || 'Ocurrió un error');
+      }
     } catch (err) {
-      setMessage("Error al actualizar la contraseña.");
+      setError(err.response?.data?.message || 'Error del servidor');
     }
   };
 
-  if (!token || !email) {
-    return <p>Enlace inválido o expirado.</p>;
-  }
-
   return (
     <div className="reset-password-container">
-      <h2>Restablecer Contraseña</h2>
-      <form onSubmit={handleSubmit}>
-        <input
-          type="password"
-          placeholder="Nueva contraseña"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <button type="submit">Actualizar</button>
+      <h2>Restablecer contraseña</h2>
+
+      {message && <p style={{ color: 'green' }}>{message}</p>}
+      {error && <p style={{ color: 'red' }}>{error}</p>}
+
+      <form onSubmit={handleReset}>
+        <div>
+          <label>Nueva contraseña:</label>
+          <input
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <label>Confirmar contraseña:</label>
+          <input
+            type="password"
+            required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+          />
+        </div>
+
+        <button type="submit">Actualizar contraseña</button>
       </form>
-      {message && <p className="info-message">{message}</p>}
     </div>
   );
 };
