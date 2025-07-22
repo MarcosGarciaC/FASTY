@@ -12,8 +12,8 @@ import Order from './pages/Order/Order';
 import OrderConfirmation from './pages/OrderConfirmation/OrderConfirmation';
 import VerifyEmail from './components/VerifyEmail/VerifyEmail';
 import ProfileInfo from './components/ProfileInfo/ProfileInfo';
-import ForgotPassword from './components/ForgotPassword/ForgotPassword'; // <-- Agregado
-import ResetPassword from './components/ResetPassword/ResetPassword';   // <-- Agregado
+import ForgotPassword from './components/ForgotPassword/ForgotPassword';
+import ResetPassword from './components/ResetPassword/ResetPassword';
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -43,9 +43,9 @@ const App = () => {
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/profile-info" element={<ProfileInfo />} />
 
-          {/* Nuevas rutas para recuperación de contraseña */}
+          {/* Rutas para recuperación de contraseña */}
           <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
         </Routes>
       </div>
 
