@@ -1,6 +1,5 @@
 import express from 'express'
 import { loginUser, registerUser, verifyEmail, updatePassword, updateUserProfile, forgotPassword } from '../controllers/userController.js'
-import { forgotPassword } from '../controllers/userController.js';
 
 const userRouter = express.Router()
 
