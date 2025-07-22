@@ -298,47 +298,42 @@ const getCafeteriaWorkers = async (req, res) => {
   }
 };
 
+// update password
 const updatePassword = async (req, res) => {
-  const userId = req.user.id;
-  const { currentPassword, newPassword } = req.body;
+  const { email, currentPassword, newPassword } = req.body;
 
   try {
-    const user = await userModel.findById(userId);
+    const user = await userModel.findOne({ email });
+
     if (!user) {
-      return res.status(404).json({ success: false, message: "Usuario no encontrado" });
-    }
-
-    if (!["student", "professor", "admin_worker"].includes(user.role)) {
-      return res.status(403).json({ success: false, message: "No tienes permiso para actualizar la contraseña" });
-    }
-
-    if (
-      currentPassword === undefined || currentPassword.trim() === "" ||
-      newPassword === undefined || newPassword.trim() === ""
-    ) {
-      return res.json({ success: false, message: "Debes proporcionar tanto la contraseña actual como la nueva para actualizarla" });
+      return res.json({ success: false, message: "User not found" });
     }
 
     const isMatch = await bcrypt.compare(currentPassword, user.password);
+
     if (!isMatch) {
-      return res.json({ success: false, message: "La contraseña actual es incorrecta" });
+      return res.json({ success: false, message: "Current password is incorrect" });
     }
 
     if (newPassword.length < 8) {
-      return res.json({ success: false, message: "La nueva contraseña debe tener al menos 8 caracteres" });
+      return res.json({ success: false, message: "New password must be at least 8 characters" });
     }
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
-    user.password = hashedPassword;
 
-    const savedUser = await user.save();
-    res.json({ success: true, message: "Contraseña actualizada exitosamente" });
+    user.password = hashedPassword;
+    await user.save();
+
+    res.json({ success: true, message: "Password updated successfully" });
+
   } catch (error) {
-    console.error("Error al actualizar contraseña:", error);
-    res.status(500).json({ success: false, message: error.message || "Error al actualizar la contraseña" });
+    console.log(error);
+    res.json({ success: false, message: "Error updating password" });
   }
 };
+
+
 const updateUserProfile = async (req, res) => {
   const { email, password, full_name, phone } = req.body;
 
