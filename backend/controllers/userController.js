@@ -58,6 +58,43 @@ const forgotPassword = async (req, res) => {
   }
 };
 
+const resetPassword = async (req, res) => {
+  const { token, email, password } = req.body;
+
+  try {
+    if (!token || !email || !password) {
+      return res.status(400).json({ success: false, message: "Datos incompletos" });
+    }
+
+    const user = await userModel.findOne({ email, resetToken: token });
+
+    if (!user) {
+      return res.status(400).json({ success: false, message: "Token inválido o usuario no encontrado" });
+    }
+
+    if (user.resetTokenExpire < Date.now()) {
+      return res.status(400).json({ success: false, message: "El enlace ha expirado" });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({ success: false, message: "La contraseña debe tener al menos 8 caracteres" });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    user.password = hashedPassword;
+    user.resetToken = undefined;
+    user.resetTokenExpire = undefined;
+    await user.save();
+
+    res.json({ success: true, message: "Contraseña restablecida exitosamente" });
+  } catch (error) {
+    console.error("Error en resetPassword:", error);
+    res.status(500).json({ success: false, message: "Error al restablecer la contraseña" });
+  }
+};
+
 
 const sendVerificationEmail = async (user) => {
   const token = crypto.randomBytes(32).toString("hex");
@@ -396,4 +433,4 @@ const updateUserProfile = async (req, res) => {
   }
 };
 
-export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword, updateUserProfile, forgotPassword };
+export { loginUser, registerUser, registerCafeteriaEmployee, verifyEmail, getCafeteriaWorkers, updatePassword, updateUserProfile, forgotPassword, resetPassword };
