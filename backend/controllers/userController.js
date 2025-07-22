@@ -26,7 +26,7 @@ const forgotPassword = async (req, res) => {
     user.resetTokenExpire = Date.now() + 3600000; // 1 hora
     await user.save();
 
-    const resetLink = `${process.env.FRONTEND_URL}/reset-password/${token}`;
+    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}&email=${user.email}`;
 
     const transporter = nodemailer.createTransport({
       service: "gmail",
