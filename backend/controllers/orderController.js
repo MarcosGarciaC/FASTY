@@ -333,7 +333,7 @@ export const updateOrderStatus = async (req, res) => {
 )
 .populate({
   path: 'user_id',
-  select: 'full_name email',
+  select: 'full_name email role',
   model: userModel
 })
 .populate('cafeteria_id', 'name')
