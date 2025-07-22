@@ -165,7 +165,7 @@ const Profile = () => {
     }
 
     try {
-      const res = await fetch(`${API_URL}/api/user/update`, {
+      const res = await fetch(`${API_URL}/api/user/update-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
