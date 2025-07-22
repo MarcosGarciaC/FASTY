@@ -23,7 +23,7 @@ const ResetPassword = () => {
     }
 
     try {
-      const res = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/reset-password`, {
+      const res = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/user/reset-password`, {
         token,
         email,
         password,
