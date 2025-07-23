@@ -355,7 +355,7 @@ const Add = ({ url }) => {
           <div className="form-group">
             <label className="form-label">Días disponibles</label>
             <div className={`days-selection ${isMobile ? 'mobile-view' : ''}`}>
-              {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((day) => (
+              {['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'].map((day) => (
                 <label 
                   key={day} 
                   className={`day-option ${data.available_days.includes(day) ? 'selected' : ''}`}
