@@ -74,6 +74,9 @@
 
 .food-display-content {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .food-display h2 {
