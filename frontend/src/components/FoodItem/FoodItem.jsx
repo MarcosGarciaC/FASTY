@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState } from 'react';
 import './FoodItem.css';
 import "https://kit.fontawesome.com/ce8be9cf0b.js";
 import { StoreContext } from '../../context/StoreContext';
@@ -7,6 +7,7 @@ import { AuthContext } from '../../context/AuthContext';
 const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, discount }) => {
   const { cartItems, addToCart, removeFromCart, url, orderItems, food_list } = useContext(StoreContext);
   const { auth } = useContext(AuthContext);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const currentCafeteriaId = orderItems.length > 0 ? orderItems[0].cafeteria_id : null;
   const isOtherCafeteria = currentCafeteriaId && currentCafeteriaId !== cafeteria_id;
@@ -75,7 +76,17 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
           <h3 className="food-item-name">{name}</h3>
           <span className="food-item-rating">⭐ {rating}</span>
         </div>
-        <p className='food-item-desc'>{description}</p>
+        <p className={`food-item-desc ${!isExpanded ? 'food-item-desc-truncated' : ''}`}>
+          {description}
+        </p>
+        {description.length > 100 && (
+          <button
+            className="show-more-link"
+            onClick={() => setIsExpanded(!isExpanded)}
+          >
+            {isExpanded ? 'Mostrar menos' : 'Mostrar más'}
+          </button>
+        )}
         <p className="food-item-price">
           {showDiscount && (appliesToUser || !auth.isAuthenticated) ? (
             <>

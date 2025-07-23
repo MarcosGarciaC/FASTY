@@ -20,7 +20,7 @@ const ProfileInfo = () => {
   const [message, setMessage] = useState('');
   const [passwordMessage, setPasswordMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [showPasswordUpdate, setShowPasswordUpdate] = useState(false); // New state for toggle
+  const [showPasswordUpdate, setShowPasswordUpdate] = useState(false);
 
   const apiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
 
@@ -116,7 +116,7 @@ const ProfileInfo = () => {
       setIsLoading(false);
     }
   };
-  
+
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
@@ -124,7 +124,6 @@ const ProfileInfo = () => {
 
     const { currentPassword, newPassword, confirmNewPassword } = passwordData;
 
-    // Validaciones
     if (!currentPassword || !newPassword || !confirmNewPassword) {
       setPasswordMessage('Por favor, completa todos los campos.');
       setIsLoading(false);
@@ -142,7 +141,6 @@ const ProfileInfo = () => {
     }
 
     try {
-      // Obtener email desde formData (cargado desde localStorage)
       const email = formData.email;
       if (!email || !email.trim()) {
         setPasswordMessage('No se encontró el correo electrónico del usuario.');
@@ -152,7 +150,6 @@ const ProfileInfo = () => {
 
       console.log('Enviando solicitud con:', { email, currentPassword, newPassword });
 
-      // Petición POST con email desde formData
       const response = await axios.post(`${apiUrl}/api/user/update-password`, {
         email,
         currentPassword,
@@ -181,173 +178,185 @@ const ProfileInfo = () => {
 
   return (
     <div className='profile-info'>
-      <div className="profile-info__header">
-        <Link to={'/'} className="back-button">
-          <i className="fa-solid fa-arrow-left"></i>
-        </Link>
-        <h1>Configuración de cuenta</h1>
-      </div>
-
-      <form className="profile-info__form" onSubmit={handleSubmit}>
-        <div className='form-group'>
-          <label>Nombre completo*</label>
-          <input
-            type="text"
-            name='full_name'
-            value={formData.full_name}
-            onChange={handleInputChange}
-            className="editable-field"
-            required
-            minLength="3"
-          />
-        </div>
-
-        <div className='form-group'>
-          <label>Correo electrónico*</label>
-          <div className="input-with-button">
-            <input
-              type="email"
-              name='email'
-              value={formData.email}
-              onChange={handleInputChange}
-              disabled
-              className="disabled-field"
-            />
+      {!showPasswordUpdate && (
+        <>
+          <div className="profile-info__header">
+            <Link to={'/'} className="back-button">
+              <i className="fa-solid fa-arrow-left"></i>
+            </Link>
+            <h1>Configuración de cuenta</h1>
           </div>
-        </div>
 
-        <div className='form-group'>
-          <label>Número de teléfono</label>
-          <div className="input-with-button phone-input">
-            <input
-              type="tel"
-              name='phone'
-              value={formData.phone}
-              onChange={handleInputChange}
-              pattern="[0-9]{8}"
-              title="Ingresa un número de teléfono válido (8 dígitos)"
-            />
-          </div>
-        </div>
-
-        <div className='form-group'>
-          <label>Contraseña actual* (para verificar)</label>
-          <input
-            type="password"
-            name='password'
-            value={formData.password}
-            onChange={handleInputChange}
-            className="editable-field"
-            required
-            minLength="8"
-          />
-          <button
-            type="button"
-            className="update-button"
-            onClick={() => setShowPasswordUpdate(true)}
-            style={{ marginTop: '0.75rem', display: showPasswordUpdate ? 'none' : 'block' }}
-          >
-            Actualizar contraseña
-          </button>
-        </div>
-            
-            <Link to="/forgot-password" className="forgot-password">¿Olvidaste tu contraseña?</Link>
-     
-     
-     
-        {message && (
-          <div style={{
-            color: message.includes('éxito') ? 'green' : 'red',
-            margin: '10px 0',
-            fontSize: '0.9rem'
-          }}>
-            {message}
-          </div>
-        )}
-
-        <button
-          type="submit"
-          className="update-button"
-          disabled={isLoading}
-        >
-          {isLoading ? 'Actualizando...' : 'Actualizar configuración de cuenta'}
-        </button>
-      </form>
-
-      {showPasswordUpdate && (
-        <form className="profile-info__form" onSubmit={handlePasswordSubmit}>
-          <h2>Actualizar contraseña</h2>
-
-          <div className='form-group'>
-            <label>Correo electrónico</label>
-            <div className="input-with-button">
+          <form className="profile-info__form" onSubmit={handleSubmit}>
+            <div className='form-group'>
+              <label>Nombre completo*</label>
               <input
-                type="email"
-                name="email"
-                value={formData.email}
+                type="text"
+                name='full_name'
+                value={formData.full_name}
                 onChange={handleInputChange}
-                disabled
-                className="disabled-field"
+                className="editable-field"
+                required
+                minLength="3"
               />
             </div>
-          </div>
 
-          <div className='form-group'>
-            <label>Contraseña actual</label>
-            <input
-              type="password"
-              name="currentPassword"
-              value={passwordData.currentPassword}
-              onChange={handlePasswordInputChange}
-              className="editable-field"
-              required
-            />
-          </div>
-
-          <div className='form-group'>
-            <label>Nueva contraseña</label>
-            <input
-              type="password"
-              name="newPassword"
-              value={passwordData.newPassword}
-              onChange={handlePasswordInputChange}
-              className="editable-field"
-              required
-              minLength="8"
-            />
-          </div>
-
-          <div className='form-group'>
-            <label>Confirmar nueva contraseña</label>
-            <input
-              type="password"
-              name="confirmNewPassword"
-              value={passwordData.confirmNewPassword}
-              onChange={handlePasswordInputChange}
-              className="editable-field"
-              required
-              minLength="8"
-            />
-          </div>
-
-          {passwordMessage && (
-            <div style={{
-              color: passwordMessage.includes('éxito') ? 'green' : 'red',
-              margin: '10px 0',
-              fontSize: '0.9rem'
-            }}>
-              {passwordMessage}
+            <div className='form-group'>
+              <label>Correo electrónico*</label>
+              <div className="input-with-button">
+                <input
+                  type="email"
+                  name='email'
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  disabled
+                  className="disabled-field"
+                />
+              </div>
             </div>
-          )}
 
-          <button
-            type="submit"
-            className="update-button"
-            disabled={isLoading}
-          >
-            {isLoading ? 'Actualizando...' : 'Actualizar contraseña'}
-          </button>
-        </form>
+            <div className='form-group'>
+              <label>Número de teléfono</label>
+              <div className="input-with-button phone-input">
+                <input
+                  type="tel"
+                  name='phone'
+                  value={formData.phone}
+                  onChange={handleInputChange}
+                  pattern="[0-9]{8}"
+                  title="Ingresa un número de teléfono válido (8 dígitos)"
+                />
+              </div>
+            </div>
+
+            <div className='form-group'>
+              <label>Contraseña actual* (para verificar)</label>
+              <input
+                type="password"
+                name='password'
+                value={formData.password}
+                onChange={handleInputChange}
+                className="editable-field"
+                required
+                minLength="8"
+              />
+              <button
+                type="button"
+                className="update-password-button"
+                onClick={() => setShowPasswordUpdate(true)}
+                style={{ marginTop: '0.75rem' }}
+              >
+                Actualizar contraseña
+              </button>
+            </div>
+
+            {message && (
+              <div style={{
+                color: message.includes('éxito') ? 'green' : 'red',
+                margin: '10px 0',
+                fontSize: '0.9rem'
+              }}>
+                {message}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="update-button"
+              disabled={isLoading}
+            >
+              {isLoading ? 'Actualizando...' : 'Actualizar configuración de cuenta'}
+            </button>
+          </form>
+        </>
+      )}
+
+      {showPasswordUpdate && (
+        <>
+          <div className="profile-info__header">
+            <button
+              type="button"
+              className="back-button"
+              onClick={() => setShowPasswordUpdate(false)}
+            >
+              <i className="fa-solid fa-arrow-left"></i>
+            </button>
+            <h1>Actualizar contraseña</h1>
+          </div>
+
+          <form className="profile-info__form" onSubmit={handlePasswordSubmit}>
+            <div className='form-group'>
+              <label>Correo electrónico</label>
+              <div className="input-with-button">
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  disabled
+                  className="disabled-field"
+                />
+              </div>
+            </div>
+
+            <div className='form-group'>
+              <label>Contraseña actual</label>
+              <input
+                type="password"
+                name="currentPassword"
+                value={passwordData.currentPassword}
+                onChange={handlePasswordInputChange}
+                className="editable-field"
+                required
+              />
+              <Link to="/forgot-password" className="forgot-password">¿Olvidaste tu contraseña?</Link>
+            </div>
+
+            <div className='form-group'>
+              <label>Nueva contraseña</label>
+              <input
+                type="password"
+                name="newPassword"
+                value={passwordData.newPassword}
+                onChange={handlePasswordInputChange}
+                className="editable-field"
+                required
+                minLength="8"
+              />
+            </div>
+
+            <div className='form-group'>
+              <label>Confirmar nueva contraseña</label>
+              <input
+                type="password"
+                name="confirmNewPassword"
+                value={passwordData.confirmNewPassword}
+                onChange={handlePasswordInputChange}
+                className="editable-field"
+                required
+                minLength="8"
+              />
+            </div>
+
+            {passwordMessage && (
+              <div style={{
+                color: passwordMessage.includes('éxito') ? 'green' : 'red',
+                margin: '10px 0',
+                fontSize: '0.9rem'
+              }}>
+                {passwordMessage}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="update-password-button"
+              disabled={isLoading}
+            >
+              {isLoading ? 'Actualizando...' : 'Actualizar contraseña'}
+            </button>
+          </form>
+        </>
       )}
     </div>
   );
