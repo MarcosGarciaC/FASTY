@@ -29,11 +29,11 @@ const ComboCarrusel = ({ cafeteriaId }) => {
 
             return (
               <div key={item._id} className="carousel-combo-item">
-                <div className="food--combo-image-container">
+                <div className="food-combo-image-container">
                   <img
                     src={item.image || '/path/to/default-image.png'}
                     alt={item.name}
-                    className="food-image"
+                    className="food-combo-image"
                     onError={(e) => {
                       e.target.onerror = null;
                       e.target.src = '/path/to/default-image.png';
@@ -47,7 +47,7 @@ const ComboCarrusel = ({ cafeteriaId }) => {
                   )}
                 </div>
                 <div className="food-combo-info">
-                  <p className="food+combo-name">{item.name}</p>
+                  <p className="food-combo-name">{item.name}</p>
                   <p className="food-combo-description">{item.description}</p>
                   <div className="price-combo-container">
                     {item.is_discount_available && item.discount_percentage > 0 && (

@@ -63,8 +63,14 @@ const addFood = async (req, res) => {
       is_discount_available: req.body.is_discount_available,
       public_discount_goal: req.body.public_discount_goal,
       image: imageUrl,
+      is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
+      available_days: Array.isArray(req.body.available_days)
+        ? req.body.available_days
+        : typeof req.body.available_days === 'string'
+          ? req.body.available_days.split(',').map(day => day.trim())
+          : []
     });
-
+    
     await food.save();
     res.json({ success: true, message: "Food Added" });
   } catch (error) {
@@ -135,7 +141,13 @@ const updateFood = async (req, res) => {
       daily_quantity: req.body.daily_quantity,
       discount_percentage: req.body.discount_percentage,
       is_discount_available: req.body.is_discount_available,
-      public_discount_goal: req.body.public_discount_goal ? JSON.parse(req.body.public_discount_goal) : []
+      public_discount_goal: req.body.public_discount_goal ? JSON.parse(req.body.public_discount_goal) : [],
+      is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
+      available_days: Array.isArray(req.body.available_days)
+        ? req.body.available_days
+        : typeof req.body.available_days === 'string'
+          ? req.body.available_days.split(',').map(day => day.trim())
+          : []
     };
 
     if (req.file) {
@@ -252,7 +264,6 @@ const updateFoodDiscount = async (req, res) => {
 
       updateData.public_discount_goal = public_discount_goal;
     }
-
 
     // Check if there's anything to update
     if (Object.keys(updateData).length === 0) {
