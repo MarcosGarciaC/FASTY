@@ -41,9 +41,9 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
   }
   const cafeteriaEmail = owner.email;
 
-  // Obtener los detalles completos de la orden (con populate de user e items)
+  // Obtener los detalles completos de la orden
   const populatedOrder = await orderModel.findById(order._id)
-    .populate('user_id', 'full_name role') // 🔄 Aquí se arregla el problema
+    .populate('user_id', 'full_name role') // Pinche línea toda babosa me dejó un buen rato pensado como baboso como la detesto >:(
     .populate('items.food_id', 'name price');
 
   // Formatear los ítems del pedido
@@ -56,7 +56,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
     </li>
   `).join('');
 
-  // Preparar el correo
+  // Correo que se envía al email de la cafetería
   const cafeteriaMailOptions = {
     from: '"FASTY" <no-reply@fasty.com>',
     to: cafeteriaEmail,
