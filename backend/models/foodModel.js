@@ -27,8 +27,13 @@ const foodSchema = new Schema({
     type: [String],
     enum: ['student', 'professor', 'admin_worker'],
     default: []
+  },
+  is_menu_of_the_day: { type: Boolean, default: false },
+  available_days: {
+    type: [String],
+    enum: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+    default: []
   }
-
 });
 
 foodSchema.pre('save', function (next) {
