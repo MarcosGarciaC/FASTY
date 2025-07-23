@@ -65,7 +65,7 @@ const List = ({ url }) => {
       ingredients: food.ingredients.join(", "),
       is_available: food.is_available,
       is_menu_of_the_day: food.is_menu_of_the_day,
-      available_days: food.available_days || []
+      available_days: Array.isArray(food.available_days) ? food.available_days : []
     });
     setImageFile(null);
   };
@@ -82,7 +82,7 @@ const List = ({ url }) => {
       fd.append("id", formData._id);
       ["name", "category", "price", "description", "is_available", "preparation_time", "daily_quantity", "is_menu_of_the_day"].forEach(key => fd.append(key, formData[key]));
       fd.append("ingredients", JSON.stringify(formData.ingredients.split(",").map(s => s.trim())));
-      fd.append("available_days", JSON.stringify(formData.available_days));
+      fd.append("available_days", formData.available_days.join(","));
       if (imageFile) fd.append("image", imageFile);
 
       const res = await axios.put(`${url}/api/food/update`, fd, {
