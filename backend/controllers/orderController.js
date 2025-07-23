@@ -31,21 +31,22 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
   // Obtener la cafetería
   const cafeteria = await cafeteriaModel.findById(cafeteriaId);
   if (!cafeteria) {
-    throw new Error('Cafeteria not found');
+    throw new Error('Cafetería no encontrada');
   }
 
-  // Obtener el email del propietario de la cafetería
+  // Obtener el email del dueño de la cafetería
   const owner = await userModel.findById(cafeteria.owner_id);
   if (!owner || !owner.email) {
-    throw new Error('Cafeteria owner email not found');
+    throw new Error('Email del dueño de la cafetería no encontrado');
   }
   const cafeteriaEmail = owner.email;
 
-  // Obtener los detalles de los ítems con populate
+  // Obtener los detalles completos de la orden (con populate de user e items)
   const populatedOrder = await orderModel.findById(order._id)
+    .populate('user_id', 'full_name role') // 🔄 Aquí se arregla el problema
     .populate('items.food_id', 'name price');
 
-  // Formatear los ítems para el correo
+  // Formatear los ítems del pedido
   const itemsHtml = populatedOrder.items.map(item => `
     <li>
       <strong>Ítem:</strong> ${item.food_id.name}<br>
@@ -55,50 +56,42 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
     </li>
   `).join('');
 
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
-    }
-  });
-
-  // Correo para la cafetería
+  // Preparar el correo
   const cafeteriaMailOptions = {
-  from: '"FASTY" <no-reply@fasty.com>',
-  to: cafeteriaEmail,
-  subject: '📦 Nueva orden recibida - FASTY',
-  html: `
-    <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #f9f9f9; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-      <h2 style="color: #2d3436;">📢 Nueva Orden Recibida</h2>
-      <p>Hola <strong>${cafeteria.name}</strong>,</p>
-      <p>Se ha generado una nueva orden en tu cafetería. A continuación se detallan los datos:</p>
+    from: '"FASTY" <no-reply@fasty.com>',
+    to: cafeteriaEmail,
+    subject: '📦 Nueva orden recibida - FASTY',
+    html: `
+      <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #f9f9f9; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+        <h2 style="color: #2d3436;">📢 Nueva Orden Recibida</h2>
+        <p>Hola <strong>${cafeteria.name}</strong>,</p>
+        <p>Se ha generado una nueva orden en tu cafetería. A continuación se detallan los datos:</p>
 
-      <table style="width: 100%; margin-top: 10px; font-size: 15px;">
-        <tr><td><strong>Cliente:</strong></td><td>${order.user_id?.full_name || 'Usuario no disponible'}</td></tr>
-        <tr><td><strong>Rol:</strong></td><td>${getRoleDisplayName(order.user_id?.role) || 'Desconocido'}</td></tr>
-        <tr><td><strong>Código de confirmación:</strong></td><td>${order.confirmation_code}</td></tr>
-        <tr><td><strong>Total:</strong></td><td>C$${order.total_amount.toFixed(2)}</td></tr>
-        <tr><td><strong>Hora de recogida:</strong></td><td>${new Date(order.pickup_time).toLocaleString()}</td></tr>
-        <tr><td><strong>Método de pago:</strong></td><td>${order.payment_method}</td></tr>
-      </table>
+        <table style="width: 100%; margin-top: 10px; font-size: 15px;">
+          <tr><td><strong>Cliente:</strong></td><td>${populatedOrder.user_id?.full_name || 'Usuario no disponible'}</td></tr>
+          <tr><td><strong>Rol:</strong></td><td>${getRoleDisplayName(populatedOrder.user_id?.role) || 'Desconocido'}</td></tr>
+          <tr><td><strong>Código de confirmación:</strong></td><td>${populatedOrder.confirmation_code}</td></tr>
+          <tr><td><strong>Total:</strong></td><td>C$${populatedOrder.total_amount.toFixed(2)}</td></tr>
+          <tr><td><strong>Hora de recogida:</strong></td><td>${new Date(populatedOrder.pickup_time).toLocaleString()}</td></tr>
+          <tr><td><strong>Método de pago:</strong></td><td>${populatedOrder.payment_method}</td></tr>
+        </table>
 
-      <h3 style="margin-top: 20px; color: #0984e3;">🍽 Detalles del Pedido</h3>
-      <ul style="padding-left: 18px;">
-        ${itemsHtml}
-      </ul>
+        <h3 style="margin-top: 20px; color: #0984e3;">🍽 Detalles del Pedido</h3>
+        <ul style="padding-left: 18px;">
+          ${itemsHtml}
+        </ul>
 
-      <p style="margin-top: 20px;">Por favor, preparen este pedido antes de la hora indicada.</p>
+        <p style="margin-top: 20px;">Por favor, preparen este pedido antes de la hora indicada.</p>
 
-      <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este mensaje fue enviado automáticamente por FASTY.</p>
-    </div>
-  `
-};
+        <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este mensaje fue enviado automáticamente por FASTY.</p>
+      </div>
+    `
+  };
 
-
-  // Enviar correo a la cafetería
+  // Enviar el correo
   await transporter.sendMail(cafeteriaMailOptions);
 };
+
 
 // Crear nueva orden
 export const createOrder = async (req, res) => {
