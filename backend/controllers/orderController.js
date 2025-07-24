@@ -92,6 +92,8 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
 export const createOrder = async (req, res) => {
   try {
     const items = req.body.items;
+    const userId = req.body.user_id;
+    const user = await userModel.findById(userId).select('role');
 
     // Validar disponibilidad
     for (const item of items) {
@@ -107,22 +109,23 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    // Calcular total con descuentos
+    // Calcular total con descuentos según rol
     let total_amount = 0;
     const updatedItems = await Promise.all(items.map(async (item) => {
       const food = await foodModel.findById(item.food_id);
       let itemPrice = food.price * item.quantity;
-      if (food.is_discount_available && food.discount_percentage > 0) {
+      if (food.is_discount_available && food.discount_percentage > 0 && 
+          food.public_discount_goal.includes(user.role)) {
         const discount = itemPrice * (food.discount_percentage / 100);
         itemPrice -= discount;
       }
       total_amount += itemPrice;
-      return { ...item, price: itemPrice }; // Actualizar precio con descuento
+      return { ...item, price: itemPrice / item.quantity }; // Precio unitario ajustado
     }));
 
     // Crear la orden
     const order = new orderModel({
-      user_id: req.body.user_id,
+      user_id: userId,
       cafeteria_id: req.body.cafeteria_id,
       items: updatedItems,
       total_amount,
