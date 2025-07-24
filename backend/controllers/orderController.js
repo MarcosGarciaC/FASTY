@@ -458,3 +458,194 @@ export const cancelExpiredOrders = async () => {
     session.endSession();
   }
 };
+
+export const cancelOrder = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { order_id } = req.params;
+    const { cancel_reason } = req.body;
+
+    // Validar ObjectId
+    if (!mongoose.Types.ObjectId.isValid(order_id)) {
+      await session.abortTransaction();
+      return res.status(400).json({ 
+        success: false, 
+        message: "ID de orden inválido" 
+      });
+    }
+
+    // Validar motivo de cancelación
+    if (!cancel_reason?.trim()) {
+      await session.abortTransaction();
+      return res.status(400).json({ 
+        success: false, 
+        message: "Se requiere motivo de cancelación" 
+      });
+    }
+
+    // Obtener la orden
+    const order = await orderModel.findById(order_id).session(session);
+    if (!order) {
+      await session.abortTransaction();
+      return res.status(404).json({ 
+        success: false, 
+        message: "Orden no encontrada" 
+      });
+    }
+
+    // Verificar si la orden ya está cancelada o completada
+    if (order.status === 'cancelled') {
+      await session.abortTransaction();
+      return res.status(400).json({ 
+        success: false, 
+        message: "La orden ya está cancelada" 
+      });
+    }
+    if (order.status === 'completed') {
+      await session.abortTransaction();
+      return res.status(400).json({ 
+        success: false, 
+        message: "No se puede cancelar una orden completada" 
+      });
+    }
+
+    // Obtener la cafetería y el propietario
+    const cafeteria = await cafeteriaModel.findById(order.cafeteria_id).session(session);
+    if (!cafeteria) {
+      await session.abortTransaction();
+      throw new Error('Cafeteria not found');
+    }
+    const owner = await userModel.findById(cafeteria.owner_id).session(session);
+    if (!owner || !owner.email) {
+      await session.abortTransaction();
+      throw new Error('Cafeteria owner email not found');
+    }
+    const cafeteriaEmail = owner.email;
+
+    // Actualizar inventario (devolver cantidades)
+    for (const item of order.items) {
+      await foodModel.findByIdAndUpdate(
+        item.food_id,
+        { $inc: { daily_quantity: item.quantity } },
+        { session }
+      );
+    }
+
+    // Actualizar orden
+    const updatedOrder = await orderModel.findByIdAndUpdate(
+      order_id,
+      {
+        status: 'cancelled',
+        cancel_reason,
+        updated_at: Date.now()
+      },
+      { new: true, session }
+    )
+    .populate({
+      path: 'user_id',
+      select: 'full_name email role',
+      model: userModel
+    })
+    .populate('cafeteria_id', 'name')
+    .populate({
+      path: 'items.food_id',
+      select: 'name price',
+      model: 'food'
+    })
+    .lean();
+
+    await session.commitTransaction();
+
+    // Formatear ítems para los correos
+    const itemsHtml = updatedOrder.items.map(item => `
+      <li style="margin-bottom: 10px;">
+        <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
+        Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
+        <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
+      </li>
+    `).join('');
+
+    // Correo para el usuario
+    const userMailOptions = {
+      from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
+      to: updatedOrder.user_id.email,
+      subject: `❌ Pedido cancelado - Código ${updatedOrder.confirmation_code}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <h2 style="color: #e74c3c;">Haz cancelado tu pedido</h2>
+          <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
+          <p>Se te notifica que haz cancelado tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> La orden fue cancelada exitosamente.</p>
+
+          <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
+            <p><strong>Motivo:</strong> ${cancel_reason}</p>
+            <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
+            <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
+          </div>
+
+          <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
+          <ul style="padding-left: 18px;">
+            ${itemsHtml}
+          </ul>
+
+          <p style="margin-top: 20px;">Puedes realizar un nuevo pedido desde la plataforma cuando desees.</p>
+
+          <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
+        </div>
+      `
+    };
+
+    // Correo para la cafetería
+    const cafeteriaMailOptions = {
+      from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
+      to: cafeteriaEmail,
+      subject: `❌ Orden cancelada - Código ${updatedOrder.confirmation_code}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <h2 style="color: #e74c3c;">Orden Cancelada</h2>
+          <p>Hola <strong>${cafeteria.name}</strong>,</p>
+          <p>La orden con código <strong>${updatedOrder.confirmation_code}</strong> ha sido cancelada por el usuario.</p>
+
+          <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
+            <p><strong>Motivo:</strong> ${cancel_reason}</p>
+            <p><strong>Cliente:</strong> ${updatedOrder.user_id?.full_name || 'Usuario no disponible'}</p>
+            <p><strong>Rol:</strong> ${getRoleDisplayName(updatedOrder.user_id?.role) || 'Desconocido'}</p>
+            <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
+            <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
+          </div>
+
+          <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
+          <ul style="padding-left: 18px;">
+            ${itemsHtml}
+          </ul>
+
+          <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
+        </div>
+      `
+    };
+
+    // Enviar ambos correos
+    await Promise.all([
+      transporter.sendMail(userMailOptions),
+      transporter.sendMail(cafeteriaMailOptions)
+    ]);
+
+    res.json({
+      success: true,
+      message: "Orden cancelada exitosamente",
+      data: updatedOrder
+    });
+
+  } catch (error) {
+    await session.abortTransaction();
+    console.error('Error en cancelOrder:', error);
+    res.status(500).json({
+      success: false,
+      message: "Error al cancelar la orden",
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  } finally {
+    session.endSession();
+  }
+};

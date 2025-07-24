@@ -4,7 +4,8 @@ import {
   getOrdersByCafeteria, 
   updateOrderStatus, 
   getOrderDetails,
-  getOrdersByUser
+  getOrdersByUser,
+  cancelOrder
 } from '../controllers/orderController.js';
 
 const orderRouter = express.Router();
@@ -15,5 +16,5 @@ orderRouter.get("/cafeteria/:cafeteria_id", getOrdersByCafeteria);
 orderRouter.patch("/:order_id/status", updateOrderStatus);
 orderRouter.get("/:order_id", getOrderDetails);
 orderRouter.post("/user", getOrdersByUser);
-
+orderRouter.patch("/:order_id/cancel",cancelOrder);
 export default orderRouter;

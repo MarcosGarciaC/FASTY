@@ -1,0 +1,201 @@
+.fday-carousel-container {
+  padding: 1.5rem 1rem;
+  background-color: #f8f8f8;
+  border-radius: 8px;
+}
+
+.fday-carousel-title {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 1rem;
+  padding-left: 0.5rem;
+}
+
+.fday-carousel-items {
+  display: flex;
+  gap: 1.2rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  scrollbar-width: none; /* Firefox */
+}
+
+.fday-carousel-items::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
+.fday-carousel-item {
+  width: 300px;
+  min-width: 270px;
+  max-width: 270px;
+  height: 160px; /* fijo para que no crezca con contenido */
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  transition: transform 0.2s ease;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0.8rem;
+  flex-shrink: 0;
+}
+
+.fday-carousel-item:hover {
+  transform: translateY(-2px);
+}
+
+.fday-image-container {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  flex-shrink: 0;
+  overflow: hidden;
+  margin-right: 0.8rem;
+}
+
+.fday-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.fday-discount-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background-color: #ff4757;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 12px;
+}
+
+.fday-quantity-counter {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background-color: #333;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 12px;
+  min-width: 1.5rem;
+  text-align: center;
+}
+
+.fday-info {
+  flex: 1;
+  padding: 0 0 10px 0;
+}
+
+.fday-name {
+  font-size: 0.85rem;
+  font-weight: bolder;
+  color: black !important;
+  margin: 0;
+  line-height: 1.2;
+  word-wrap: break-word;
+  white-space: normal;
+}
+
+.fday-description {
+  font-size: 0.75rem;
+  color: #666;
+  margin-bottom: 0.3rem;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fday-price-container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fday-original-price {
+  font-size: 0.75rem;
+  color: #999;
+  text-decoration: line-through;
+}
+
+.fday-current-price {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #ff4757;
+}
+
+.fday-empty-state {
+  text-align: center;
+  padding: 1.5rem 0;
+  color: #888;
+  font-size: 0.9rem;
+}
+
+.fday-cart-controls {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.fday-cart-button {
+  width: 24px;
+  height: 24px;
+  background-color: #ff4757;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+  opacity: 0;
+  transform: scale(0.8);
+  animation: popIn 0.3s ease forwards;
+}
+
+.fday-cart-button:disabled {
+  background-color: #d1d5db;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.fday-cart-button:hover:not(:disabled) {
+  background-color: #e63e4d;
+  transform: scale(1.1);
+}
+
+.fday-add-button {
+  background-color: #ff4757;
+}
+
+.fday-remove-button {
+  background-color: #ffc832;
+}
+
+.fday-remove-button:hover:not(:disabled) {
+  background-color: #ffbb00;
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

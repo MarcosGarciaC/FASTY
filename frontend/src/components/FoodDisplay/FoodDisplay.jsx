@@ -4,6 +4,7 @@ import { StoreContext } from '../../context/StoreContext';
 import FoodItem from '../FoodItem/FoodItem';
 import DiscountCarrusel from '../DiscountCarrusel/DiscountCarrusel';
 import ComboCarrusel from '../ComboCarrusel/ComboCarrusel';
+import FDayCarrusel from '../FDayCarrusel/FDayCarrusel';
 
 const FoodDisplay = ({ cafeteriaId }) => {
   const { food_list } = useContext(StoreContext);
@@ -67,18 +68,6 @@ const FoodDisplay = ({ cafeteriaId }) => {
 
   return (
     <div className='food-display' id='food-display'>
-     {/* <div className='food-display-search'>
-        <input
-          type="text"
-          placeholder="Buscar platillos..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="food-search-input"
-        />
-      </div>
-      */}
-   
-
       <div className='food-display-container'>
         <div className='food-display-filter'>
           <h3>Filtros por Categoría</h3>
@@ -121,11 +110,10 @@ const FoodDisplay = ({ cafeteriaId }) => {
             )}
           </div>
         </div>
-      {/* Mostrar carrusel de descuentos solo si el usuario está logueado */}
-      {isLoggedIn && <DiscountCarrusel cafeteriaId={cafeteriaId} />}
-      {isLoggedIn && <ComboCarrusel cafeteriaId={cafeteriaId}/>}
-
         <div className='food-display-content'>
+          {isLoggedIn && <FDayCarrusel cafeteriaId={cafeteriaId}/>}
+          {isLoggedIn && <DiscountCarrusel cafeteriaId={cafeteriaId} />}
+          {isLoggedIn && <ComboCarrusel cafeteriaId={cafeteriaId}/>}
           {Object.keys(foodByCategory).length === 0 ? (
             <p>No hay elementos disponibles en este cafetín.</p>
           ) : (
@@ -144,7 +132,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
                       rating={item.rating}
                       cafeteria_id={item.cafeteria_id}
                       discount={
-                        isLoggedIn && // Solo mostrar descuento si está logueado
+                        isLoggedIn && 
                         item.is_discount_available && 
                         item.public_discount_goal?.includes(userRole)
                           ? {
