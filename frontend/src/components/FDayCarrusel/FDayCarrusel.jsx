@@ -5,14 +5,26 @@ import './FDayCarrusel.css';
 const FDayCarrusel = ({ cafeteriaId }) => {
   const { food_list, addToCart, removeFromCart, cartItems, userRole } = useContext(StoreContext);
 
+  // Get current day in Spanish (lowercase)
+  const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const today = days[new Date().getDay()];
+
   // Filter featured day items for the specific cafeteria
-  const fdayItems = food_list.filter(
-    (item) => item.category === 'FDay' && item.cafeteria_id === cafeteriaId
-  );
+  const fdayItems = food_list.filter((item) => {
+    // Check if it's a featured day item for this cafeteria
+    const isFDayForCafeteria = item.cafeteria_id === cafeteriaId;
+    
+    // Check if it's available today (either has today in available_days or is marked as menu of the day)
+    const isAvailableToday = 
+      (item.available_days && item.available_days.length > 0 && item.available_days.includes(today)) ||
+      (item.is_menu_of_the_day && (item.available_days.length === 0 || !item.available_days));
+    
+    return isFDayForCafeteria && isAvailableToday;
+  });
 
   return (
     <div className="fday-carousel-container">
-      <h3 className="fday-carousel-title">Featured Day Items</h3>
+      <h3 className="fday-carousel-title">Menú del Día</h3>
       {fdayItems.length > 0 ? (
         <div className="fday-carousel-items">
           {fdayItems.map((item) => {
@@ -79,7 +91,7 @@ const FDayCarrusel = ({ cafeteriaId }) => {
         </div>
       ) : (
         <div className="fday-empty-state">
-          <p>No hay elementos destacados disponibles para tu perfil</p>
+          <p>No hay elementos destacados disponibles para hoy</p>
         </div>
       )}
     </div>
