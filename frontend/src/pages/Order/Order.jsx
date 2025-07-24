@@ -36,6 +36,8 @@ const Order = () => {
 
   const fetchUserOrders = async () => {
     try {
+      const userId = user._id;
+const userRole = user.role;
       const response = await axios.post(`${url}/api/order/user`, { user_id });
       const res = await axios.get(`${API}/order/user/${userId}?role=${userRole}`);
 
