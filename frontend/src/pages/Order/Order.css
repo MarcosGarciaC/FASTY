@@ -393,6 +393,18 @@ body {
   color: var(--text-primary);
 }
 
+.cancel-order-button {
+  background: #BA0505;
+  color: #fff;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
 .cancel-btn:hover {
   background-color: var(--border-color);
 }
