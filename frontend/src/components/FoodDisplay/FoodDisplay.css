@@ -85,7 +85,7 @@
 
 .food-display-category-title {
   font-size: max(1.8vw, 20px);
-  font-weight: 500;
+  font-weight: bolder;
   color: #262626;
   margin: 20px 0 10px;
 }
