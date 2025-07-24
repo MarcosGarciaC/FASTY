@@ -618,34 +618,35 @@ export const cancelOrder = async (req, res) => {
     await session.commitTransaction();
 
     // Formatear ítems para los correos
-    const itemsHtml = updatedOrder.items.map(item => {
-      const food = item.food_id || {};
-      const basePrice = food.price || 0;
-      const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(updatedOrder.user_id?.role);
-      let discountAmount = 0;
-      let finalPrice = basePrice;
+const itemsHtml = updatedOrder.items.map(item => {
+  const food = item.food_id || {};
+  const basePrice = food.price || 0;
+  const userRole = updatedOrder.user_id?.role;
+  const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(userRole);
+  let discountAmount = 0;
+  let finalPrice = basePrice;
 
-      if (isDiscountApplicable && food.discount_percentage > 0) {
-        discountAmount = basePrice * (food.discount_percentage / 100);
-        finalPrice = basePrice - discountAmount;
-      }
+  if (isDiscountApplicable && food.discount_percentage > 0) {
+    discountAmount = basePrice * (food.discount_percentage / 100);
+    finalPrice = basePrice - discountAmount;
+  }
 
-      const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
-      const discountText = isDiscountApplicable && discountAmount > 0 
-        ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
-        : '';
+  const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
+  const discountText = isDiscountApplicable && discountAmount > 0 
+    ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
+    : '';
 
-      return `
-        <li style="margin-bottom: 10px;">
-          <strong>${food.name || 'Producto eliminado'}</strong><br>
-          Cantidad: ${item.quantity}<br>
-          Precio original: C$${basePrice.toFixed(2)}${discountText}<br>
-          Precio final unitario: C$${finalPrice.toFixed(2)}<br>
-          Total ítem: C$${totalItemPrice}<br>
-          Instrucciones: ${item.special_instructions || 'Ninguna'}
-        </li>
-      `;
-    }).join('');
+  return `
+    <li style="margin-bottom: 10px;">
+      <strong>${food.name || 'Producto eliminado'}</strong><br>
+      Cantidad: ${item.quantity}<br>
+      Precio original: C$${basePrice.toFixed(2)}${discountText}<br>
+      Precio final unitario: C$${finalPrice.toFixed(2)}<br>
+      Total ítem: C$${totalItemPrice}<br>
+      Instrucciones: ${item.special_instructions || 'Ninguna'}
+    </li>
+  `;
+}).join('');
 
     // Correo para el usuario
     const userMailOptions = {
