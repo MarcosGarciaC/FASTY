@@ -406,24 +406,56 @@ export const updateOrderStatus = async (req, res) => {
 
 export const getOrdersByUser = async (req, res) => {
   try {
-    const { user_id } = req.body;
-    if (!user_id) {
-      return res.status(400).json({ success: false, message: "user_id is required" });
+    const { user_id, role: user_role } = req.body;
+
+    if (!user_id || !user_role) {
+      return res.status(400).json({
+        success: false,
+        message: "user_id and user_role are required",
+      });
     }
+
     const orders = await orderModel.find({ user_id })
       .populate('user_id', 'name email role')
       .populate('cafeteria_id', 'name')
-      .populate({
-  path: 'items.food_id',
-  select: 'name price discount_percentage is_discount_available public_discount_goal'
-})
-      .sort({ createdAt: -1 }); // Ordenar por fecha de creación descendente
-    res.json({ success: true, data: orders });
+      .populate('items.food_id');
+
+    // Aplicar el cálculo del precio con descuento por cada ítem
+    const ordersWithDiscount = orders.map(order => {
+      const updatedItems = order.items.map(item => {
+        const food = item.food_id;
+
+        let discounted_price = food.price;
+
+        if (
+          food.is_discount_available &&
+          food.public_discount_goal.includes(user_role)
+        ) {
+          discounted_price = food.price * (1 - food.discount_percentage / 100);
+        }
+
+        return {
+          ...item.toObject(),
+          food_id: {
+            ...food.toObject(),
+            discounted_price: parseFloat(discounted_price.toFixed(2))
+          }
+        };
+      });
+
+      return {
+        ...order.toObject(),
+        items: updatedItems
+      };
+    });
+
+    res.json({ success: true, data: ordersWithDiscount });
   } catch (error) {
     console.log(error);
     res.status(500).json({ success: false, message: "Error fetching user orders" });
   }
 };
+
 
 
 
