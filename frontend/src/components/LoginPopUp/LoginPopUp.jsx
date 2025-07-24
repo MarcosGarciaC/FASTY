@@ -3,10 +3,11 @@ import "./LoginPopUp.css";
 import { StoreContext } from '../../context/StoreContext';
 import { assets } from '../../assets/assets';
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const LoginPopUp = ({ setShowLogin }) => {
   const { url, setToken } = useContext(StoreContext);
+  const navigate = useNavigate();
 
   const [currState, setCurrState] = useState("Login");
   const [data, setData] = useState({
@@ -77,9 +78,9 @@ const LoginPopUp = ({ setShowLogin }) => {
             localStorage.setItem("user", JSON.stringify(response.data.user));
           }
           alert("Inicio de sesion exitoso");
-            setTimeout(() => {
-          window.location.reload(); // Recarga la página después de 2 segundos
-            }, 100);
+          setTimeout(() => {
+            window.location.reload(); // Recarga la página después de 2 segundos
+          }, 100);
 
           setShowLogin(false);
         } else {
@@ -93,6 +94,11 @@ const LoginPopUp = ({ setShowLogin }) => {
       alert("Error al iniciar sesión o registrarse.");
       console.error(error);
     }
+  };
+
+  const handleForgotPasswordClick = () => {
+    setShowLogin(false); // Close the popup
+    navigate('/forgot-password'); // Navigate to the forgot password page
   };
 
   useEffect(() => {
@@ -203,9 +209,16 @@ const LoginPopUp = ({ setShowLogin }) => {
                 required
                 className={`input-field ${data.password.trim().length > 0 ? 'filled' : ''}`}
               />
+              <span
+                onClick={handleForgotPasswordClick}
+                className="forgot-password"
+                role="button"
+                aria-label="Recuperar contraseña"
+              >
+                ¿Olvidaste tu contraseña?
+              </span>
             </>
           )}
-          <Link to="/forgot-password" className="forgot-password">¿Olvidaste tu contraseña?</Link>
         </div>
         <button type="submit" className="login-button">{currState === "Sign Up" ? "Regístrarse" : "Iniciar sesión"}</button>
         <p className="signup-prompt">
