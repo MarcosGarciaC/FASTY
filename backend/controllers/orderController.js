@@ -406,60 +406,56 @@ export const updateOrderStatus = async (req, res) => {
 
 export const getOrdersByUser = async (req, res) => {
   try {
-    const { user_id } = req.body;
+    const { user_id, user_role } = req.body;
 
-    if (!user_id) {
-      return res.status(400).json({ success: false, message: "user_id is required" });
+    if (!user_id || !user_role) {
+      return res.status(400).json({
+        success: false,
+        message: "user_id and user_role are required",
+      });
     }
 
-    // Obtener las órdenes y popular el rol del usuario
     const orders = await orderModel.find({ user_id })
       .populate('user_id', 'name email role')
       .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price is_discount_available public_discount_goal discount_value')
-      .sort({ createdAt: -1 });
+      .populate('items.food_id');
 
-    // Aplicar descuento en cada item si corresponde
+    // Aplicar el cálculo del precio con descuento por cada ítem
     const ordersWithDiscount = orders.map(order => {
-      const userRole = order.user_id?.role;
-
       const updatedItems = order.items.map(item => {
         const food = item.food_id;
 
+        let discounted_price = food.price;
+
         if (
-          food?.is_discount_available &&
-          food.public_discount_goal.includes(userRole)
+          food.is_discount_available &&
+          food.public_discount_goal.includes(user_role)
         ) {
-          const discount = food.discount_value || 0;
-          const discountedPrice = food.price - (food.price * (discount / 100));
-          // Clonar item con precio descontado
-          return {
-            ...item._doc,
-            food_id: {
-              ...food._doc,
-              discounted_price: discountedPrice.toFixed(2), 
-            }
-          };
+          discounted_price = food.price * (1 - food.discount_percentage / 100);
         }
 
-        // Si no hay descuento
-        return item;
+        return {
+          ...item.toObject(),
+          food_id: {
+            ...food.toObject(),
+            discounted_price: parseFloat(discounted_price.toFixed(2))
+          }
+        };
       });
 
-      // Clonar la orden con items actualizados
       return {
-        ...order._doc,
+        ...order.toObject(),
         items: updatedItems
       };
     });
 
     res.json({ success: true, data: ordersWithDiscount });
-
   } catch (error) {
-    console.error(error);
+    console.log(error);
     res.status(500).json({ success: false, message: "Error fetching user orders" });
   }
 };
+
 
 
 // Cancelar órdenes expiradas (para ejecutar periódicamente)

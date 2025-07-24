@@ -435,6 +435,10 @@ body {
   font-weight: bold;
 }
 
+.order-item span {
+  display: inline-block;
+  min-width: 150px;
+}
 
 @media (max-width: 768px) {
   .order-container {
