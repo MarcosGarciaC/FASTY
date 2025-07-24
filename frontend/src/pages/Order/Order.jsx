@@ -102,12 +102,29 @@ const Order = () => {
         <div className="order-items">
           <h4>Items:</h4>
           <ul>
-            {order.items.map((item, index) => (
-              <li key={index}>
-                <span>{item.food_id?.name || 'Item desconocido'} (x{item.quantity})</span>
-                <span>C${(item.food_id?.price * item.quantity).toFixed(2)}</span>
-              </li>
-            ))}
+            {order.items.map((item, index) => {
+  const food = item.food_id;
+  const quantity = item.quantity;
+  const userRole = order.user_id?.role;
+
+  const appliesDiscount =
+    food?.is_discount_available &&
+    food?.public_discount_goal?.includes(userRole);
+
+  const unitPrice = appliesDiscount
+    ? food.price * (1 - food.discount_percentage / 100)
+    : food.price;
+
+  const totalItemPrice = unitPrice * quantity;
+
+  return (
+    <li key={index}>
+      <span>{food?.name || 'Item desconocido'} (x{quantity})</span>
+      <span>C${totalItemPrice.toFixed(2)}</span>
+    </li>
+  );
+})}
+
           </ul>
         </div>
 
