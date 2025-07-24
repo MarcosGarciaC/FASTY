@@ -176,23 +176,12 @@ const Orders = () => {
 
     <div className="order-details">
       <div className="order-items">
-        {order.items.map((item, idx) => {
-          const food = item.food_id || {};
-          const isDiscountApplicable = food.is_discount_available && 
-            food.public_discount_goal?.includes(order.user_id?.role);
-          const basePrice = food.price || item.price || 0;
-          const discountedPrice = isDiscountApplicable
-            ? basePrice * (1 - (food.discount_percentage || 0) / 100)
-            : basePrice;
-          const totalItemPrice = (discountedPrice * item.quantity).toFixed(2);
-
-          return (
-            <div key={idx} className="order-item-row">
-              <span>{food.name || 'Producto'} × {item.quantity}</span>
-              <span>C${totalItemPrice}</span>
-            </div>
-          );
-        })}
+        {order.items.map((item, idx) => (
+          <div key={idx} className="order-item-row">
+            <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
+            <span>C${(item.price * item.quantity).toFixed(2)}</span>
+          </div>
+        ))}
       </div>
 
       <div className="order-footer">

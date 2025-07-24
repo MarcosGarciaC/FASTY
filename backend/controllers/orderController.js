@@ -113,14 +113,15 @@ export const createOrder = async (req, res) => {
     let total_amount = 0;
     const updatedItems = await Promise.all(items.map(async (item) => {
       const food = await foodModel.findById(item.food_id);
-      let itemPrice = food.price * item.quantity;
+      let itemPrice = food.price;
       if (food.is_discount_available && food.discount_percentage > 0 && 
           food.public_discount_goal.includes(user.role)) {
         const discount = itemPrice * (food.discount_percentage / 100);
         itemPrice -= discount;
       }
-      total_amount += itemPrice;
-      return { ...item, price: itemPrice / item.quantity }; // Precio unitario ajustado
+      const totalItemPrice = itemPrice * item.quantity;
+      total_amount += totalItemPrice;
+      return { ...item, price: itemPrice }; // Guardar el precio unitario descontado
     }));
 
     // Crear la orden
