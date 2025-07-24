@@ -37,16 +37,34 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
 
   const populatedOrder = await orderModel.findById(order._id)
     .populate('user_id', 'full_name role')
-    .populate('items.food_id', 'name price');
+    .populate('items.food_id', 'name price discount_percentage is_discount_available public_discount_goal');
 
+  const userRole = populatedOrder.user_id?.role;
   const itemsHtml = populatedOrder.items.map(item => {
-    const foodName = item.food_id?.name || 'Producto no disponible';
-    const unitPrice = item.food_id?.price ?? 0;
+    const food = item.food_id || {};
+    const basePrice = food.price || 0;
+    const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(userRole);
+    let discountAmount = 0;
+    let finalPrice = basePrice;
+
+    if (isDiscountApplicable && food.discount_percentage > 0) {
+      discountAmount = basePrice * (food.discount_percentage / 100);
+      finalPrice = basePrice - discountAmount;
+    }
+
+    const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
+    const discountText = isDiscountApplicable && discountAmount > 0 
+      ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
+      : '';
+
     return `
-      <li>
-        <strong>Ítem:</strong> ${foodName}<br>
+      <li style="margin-bottom: 10px;">
+        <strong>Ítem:</strong> ${food.name || 'Producto no disponible'}<br>
         <strong>Cantidad:</strong> ${item.quantity}<br>
-        <strong>Precio unitario:</strong> C$${unitPrice.toFixed(2)}<br>
+        <strong>Precio original:</strong> C$${basePrice.toFixed(2)}<br>
+        ${discountText}<br>
+        <strong>Precio final unitario:</strong> C$${finalPrice.toFixed(2)}<br>
+        <strong>Total ítem:</strong> C$${totalItemPrice}<br>
         <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
       </li>
     `;
@@ -362,13 +380,34 @@ export const updateOrderStatus = async (req, res) => {
 
     // Enviar notificación si se canceló
     if (status === 'cancelled') {
-  const itemsHtml = updatedOrder.items.map(item => `
-    <li style="margin-bottom: 10px;">
-      <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
-      Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
-      <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
-    </li>
-  `).join('');
+  const itemsHtml = updatedOrder.items.map(item => {
+    const food = item.food_id || {};
+    const basePrice = food.price || 0;
+    const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(updatedOrder.user_id?.role);
+    let discountAmount = 0;
+    let finalPrice = basePrice;
+
+    if (isDiscountApplicable && food.discount_percentage > 0) {
+      discountAmount = basePrice * (food.discount_percentage / 100);
+      finalPrice = basePrice - discountAmount;
+    }
+
+    const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
+    const discountText = isDiscountApplicable && discountAmount > 0 
+      ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
+      : '';
+
+    return `
+      <li style="margin-bottom: 10px;">
+        <strong>${food.name || 'Producto eliminado'}</strong><br>
+        Cantidad: ${item.quantity}<br>
+        Precio original: C$${basePrice.toFixed(2)}${discountText}<br>
+        Precio final unitario: C$${finalPrice.toFixed(2)}<br>
+        Total ítem: C$${totalItemPrice}<br>
+        Instrucciones: ${item.special_instructions || 'Ninguna'}
+      </li>
+    `;
+  }).join('');
 
   const mailOptions = {
     from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
@@ -398,7 +437,7 @@ export const updateOrderStatus = async (req, res) => {
     `
   };
 
-  transporter.sendMail(mailOptions).catch(console.error);
+  await transporter.sendMail(mailOptions).catch(console.error);
 }
 
 
@@ -571,7 +610,7 @@ export const cancelOrder = async (req, res) => {
     .populate('cafeteria_id', 'name')
     .populate({
       path: 'items.food_id',
-      select: 'name price',
+      select: 'name price discount_percentage is_discount_available public_discount_goal',
       model: 'food'
     })
     .lean();
@@ -579,13 +618,34 @@ export const cancelOrder = async (req, res) => {
     await session.commitTransaction();
 
     // Formatear ítems para los correos
-    const itemsHtml = updatedOrder.items.map(item => `
-      <li style="margin-bottom: 10px;">
-        <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
-        Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
-        <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
-      </li>
-    `).join('');
+    const itemsHtml = updatedOrder.items.map(item => {
+      const food = item.food_id || {};
+      const basePrice = food.price || 0;
+      const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(updatedOrder.user_id?.role);
+      let discountAmount = 0;
+      let finalPrice = basePrice;
+
+      if (isDiscountApplicable && food.discount_percentage > 0) {
+        discountAmount = basePrice * (food.discount_percentage / 100);
+        finalPrice = basePrice - discountAmount;
+      }
+
+      const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
+      const discountText = isDiscountApplicable && discountAmount > 0 
+        ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
+        : '';
+
+      return `
+        <li style="margin-bottom: 10px;">
+          <strong>${food.name || 'Producto eliminado'}</strong><br>
+          Cantidad: ${item.quantity}<br>
+          Precio original: C$${basePrice.toFixed(2)}${discountText}<br>
+          Precio final unitario: C$${finalPrice.toFixed(2)}<br>
+          Total ítem: C$${totalItemPrice}<br>
+          Instrucciones: ${item.special_instructions || 'Ninguna'}
+        </li>
+      `;
+    }).join('');
 
     // Correo para el usuario
     const userMailOptions = {
