@@ -28,35 +28,30 @@ const getRoleDisplayName = (role) => {
 
 // Configuración para enviar correo de confirmación de orden
 const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
-  // Obtener la cafetería
   const cafeteria = await cafeteriaModel.findById(cafeteriaId);
-  if (!cafeteria) {
-    throw new Error('Cafetería no encontrada');
-  }
+  if (!cafeteria) throw new Error('Cafetería no encontrada');
 
-  // Obtener el email del dueño de la cafetería
   const owner = await userModel.findById(cafeteria.owner_id);
-  if (!owner || !owner.email) {
-    throw new Error('Email del dueño de la cafetería no encontrado');
-  }
+  if (!owner || !owner.email) throw new Error('Email del dueño de la cafetería no encontrado');
   const cafeteriaEmail = owner.email;
 
-  // Obtener los detalles completos de la orden
   const populatedOrder = await orderModel.findById(order._id)
-    .populate('user_id', 'full_name role') // Pinche línea toda babosa me dejó un buen rato pensado como baboso como la detesto >:(
+    .populate('user_id', 'full_name role')
     .populate('items.food_id', 'name price');
 
-  // Formatear los ítems del pedido
-  const itemsHtml = populatedOrder.items.map(item => `
-    <li>
-      <strong>Ítem:</strong> ${item.food_id.name}<br>
-      <strong>Cantidad:</strong> ${item.quantity}<br>
-      <strong>Precio unitario:</strong> $${item.price.toFixed(2)}<br>
-      <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
-    </li>
-  `).join('');
+  const itemsHtml = populatedOrder.items.map(item => {
+    const foodName = item.food_id?.name || 'Producto no disponible';
+    const unitPrice = item.food_id?.price ?? 0;
+    return `
+      <li>
+        <strong>Ítem:</strong> ${foodName}<br>
+        <strong>Cantidad:</strong> ${item.quantity}<br>
+        <strong>Precio unitario:</strong> C$${unitPrice.toFixed(2)}<br>
+        <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
+      </li>
+    `;
+  }).join('');
 
-  // Correo que se envía al email de la cafetería
   const cafeteriaMailOptions = {
     from: '"FASTY" <no-reply@fasty.com>',
     to: cafeteriaEmail,
@@ -88,9 +83,9 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
     `
   };
 
-  // Enviar el correo
   await transporter.sendMail(cafeteriaMailOptions);
 };
+
 
 
 // Crear nueva orden
