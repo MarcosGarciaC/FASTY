@@ -3,7 +3,8 @@ import './Order.css';
 import { StoreContext } from '../../context/StoreContext';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash, faInfoCircle, faUserTag } from '@fortawesome/free-solid-svg-icons';
+import { faTrash, faInfoCircle, faUserTag, faTimes, faCheck } from '@fortawesome/free-solid-svg-icons';
+import { useNavigate } from 'react-router-dom';
 
 const Order = () => {
   const { url } = useContext(StoreContext);
@@ -11,8 +12,27 @@ const Order = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showCancelled, setShowCancelled] = useState(false);
+  const [isCancelDisabled, setIsCancelDisabled] = useState(false); // Estado para deshabilitar el botón
+  const [showCancelModal, setShowCancelModal] = useState(false); // Estado para el modal
+  const [cancelReason, setCancelReason] = useState(''); // Motivo de cancelación
+  const [orderToCancel, setOrderToCancel] = useState(null); // Orden a cancelar
 
   const user_id = localStorage.getItem('user_id');
+  const navigate = useNavigate();
+
+  // Calcular si el botón debe deshabilitarse después de 5 minutos
+  useEffect(() => {
+    orders.forEach(order => {
+      if (order.pickup_time) {
+        const now = new Date();
+        const pickup = new Date(order.pickup_time);
+        const fiveMinutes = 5 * 60 * 1000;
+        if (now > pickup + fiveMinutes) {
+          setIsCancelDisabled(true);
+        }
+      }
+    });
+  }, [orders]);
 
   const fetchUserOrders = async () => {
     try {
@@ -108,11 +128,68 @@ const Order = () => {
         )}
 
         <div className="order-total">
+          <button
+            className="cancel-order-button"
+            onClick={() => handleCancelOrder(order._id)}
+            disabled={isCancelDisabled || order.status !== 'pending' || !order._id}
+          >
+            Cancelar Orden
+          </button>
           <strong>Total:</strong> C${order.total_amount.toFixed(2)}
         </div>
       </div>
     </div>
   );
+
+  // Función para manejar la cancelación de la orden
+  const handleCancelOrder = async (orderId) => {
+    if (!orderId || typeof orderId !== 'string' || orderId === '[object Object]') {
+      alert('Error: No se pudo obtener el ID de la orden. Por favor, verifica que la orden se haya cargado correctamente.');
+      console.error('Invalid orderId:', orderId);
+      return;
+    }
+
+    setOrderToCancel(orderId);
+    setShowCancelModal(true);
+  };
+
+  // Función para confirmar la cancelación
+  const confirmCancelOrder = async () => {
+    if (!cancelReason?.trim()) {
+      alert('Debe proporcionar un motivo para cancelar la orden.');
+      return;
+    }
+
+    try {
+      console.log('Cancelando orden con ID:', orderToCancel);
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/${orderToCancel}/cancel`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ cancel_reason: cancelReason }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Error ${response.status}: ${errorText || 'No se pudo conectar con el servidor'}`);
+      }
+
+      const result = await response.json();
+      if (result.success) {
+        alert('Orden cancelada exitosamente.');
+        setShowCancelModal(false);
+        setCancelReason('');
+        setOrderToCancel(null);
+        fetchUserOrders(); // Recargar las órdenes después de cancelar
+      } else {
+        alert(`Error al cancelar la orden: ${result.message}`);
+      }
+    } catch (error) {
+      console.error('Error cancelling order:', error);
+      alert(`Error al cancelar la orden: ${error.message || 'No se pudo conectar con el servidor. Verifica que el servidor esté corriendo.'}`);
+    }
+  };
 
   if (!user_id) {
     return (
@@ -188,6 +265,40 @@ const Order = () => {
               {cancelledOrders.map(renderOrderCard)}
             </div>
           )}
+        </div>
+      )}
+
+      {showCancelModal && (
+        <div className="cancel-modal-overlay">
+          <div className="cancel-modal">
+            <h3>Cancelar Orden</h3>
+            <p>Por favor ingrese la razón de cancelación:</p>
+            <textarea
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Ej: Me he equivocado al ordenar..."
+              rows={3}
+              className="cancel-reason-input"
+            />
+            <div className="modal-actions">
+              <button
+                onClick={() => {
+                  setShowCancelModal(false);
+                  setCancelReason('');
+                  setOrderToCancel(null);
+                }}
+                className="cancel-btn"
+              >
+                <FontAwesomeIcon icon={faTimes} /> Cancelar
+              </button>
+              <button
+                onClick={confirmCancelOrder}
+                className="confirm-btn"
+              >
+                <FontAwesomeIcon icon={faCheck} /> Confirmar
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
