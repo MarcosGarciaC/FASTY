@@ -1,21 +1,21 @@
 .discount-carousel-container {
   padding: 0.8rem 0.4rem;
-  background-color: #f8f8f8;
-  border-radius: 8px;
+  background-color: whitesmoke;
+  border-radius: 250px 0 250px 0;
 }
 
 .carousel-title {
-  font-size: 1rem;
+  font-size: 1.5rem;
   font-weight: 500;
-  color: #333;
-  margin-bottom: 0.3rem;
+  color: black;
+  margin-bottom: 1rem;
   padding-left: 0.3rem;
   line-height: 1.2;
 }
 
 .carousel-items {
   display: flex;
-  gap: 0.6rem;
+  gap: 1.2rem;
   overflow-x: auto;
   padding-bottom: 0.2rem;
   scrollbar-width: none; /* Firefox */

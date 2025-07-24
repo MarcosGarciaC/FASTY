@@ -7,14 +7,14 @@ import ComboCarrusel from '../ComboCarrusel/ComboCarrusel';
 import FDayCarrusel from '../FDayCarrusel/FDayCarrusel';
 
 const FoodDisplay = ({ cafeteriaId }) => {
-  const { food_list } = useContext(StoreContext);
+  const { food_list, userRole } = useContext(StoreContext);
   const [selectedCategories, setSelectedCategories] = useState(['Menú']);
   const [searchTerm, setSearchTerm] = useState('');
   
   // Obtener usuario del localStorage
   const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
-  const userRole = user?.role || null;
-  const isLoggedIn = !!user; // Verifica si el usuario está logueado
+  const userRoleFromStorage = user?.role || null;
+  const isLoggedIn = !!user;
 
   useEffect(() => {
     if (cafeteriaId !== "All") {
@@ -66,6 +66,35 @@ const FoodDisplay = ({ cafeteriaId }) => {
     return acc;
   }, {});
 
+  // Check if carousels have content (replicating logic from carousel components)
+  const showCarousels = isLoggedIn && selectedCategories.includes('Menú');
+
+  // DiscountCarrusel logic
+  const hasDiscounts = food_list.some(
+    (food) =>
+      food.is_discount_available &&
+      food.cafeteria_id === cafeteriaId &&
+      food.discount_percentage > 0 &&
+      Array.isArray(food.public_discount_goal) &&
+      (userRoleFromStorage ? food.public_discount_goal.includes(userRoleFromStorage) : false)
+  );
+
+  // ComboCarrusel logic
+  const hasCombos = food_list.some(
+    (item) => item.category === 'Combo' && item.cafeteria_id === cafeteriaId
+  );
+
+  // FDayCarrusel logic
+  const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const today = days[new Date().getDay()];
+  const hasFDay = food_list.some((item) => {
+    const isFDayForCafeteria = item.cafeteria_id === cafeteriaId;
+    const isAvailableToday = 
+      (item.available_days && item.available_days.length > 0 && item.available_days.includes(today)) ||
+      (item.is_menu_of_the_day && (item.available_days.length === 0 || !item.available_days));
+    return isFDayForCafeteria && isAvailableToday;
+  });
+
   return (
     <div className='food-display' id='food-display'>
       <div className='food-display-container'>
@@ -111,9 +140,9 @@ const FoodDisplay = ({ cafeteriaId }) => {
           </div>
         </div>
         <div className='food-display-content'>
-          {isLoggedIn && <FDayCarrusel cafeteriaId={cafeteriaId}/>}
-          {isLoggedIn && <DiscountCarrusel cafeteriaId={cafeteriaId} />}
-          {isLoggedIn && <ComboCarrusel cafeteriaId={cafeteriaId}/>}
+          {showCarousels && hasFDay && <FDayCarrusel cafeteriaId={cafeteriaId} />}
+          {showCarousels && hasDiscounts && <DiscountCarrusel cafeteriaId={cafeteriaId} />}
+          {showCarousels && hasCombos && <ComboCarrusel cafeteriaId={cafeteriaId} />}
           {Object.keys(foodByCategory).length === 0 ? (
             <p>No hay elementos disponibles en este cafetín.</p>
           ) : (
@@ -134,7 +163,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
                       discount={
                         isLoggedIn && 
                         item.is_discount_available && 
-                        item.public_discount_goal?.includes(userRole)
+                        item.public_discount_goal?.includes(userRoleFromStorage)
                           ? {
                               amount: item.discount_percentage,
                               targets: item.public_discount_goal
