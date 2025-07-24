@@ -406,7 +406,7 @@ export const updateOrderStatus = async (req, res) => {
 
 export const getOrdersByUser = async (req, res) => {
   try {
-    const { user_id, user_role } = req.body;
+    const { user_id, role: user_role } = req.body;
 
     if (!user_id || !user_role) {
       return res.status(400).json({
