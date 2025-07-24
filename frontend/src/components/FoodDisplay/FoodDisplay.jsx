@@ -10,7 +10,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
   const { food_list, userRole } = useContext(StoreContext);
   const [selectedCategories, setSelectedCategories] = useState(['Menú']);
   const [searchTerm, setSearchTerm] = useState('');
-  
+
   // Obtener usuario del localStorage
   const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
   const userRoleFromStorage = user?.role || null;
@@ -31,11 +31,18 @@ const FoodDisplay = ({ cafeteriaId }) => {
     );
   }
 
-  const desktopCategories = [...new Set(
+  // Define a logical order for categories
+  const categoryOrder = ['Menú', 'Almuerzo', 'Combo', 'Reposteria', 'Snack', 'Bebida', 'Uncategorized'];
+  const availableCategories = [...new Set(
     food_list
       .filter(item => item.cafeteria_id === cafeteriaId)
       .map(item => item.category || 'Uncategorized')
-  )].sort();
+  )].filter(category => categoryOrder.includes(category));
+
+  // Sort categories based on the defined order
+  const desktopCategories = availableCategories.sort((a, b) => 
+    categoryOrder.indexOf(a) - categoryOrder.indexOf(b)
+  );
 
   const handleCategoryChange = (category) => {
     if (category === 'Menú') {
@@ -66,7 +73,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
     return acc;
   }, {});
 
-  // Check if carousels have content (replicating logic from carousel components)
+  // Check if carousels have content
   const showCarousels = isLoggedIn && selectedCategories.includes('Menú');
 
   // DiscountCarrusel logic
@@ -124,7 +131,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
                   Menú
                 </span>
                 <span className='filter-separator'>|</span>
-                {desktopCategories.map((category, index) => (
+                {desktopCategories.filter(cat => cat !== 'Menú').map((category, index) => (
                   <span
                     key={index}
                     className={`filter-item ${selectedCategories.includes(category) ? 'selected' : ''}`}
@@ -146,7 +153,9 @@ const FoodDisplay = ({ cafeteriaId }) => {
           {Object.keys(foodByCategory).length === 0 ? (
             <p>No hay elementos disponibles en este cafetín.</p>
           ) : (
-            Object.keys(foodByCategory).sort().map((category, index) => (
+            Object.keys(foodByCategory).sort((a, b) => 
+              categoryOrder.indexOf(a) - categoryOrder.indexOf(b)
+            ).map((category, index) => (
               <div key={index} className='food-display-category'>
                 <h3 className='food-display-category-title'>{category}</h3>
                 <div className='food-display-list'>
@@ -170,6 +179,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
                             }
                           : null
                       }
+                      preparation_time={item.preparation_time} // Pass preparation_time
                     />
                   ))}
                 </div>
