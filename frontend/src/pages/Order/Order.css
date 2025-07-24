@@ -424,21 +424,6 @@ body {
   background-color: #c53030;
 }
 
-.original-price {
-  text-decoration: line-through;
-  color: #999;
-  margin-right: 4px;
-}
-
-.discounted-price {
-  color: #28a745; /* verde */
-  font-weight: bold;
-}
-
-.order-item span {
-  display: inline-block;
-  min-width: 150px;
-}
 
 @media (max-width: 768px) {
   .order-container {

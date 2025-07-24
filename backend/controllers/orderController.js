@@ -406,7 +406,8 @@ export const updateOrderStatus = async (req, res) => {
 
 export const getOrdersByUser = async (req, res) => {
   try {
-    const { user_id, role: user_role } = req.body;
+    const user_id = req.params.id;
+    const user_role = req.query.role; // <- si lo mandas como query param
 
     if (!user_id || !user_role) {
       return res.status(400).json({
@@ -420,7 +421,6 @@ export const getOrdersByUser = async (req, res) => {
       .populate('cafeteria_id', 'name')
       .populate('items.food_id');
 
-    // Aplicar el cálculo del precio con descuento por cada ítem
     const ordersWithDiscount = orders.map(order => {
       const updatedItems = order.items.map(item => {
         const food = item.food_id;
@@ -450,13 +450,12 @@ export const getOrdersByUser = async (req, res) => {
     });
 
     res.json({ success: true, data: ordersWithDiscount });
+
   } catch (error) {
     console.log(error);
     res.status(500).json({ success: false, message: "Error fetching user orders" });
   }
 };
-
-
 
 
 // Cancelar órdenes expiradas (para ejecutar periódicamente)
