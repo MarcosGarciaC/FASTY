@@ -411,7 +411,7 @@ export const getOrdersByUser = async (req, res) => {
       return res.status(400).json({ success: false, message: "user_id is required" });
     }
     const orders = await orderModel.find({ user_id })
-      .populate('user_id', 'name email')
+      .populate('user_id', 'name email role')
       .populate('cafeteria_id', 'name')
       .populate({
   path: 'items.food_id',
