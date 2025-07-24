@@ -407,23 +407,60 @@ export const updateOrderStatus = async (req, res) => {
 export const getOrdersByUser = async (req, res) => {
   try {
     const { user_id } = req.body;
+
     if (!user_id) {
       return res.status(400).json({ success: false, message: "user_id is required" });
     }
+
+    // Obtener las órdenes y popular el rol del usuario
     const orders = await orderModel.find({ user_id })
       .populate('user_id', 'name email role')
       .populate('cafeteria_id', 'name')
-      .populate({
-  path: 'items.food_id',
-  select: 'name price discount_percentage is_discount_available public_discount_goal'
-})
-      .sort({ createdAt: -1 }); // Ordenar por fecha de creación descendente
-    res.json({ success: true, data: orders });
+      .populate('items.food_id', 'name price is_discount_available public_discount_goal discount_value')
+      .sort({ createdAt: -1 });
+
+    // Aplicar descuento en cada item si corresponde
+    const ordersWithDiscount = orders.map(order => {
+      const userRole = order.user_id?.role;
+
+      const updatedItems = order.items.map(item => {
+        const food = item.food_id;
+
+        if (
+          food?.is_discount_available &&
+          food.public_discount_goal.includes(userRole)
+        ) {
+          const discount = food.discount_value || 0;
+          const discountedPrice = food.price - (food.price * (discount / 100));
+          // Clonar item con precio descontado
+          return {
+            ...item._doc,
+            food_id: {
+              ...food._doc,
+              discounted_price: discountedPrice.toFixed(2), 
+            }
+          };
+        }
+
+        // Si no hay descuento
+        return item;
+      });
+
+      // Clonar la orden con items actualizados
+      return {
+        ...order._doc,
+        items: updatedItems
+      };
+    });
+
+    res.json({ success: true, data: ordersWithDiscount });
+
   } catch (error) {
-    console.log(error);
+    console.error(error);
     res.status(500).json({ success: false, message: "Error fetching user orders" });
   }
 };
+
 
 // Cancelar órdenes expiradas (para ejecutar periódicamente)
 export const cancelExpiredOrders = async () => {
