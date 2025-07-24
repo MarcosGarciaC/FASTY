@@ -93,7 +93,7 @@ export const createOrder = async (req, res) => {
   try {
     const items = req.body.items;
 
-    // Validar disponibilidad antes de crear la orden
+    // Validar disponibilidad
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);
       if (!food || !food.is_available) {
@@ -107,12 +107,25 @@ export const createOrder = async (req, res) => {
       }
     }
 
+    // Calcular total con descuentos
+    let total_amount = 0;
+    const updatedItems = await Promise.all(items.map(async (item) => {
+      const food = await foodModel.findById(item.food_id);
+      let itemPrice = food.price * item.quantity;
+      if (food.is_discount_available && food.discount_percentage > 0) {
+        const discount = itemPrice * (food.discount_percentage / 100);
+        itemPrice -= discount;
+      }
+      total_amount += itemPrice;
+      return { ...item, price: itemPrice }; // Actualizar precio con descuento
+    }));
+
     // Crear la orden
     const order = new orderModel({
       user_id: req.body.user_id,
       cafeteria_id: req.body.cafeteria_id,
-      items,
-      total_amount: req.body.total_amount,
+      items: updatedItems,
+      total_amount,
       pickup_time: req.body.pickup_time,
       payment_method: req.body.payment_method,
       confirmation_code: req.body.confirmation_code,
@@ -123,7 +136,7 @@ export const createOrder = async (req, res) => {
     await order.save();
 
     // Descontar cantidades del inventario
-    for (const item of items) {
+    for (const item of updatedItems) {
       await foodModel.findByIdAndUpdate(
         item.food_id,
         { $inc: { daily_quantity: -item.quantity } }

@@ -104,11 +104,17 @@ const Order = () => {
           <h4>Items:</h4>
           <ul>
             {order.items.map((item, index) => (
-              <li key={index}>
-                <span>{item.food_id?.name || 'Item desconocido'} (x{item.quantity})</span>
-                <span>C${(item.food_id?.price * item.quantity).toFixed(2)}</span>
-              </li>
-            ))}
+  <li key={index}>
+    <span>{item.food_id?.name || 'Item desconocido'} (x{item.quantity})</span>
+    <span>
+      C${(
+        item.food_id?.discount_percentage && item.food_id.is_discount_available
+          ? (item.food_id.price * item.quantity * (1 - item.food_id.discount_percentage / 100)).toFixed(2)
+          : (item.food_id?.price * item.quantity).toFixed(2)
+      )}
+    </span>
+  </li>
+))}
           </ul>
         </div>
 
