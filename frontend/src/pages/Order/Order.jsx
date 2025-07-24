@@ -37,8 +37,10 @@ const Order = () => {
   const fetchUserOrders = async () => {
     try {
       const response = await axios.post(`${url}/api/order/user`, { user_id });
-      if (response.data.success) {
-        setOrders(response.data.data);
+      const res = await axios.get(`${API}/order/user/${userId}?role=${userRole}`);
+
+      if (res.data.success) {
+        setOrders(res.data.data);
       } else {
         setError('No se pudieron obtener las órdenes');
       }
