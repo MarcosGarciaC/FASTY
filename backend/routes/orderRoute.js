@@ -16,6 +16,5 @@ orderRouter.get("/cafeteria/:cafeteria_id", getOrdersByCafeteria);
 orderRouter.patch("/:order_id/status", updateOrderStatus);
 orderRouter.get("/:order_id", getOrderDetails);
 orderRouter.post("/user", getOrdersByUser);
-orderRouter.get('/user/:id', getOrdersByUser);
 orderRouter.patch("/:order_id/cancel",cancelOrder);
 export default orderRouter;
