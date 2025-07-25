@@ -13,7 +13,7 @@
 
 .explore-buss__container {
   display: flex;
-  flex-direction: row; /* Keep row layout for all screen sizes */
+  flex-direction: row;
   gap: 40px;
   align-items: flex-start;
 }
@@ -39,14 +39,42 @@
 .explore-buss__details {
   width: 320px;
   padding: 20px 0;
-  flex-shrink: 0; /* Prevent details from shrinking */
+  flex-shrink: 0;
+  position: relative;
+}
+
+.explore-buss__back-button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  color: #333;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.explore-buss__back-button i {
+  font-size: 1.4rem;
+}
+
+.explore-buss__back-button span {
+  font-weight: 500;
+}
+
+.explore-buss__back-button:hover {
+  color: #F4BD20;
 }
 
 .explore-buss__details h2 {
   font-size: 1.6rem;
   color: #262626;
   font-weight: 400;
-  margin: 0 0 20px;
+  margin: 30px 0 20px;
 }
 
 .explore-buss__description,
@@ -157,18 +185,27 @@
 
 @media (max-width: 768px) {
   .explore-buss__container {
-    flex-direction: row; /* Ensure row layout even on mobile */
-    gap: 20px; /* Reduce gap for smaller screens */
+    flex-direction: row;
+    gap: 20px;
   }
 
   .explore-buss__details {
     width: 100%;
-    max-width: 200px; /* Reduce width for mobile */
+    max-width: 200px;
     padding: 15px 0;
+  }
+
+  .explore-buss__back-button {
+    font-size: 0.9rem;
+  }
+
+  .explore-buss__back-button i {
+    font-size: 1.2rem;
   }
 
   .explore-buss__details h2 {
     font-size: 1.4rem;
+    margin: 25px 0 15px;
   }
 
   .explore-buss__description,

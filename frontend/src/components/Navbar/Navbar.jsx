@@ -16,6 +16,7 @@ const Navbar = ({ setShowLogin }) => {
     localStorage.removeItem("token");
     localStorage.removeItem("user_id"); // Agregado para mantener consistencia con Order.jsx
     setToken("");
+    localStorage.clear();
     alert('Cierre de sesión exitoso');
     setTimeout(() => {
       window.location.reload();
@@ -68,31 +69,35 @@ const Navbar = ({ setShowLogin }) => {
         )}
 
         <ul className='navbar-actions'>
-          <li className='action-item cart-item'>
-            <div className={getTotalCartAmount() === 0 ? "" : "notification-dot"}></div>
-            <Link to="/cart" className="action-button">
-              <i className="fa-solid fa-cart-shopping"></i>
-              <span>Carrito</span>
-            </Link>
-          </li>
-          <li className='action-item cart-item'>
-           <Link to="/orders" className="action-button">
-              <i className="fa-solid fa-bag-shopping"></i>
-              <span>Ordenes</span>
-            </Link>
-          </li>
+          {token && (
+            <>
+              <li className='action-item cart-item'>
+                <div className={getTotalCartAmount() === 0 ? "" : "notification-dot"}></div>
+                <Link to="/cart" className="action-button">
+                  <i className="fa-solid fa-cart-shopping"></i>
+                  <span>Carrito</span>
+                </Link>
+              </li>
+              <li className='action-item cart-item'>
+                <Link to="/orders" className="action-button">
+                  <i className="fa-solid fa-bag-shopping"></i>
+                  <span>Ordenes</span>
+                </Link>
+              </li>
+            </>
+          )}
           <li className='action-item'>
             {!token ? (
               <button className='action-button' onClick={() => setShowLogin(true)}>
                 <i className="fa-regular fa-user"></i>
-                <span>Profile</span>
+                <span>Iniciar sesión</span>
               </button>
             ) : (
               <div className='navbar-profile'>
                 <i className="fa-regular fa-user"></i>
                 <ul className="nav-profile-dropdown">
                   <li onClick={() => navigate('/profile-info')}>
-                    <i class="fa-solid fa-circle-info"></i>
+                    <i className="fa-solid fa-circle-info"></i>
                     <p>Información de perfil</p>
                   </li>
                   <hr />
