@@ -78,80 +78,96 @@ const Order = () => {
     }
   };
 
-  const renderOrderCard = (order) => (
-  <div key={order._id} className={`order-card ${order.status}`}>
-    <div className="order-card-header">
-      <div>
-        <h3>Orden #{order.confirmation_code}</h3>
-        <p className="order-date">
-          {new Date(order.createdAt).toLocaleDateString()} - {new Date(order.pickup_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </p>
-      </div>
-      <span className="order-status">
-        {getStatusText(order.status)}
-      </span>
-    </div>
-    
-    <div className="order-card-body">
-      <div className="order-info-row">
-        <p><strong>Cafetería:</strong> {order.cafeteria_id?.name || 'Desconocida'}</p>
-        <p><strong>Rol:</strong> <span className={`user-role ${order.user_id?.role || 'unknown'}`}>
-          <FontAwesomeIcon icon={faUserTag} /> {getRoleName(order.user_id?.role)}
-        </span></p>
-      </div>
+  const renderOrderCard = (order) => {
+  console.log('Order data:', order); // Depuración completa del objeto
+  const createdAtRaw = order.createdAt || '';
+  const pickupTimeRaw = order.pickup_time || '';
+  const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
+  const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
+  console.log('CreatedAt raw:', createdAtRaw, 'Parsed:', createdAt, 'PickupTime raw:', pickupTimeRaw, 'Parsed:', pickupTime);
 
-      <div className="order-items">
-        <h4>Items:</h4>
-        <ul>
-          {order.items.map((item, index) => {
-            const food = item.food_id || {};
-            const isDiscountApplicable = food.is_discount_available && 
-              food.public_discount_goal?.includes(order.user_id?.role);
-            const basePrice = food.price || 0;
-            const itemPrice = isDiscountApplicable
-              ? basePrice * (1 - (food.discount_percentage || 0) / 100)
-              : basePrice;
-            const totalItemPrice = (itemPrice * item.quantity).toFixed(2);
+  const createdAtStr = createdAt && !isNaN(createdAt) 
+    ? createdAt.toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica' }) 
+    : 'Fecha no disponible';
+  const pickupTimeStr = pickupTime && !isNaN(pickupTime) 
+    ? pickupTime.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Costa_Rica' }) 
+    : 'Hora no disponible';
 
-            return (
-              <li key={index}>
-                <span>{food.name || 'Item desconocido'} (x{item.quantity})</span>
-                <span>C${totalItemPrice}</span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      {order.feedback && (
-        <p className="order-feedback">
-          <strong>Notas:</strong> {order.feedback}
-        </p>
-      )}
-
-      {order.status === 'cancelled' && (
-        <div className="order-cancel-reason">
-          <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
-          <div>
-            <strong>Motivo de cancelación:</strong>
-            <p>{order.cancel_reason || 'No especificado por el vendedor'}</p>
-          </div>
+  return (
+    <div key={order._id} className={`order-card ${order.status}`}>
+      <div className="order-card-header">
+        <div>
+          <h3>Orden #{order.confirmation_code}</h3>
+          <p className="order-date">
+            {createdAtStr} - {pickupTimeStr}
+          </p>
         </div>
-      )}
+        <span className="order-status">
+          {getStatusText(order.status)}
+        </span>
+      </div>
+      
+      <div className="order-card-body">
+        <div className="order-info-row">
+          <p><strong>Cafetería:</strong> {order.cafeteria_id?.name || 'Desconocida'}</p>
+          <p><strong>Rol:</strong> <span className={`user-role ${order.user_id?.role || 'unknown'}`}>
+            <FontAwesomeIcon icon={faUserTag} /> {getRoleName(order.user_id?.role)}
+          </span></p>
+        </div>
 
-      <div className="order-total">
-        <button
-          className="cancel-order-button"
-          onClick={() => handleCancelOrder(order._id)}
-          disabled={isCancelDisabled || order.status !== 'pending' || !order._id}
-        >
-          Cancelar Orden
-        </button>
-        <strong>Total:</strong> C${order.total_amount.toFixed(2)}
+        <div className="order-items">
+          <h4>Items:</h4>
+          <ul>
+            {order.items.map((item, index) => {
+              const food = item.food_id || {};
+              const isDiscountApplicable = food.is_discount_available && 
+                food.public_discount_goal?.includes(order.user_id?.role);
+              const basePrice = food.price || 0;
+              const itemPrice = isDiscountApplicable
+                ? basePrice * (1 - (food.discount_percentage || 0) / 100)
+                : basePrice;
+              const totalItemPrice = (itemPrice * item.quantity).toFixed(2);
+
+              return (
+                <li key={index}>
+                  <span>{food.name || 'Item desconocido'} (x{item.quantity})</span>
+                  <span>C${totalItemPrice}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {order.feedback && (
+          <p className="order-feedback">
+            <strong>Notas:</strong> {order.feedback}
+          </p>
+        )}
+
+        {order.status === 'cancelled' && (
+          <div className="order-cancel-reason">
+            <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
+            <div>
+              <strong>Motivo de cancelación:</strong>
+              <p>{order.cancel_reason || 'No especificado por el vendedor'}</p>
+            </div>
+          </div>
+        )}
+
+        <div className="order-total">
+          <button
+            className="cancel-order-button"
+            onClick={() => handleCancelOrder(order._id)}
+            disabled={isCancelDisabled || order.status !== 'pending' || !order._id}
+          >
+            Cancelar Orden
+          </button>
+          <strong>Total:</strong> C${order.total_amount.toFixed(2)}
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 
   // Función para manejar la cancelación de la orden

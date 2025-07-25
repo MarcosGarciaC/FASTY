@@ -6,7 +6,7 @@ const orderSchema = new Schema({
 
   user_id: {
     type: Types.ObjectId,
-    ref: 'user', // Referencia exacta al modelo
+    ref: 'user',
     required: true
   },
 
@@ -109,7 +109,16 @@ const orderSchema = new Schema({
   }
 
 }, {
-  toJSON: { virtuals: true },
+  toJSON: { 
+    virtuals: true,
+    transform: (doc, ret) => {
+      // Asegurar que las fechas se serialicen como ISO strings
+      ret.created_at = ret.created_at ? ret.created_at.toISOString() : null;
+      ret.pickup_time = ret.pickup_time ? ret.pickup_time.toISOString() : null;
+      ret.updated_at = ret.updated_at ? ret.updated_at.toISOString() : null;
+      return ret;
+    }
+  },
   toObject: { virtuals: true }
 });
 
@@ -138,6 +147,11 @@ orderSchema.virtual('time_remaining').get(function() {
   
   return `${hours}h ${minutes}m`;
 });
+
+// Método para depuración (opcional)
+orderSchema.methods.debugDates = function() {
+  console.log('Debug Dates - created_at:', this.created_at, 'pickup_time:', this.pickup_time);
+};
 
 const Order = mongoose.models.order || mongoose.model('order', orderSchema);
 

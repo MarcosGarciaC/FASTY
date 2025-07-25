@@ -142,13 +142,19 @@ export const createOrder = async (req, res) => {
       return { ...item, price: itemPrice }; // Guardar el precio unitario descontado
     }));
 
+    // Convertir pickup_time a Date explícitamente
+    const pickupTime = req.body.pickup_time ? new Date(req.body.pickup_time) : new Date();
+    if (isNaN(pickupTime.getTime())) {
+      return res.status(400).json({ success: false, message: "Formato de hora de recogida inválido" });
+    }
+
     // Crear la orden
     const order = new orderModel({
       user_id: userId,
       cafeteria_id: req.body.cafeteria_id,
       items: updatedItems,
       total_amount,
-      pickup_time: req.body.pickup_time,
+      pickup_time: pickupTime, // Usar el objeto Date convertido
       payment_method: req.body.payment_method,
       confirmation_code: req.body.confirmation_code,
       rating: req.body.rating,
