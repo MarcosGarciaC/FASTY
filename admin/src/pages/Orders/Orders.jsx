@@ -143,11 +143,18 @@ const Orders = () => {
   // Función para renderizar cada orden
   const renderOrder = (order) => {
   console.log('Order data:', order); // Depuración completa del objeto
-  const createdAtRaw = order.createdAt || '';
-  const pickupTimeRaw = order.pickup_time || '';
+  const createdAtRaw = order.created_at || ''; // Usar created_at
+  const pickupTimeRaw = order.pickup_time || ''; // Usar pickup_time
   const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
   const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
   console.log('CreatedAt raw:', createdAtRaw, 'Parsed:', createdAt, 'PickupTime raw:', pickupTimeRaw, 'Parsed:', pickupTime);
+
+  // Verificación adicional
+  if (!createdAtRaw || !pickupTimeRaw) {
+    console.error('Warning: created_at or pickup_time are missing or empty:', order);
+  } else if (!createdAt || !pickupTime || isNaN(createdAt) || isNaN(pickupTime)) {
+    console.error('Error parsing dates:', { createdAt, pickupTime });
+  }
 
   const createdAtStr = createdAt && !isNaN(createdAt) 
     ? createdAt.toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica' }) 
