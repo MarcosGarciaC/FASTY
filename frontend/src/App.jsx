@@ -14,6 +14,7 @@ import VerifyEmail from './components/VerifyEmail/VerifyEmail';
 import ProfileInfo from './components/ProfileInfo/ProfileInfo';
 import ForgotPassword from './components/ForgotPassword/ForgotPassword';
 import ResetPassword from './components/ResetPassword/ResetPassword';
+import CafeteriaDetails from './pages/CafeteriaDetails/CafeteriaDetails';
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -36,14 +37,13 @@ const App = () => {
 
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/cafeteria/:cafeteriaId" element={<CafeteriaDetails />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/order" element={<PlaceOrder />} />
           <Route path="/orders" element={<Order />} />
           <Route path="/order-confirmation" element={<OrderConfirmation />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/profile-info" element={<ProfileInfo />} />
-
-          {/* Rutas para recuperación de contraseña */}
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
         </Routes>

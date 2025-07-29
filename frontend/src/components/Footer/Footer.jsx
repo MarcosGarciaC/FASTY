@@ -21,15 +21,15 @@ const Footer = () => {
             <li><a href='#'>Acerca de nosotros</a></li>
             <li><a href='#'>Preguntas frecuentes</a></li>
             <li><a href='#'>Consultas y seguridad</a></li>
-            <li><a href='#'>FASTY para todos</a></li>
+           {/* <li><a href='#'>FASTY para todos</a></li> */}
           </ul>
         </div>
         <div className="footer-content-right">
           <h3>Colabora con FASTY</h3>
           <ul>
             <li><a href='#'>Trabaja con nosotros</a></li>
-            <li><a href='#'>Franquicias</a></li>
-            <li><a href='#'>Conviértete en repartidor</a></li>
+            {/*<li><a href='#'>Franquicias</a></li>
+            <li><a href='#'>Conviértete en repartidor</a></li>*/}
           </ul>   
         </div>
         <div className='footer-content-legal'>
