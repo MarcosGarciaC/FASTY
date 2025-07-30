@@ -15,6 +15,7 @@ import ProfileInfo from './components/ProfileInfo/ProfileInfo';
 import ForgotPassword from './components/ForgotPassword/ForgotPassword';
 import ResetPassword from './components/ResetPassword/ResetPassword';
 import CafeteriaDetails from './pages/CafeteriaDetails/CafeteriaDetails';
+import AboutUs from './pages/AboutUs/AboutUs';
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -46,6 +47,7 @@ const App = () => {
           <Route path="/profile-info" element={<ProfileInfo />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/about-us" element={<AboutUs/>} />
         </Routes>
       </div>
 
