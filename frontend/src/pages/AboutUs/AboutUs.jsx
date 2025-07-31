@@ -5,14 +5,27 @@ import './AboutUs.css';
 const AboutUs = () => {
   return (
     <div className="about-us">
-      <div className="container">
-        {/* Header */}
-        <header className="header">
-          <h1>Acerca de FASTY</h1>
-          <p>Tu solución rápida para preordenar en cafetines de la UNI en Nicaragua</p>
-        </header>
+      {/* Encabezado de Delivery */}
+      <header className="delivery-header">
+        <div className="header-content">
+          <div className="logo-speed">
+            <h1>FASTY</h1>
+            <div className="speed-indicator">
+              <div className="speed-line"></div>
+              <div className="speed-dots">
+                <span className="dot"></span>
+                <span className="dot"></span>
+                <span className="dot"></span>
+              </div>
+            </div>
+          </div>
+          <p className="header-tagline">Velocidad • Confianza • Eficiencia</p>
+          <p className="header-subtitle">Delivery académico inteligente</p>
+        </div>
+      </header>
 
-        {/* Description */}
+      <div className="container">
+        {/* Descripción */}
         <section className="section">
           <h2>¿Qué es FASTY?</h2>
           <p>
@@ -20,7 +33,7 @@ const AboutUs = () => {
           </p>
         </section>
 
-        {/* Mission */}
+        {/* Misión */}
         <section className="section">
           <h2>Misión</h2>
           <p>
@@ -28,7 +41,7 @@ const AboutUs = () => {
           </p>
         </section>
 
-        {/* Vision */}
+        {/* Visión */}
         <section className="section">
           <h2>Visión</h2>
           <p>
@@ -36,7 +49,7 @@ const AboutUs = () => {
           </p>
         </section>
 
-        {/* Values */}
+        {/* Valores */}
         <section className="section">
           <h2>Valores</h2>
           <div className="values-grid">
@@ -70,7 +83,7 @@ const AboutUs = () => {
           </div>
         </section>
 
-        {/* Call to Action */}
+        {/* Llamado a la acción */}
         <section className="cta">
           <h2>¡Únete a la experiencia FASTY!</h2>
           <Link to="/" className="cta-button">

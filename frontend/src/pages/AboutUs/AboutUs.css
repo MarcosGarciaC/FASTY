@@ -1,49 +1,145 @@
+/* Estilos generales */
 .about-us {
   min-height: 100vh;
   background-color: #f9fafb;
-  padding: 2rem 1rem;
-  font-family: Arial, sans-serif;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 }
 
 .container {
   max-width: 1200px;
   margin: 0 auto;
+  padding: 0 1rem 3rem;
 }
 
-.header {
+/* Encabezado de Delivery */
+.delivery-header {
+  background: linear-gradient(135deg, #ffc107 0%, #f4b701 100%);
+  padding: 2.5rem 1rem;
+  color: white;
+  margin-bottom: 2rem;
+  position: relative;
+  overflow: hidden;
   text-align: center;
-  margin-bottom: 3rem;
+  border-radius: 0px 500px 100px 0px;
 }
 
-.header h1 {
-  font-size: 2.5rem;
-  color: #1a202c;
+.delivery-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.header-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 2;
+}
+
+.logo-speed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   margin-bottom: 1rem;
 }
 
-.header p {
-  font-size: 1.125rem;
-  color: #4a5568;
-  max-width: 600px;
-  margin: 0 auto;
+.delivery-header h1 {
+  font-size: 2.8rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 0.5rem;
+  color: white;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+.speed-indicator {
+  width: 120px;
+  margin-top: 0.5rem;
+}
+
+.speed-line {
+  height: 2px;
+  background: white;
+  position: relative;
+}
+
+.speed-dots {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  background: white;
+  border-radius: 50%;
+  opacity: 0;
+  animation: pulse 1.5s infinite ease-in-out;
+}
+
+.dot:nth-child(1) { animation-delay: 0.1s; }
+.dot:nth-child(2) { animation-delay: 0.3s; }
+.dot:nth-child(3) { animation-delay: 0.5s; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.header-tagline {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  margin-bottom: 0.5rem;
+  color: rgba(255, 255, 255, 0.9);
+  text-transform: uppercase;
+}
+
+.header-subtitle {
+  font-size: 1.2rem;
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 500px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+/* Secciones de contenido */
 .section {
   margin-bottom: 3rem;
 }
 
 .section h2 {
-  font-size: 1.875rem;
+  font-size: 1.75rem;
   color: #1a202c;
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
+  position: relative;
+  display: inline-block;
+}
+
+.section h2:after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -8px;
+  width: 50px;
+  height: 3px;
+  opacity: 0.7;
 }
 
 .section p {
-  font-size: 1rem;
+  font-size: 1.05rem;
   color: #4a5568;
-  line-height: 1.6;
+  line-height: 1.7;
+  max-width: 800px;
 }
 
+/* Grid de valores */
 .values-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -52,63 +148,79 @@
 
 .value-card {
   background-color: #ffffff;
-  padding: 1.5rem;
-  border-radius: 0.5rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  padding: 1.75rem;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
 }
 
 .value-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  transform: translateY(-3px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
 }
 
 .value-card h3 {
   font-size: 1.25rem;
   color: #1a202c;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
 }
 
 .value-card p {
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   color: #4a5568;
+  line-height: 1.6;
 }
 
+/* Llamado a la acción */
 .cta {
   text-align: center;
-  margin-top: 2rem;
+  margin-top: 4rem;
 }
 
 .cta h2 {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   color: #1a202c;
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
 }
 
 .cta-button {
   display: inline-block;
-  padding: 0.75rem 1.5rem;
-  background-color: #2563eb;
+  padding: 0.85rem 2rem;
+  background-color: #ffc107;
   color: #ffffff;
   text-decoration: none;
-  border-radius: 0.375rem;
+  border-radius: 6px;
   font-size: 1rem;
   font-weight: 500;
-  transition: background-color 0.3s ease;
+  transition: all 0.3s ease;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 5px rgba(37, 99, 235, 0.3);
 }
 
 .cta-button:hover {
-  background-color: #1d4ed8;
+  background-color: #e7ad02;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
 }
 
-/* Responsive Design */
+/* Diseño Responsivo */
 @media (min-width: 640px) {
-  .about-us {
-    padding: 3rem 1.5rem;
+  .delivery-header {
+    padding: 3rem 1rem;
+  }
+  
+  .delivery-header h1 {
+    font-size: 3.5rem;
+  }
+  
+  .header-tagline {
+    font-size: 1.25rem;
   }
 
-  .header h1 {
-    font-size: 3rem;
+  .header-subtitle {
+    font-size: 1.3rem;
   }
 
   .values-grid {
@@ -117,11 +229,15 @@
 }
 
 @media (min-width: 1024px) {
-  .about-us {
-    padding: 4rem 2rem;
+  .container {
+    padding: 0 2rem 4rem;
   }
 
   .values-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .section h2 {
+    font-size: 2rem;
   }
 }
