@@ -16,6 +16,7 @@ import ForgotPassword from './components/ForgotPassword/ForgotPassword';
 import ResetPassword from './components/ResetPassword/ResetPassword';
 import CafeteriaDetails from './pages/CafeteriaDetails/CafeteriaDetails';
 import AboutUs from './pages/AboutUs/AboutUs';
+import ScrollToTop from './context/ScrollToTop';
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -34,8 +35,8 @@ const App = () => {
       {showLogin && <LoginPopUp setShowLogin={setShowLogin} />}
 
       <div className="app">
-        <Navbar setShowLogin={setShowLogin} />
-
+        <Navbar setShowLogin={setShowLogin} />  
+        <ScrollToTop/>      
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/cafeteria/:cafeteriaId" element={<CafeteriaDetails />} />
