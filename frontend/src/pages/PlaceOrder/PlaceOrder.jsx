@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom'
 
 const PlaceOrder = () => {
   const { getTotalCartAmount, orderItems, food_list, url, clearCart } = useContext(StoreContext)
-  const deliveryFee = 0 // Tarifa fija de envío
+  const deliveryFee = 3 // Tarifa fija de envío
   const navigate = useNavigate()
 
   const [rating] = useState(Number(localStorage.getItem('orderRating') || 0));
