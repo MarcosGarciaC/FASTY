@@ -23,7 +23,7 @@ const Cart = () => {
     }
   }, [currentCafeteria]);
 
-  // 3. Verificar consistencia al cargar/modicar el carrito
+  // 3. Verificar consistencia al cargar/modificar el carrito
   useEffect(() => {
     const itemsInCart = food_list.filter(item => cartItems[item._id] > 0);
     
@@ -176,7 +176,8 @@ const Cart = () => {
 
   const subtotal = getTotalCartAmount();
   const deliveryFee = 0;
-  const total = subtotal + deliveryFee;
+  const preorderFee = 3; // Pre-order fee of 3C$
+  const total = subtotal + deliveryFee + (subtotal > 0 ? preorderFee : 0); // Only add preorder fee if cart is not empty
 
   return (
     <div className='cart'>
@@ -214,6 +215,46 @@ const Cart = () => {
         </div>
 
         <div className='cart-bottom'>
+          <div className="cart-extras">
+            <h3>Productos adicionales de este cafetín</h3>
+            {extraProducts.length > 0 ? (
+              <div className="extras-list">
+                {extraProducts.map((item) => {
+                  const finalPrice = getDiscountedPrice(item);
+                  return (
+                    <div key={item._id} className="extra-item">
+                      <div className="extra-item-info">
+                        <div className="extra-item-details">
+                          <p className="extra-item-name">{item.name}</p>
+                          <div className="extra-item-price-container">
+                            <span className="extra-item-price">C${finalPrice.toFixed(2)}</span>
+                            {item.is_discount_available && item.public_discount_goal?.includes(userRole) && (
+                              <span className="extra-item-discount">
+                                {item.discount_percentage}% OFF
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <button 
+                        onClick={() => handleAddToCart(item._id)}
+                        className="add-extra-btn"
+                      >
+                        + Añadir
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="no-extras-message">
+                {Object.keys(cartItems).length > 0 
+                  ? "No hay más productos disponibles en este cafetín" 
+                  : "Añade productos para ver opciones adicionales"}
+              </p>
+            )}
+          </div>
+
           <div className="cart-total">
             <div className="user-role-badge">
               Rol: {getRoleName(userRole)}
@@ -223,6 +264,10 @@ const Cart = () => {
               <div className="cart-total-details">
                 <p>Subtotal</p>
                 <p>C${subtotal.toFixed(2)}</p>
+              </div>
+              <div className="cart-total-details">
+                <p>Tarifa de preorden</p>
+                <p>C${preorderFee.toFixed(2)}</p>
               </div>
               <hr />
               <div className="cart-total-details">
@@ -304,46 +349,6 @@ const Cart = () => {
             >
               PROCEDER A CHECKOUT
             </button>
-          </div>
-
-          <div className="cart-extras">
-            <h3>Productos adicionales de este cafetín</h3>
-            {extraProducts.length > 0 ? (
-              <div className="extras-list">
-                {extraProducts.map((item) => {
-                  const finalPrice = getDiscountedPrice(item);
-                  return (
-                    <div key={item._id} className="extra-item">
-                      <div className="extra-item-info">
-                        <div className="extra-item-details">
-                          <p className="extra-item-name">{item.name}</p>
-                          <div className="extra-item-price-container">
-                            <span className="extra-item-price">C${finalPrice.toFixed(2)}</span>
-                            {item.is_discount_available && item.public_discount_goal?.includes(userRole) && (
-                              <span className="extra-item-discount">
-                                {item.discount_percentage}% OFF
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <button 
-                        onClick={() => handleAddToCart(item._id)}
-                        className="add-extra-btn"
-                      >
-                        + Añadir
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="no-extras-message">
-                {Object.keys(cartItems).length > 0 
-                  ? "No hay más productos disponibles en este cafetín" 
-                  : "Añade productos para ver opciones adicionales"}
-              </p>
-            )}
           </div>
         </div>
       </div>
