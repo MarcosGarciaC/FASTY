@@ -19,7 +19,7 @@ const DiscountCarrusel = ({ cafeteriaId }) => {
 
   return (
     <div className="discount-carousel-container">
-      <h3 className="carousel-title">Ofertas especiales</h3>
+      <h3 className="carousel-title">OFERTAS ESPECIALES!!</h3>
       {discountedFoods.length > 0 ? (
         <div className="carousel-items">
           {discountedFoods.map((food) => (

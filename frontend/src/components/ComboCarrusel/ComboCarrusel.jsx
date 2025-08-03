@@ -12,7 +12,7 @@ const ComboCarrusel = ({ cafeteriaId }) => {
 
   return (
     <div className="discount-combo-carousel-container">
-      <h3 className="carousel-combo-title">Combos</h3>
+      <h3 className="carousel-combo-title">COMBOS</h3>
       {combos.length > 0 ? (
         <div className="carousel-combo-items">
           {combos.map((item) => {
