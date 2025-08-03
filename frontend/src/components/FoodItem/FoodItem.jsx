@@ -80,7 +80,7 @@ import React, { useContext, useState } from 'react';
                  <small className="prep-time"> ({preparationTime} min)</small>
                )}
              </h3>
-             <span className="food-item-rating">⭐ {rating}</span>
+             {/*<span className="food-item-rating">⭐ {rating}</span>*/}
            </div>
            <p className={`food-item-desc ${!isExpanded ? 'food-item-desc-truncated' : ''}`}>
              {description}
