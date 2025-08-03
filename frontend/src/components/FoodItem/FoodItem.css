@@ -198,33 +198,43 @@ small {
 
 .discount-badge {
   position: absolute;
-  top: -8px;
-  left: -8px;
-  background-color: #999;
+  top: -6px;
+  left: -6px;
+  background: #ff5252;
   color: white;
-  padding: 4px 8px;
-  font-size: 0.75rem;
-  border-radius: 10px;
+  padding: 3px 6px;
+  font-size: 0.65rem;
+  border-radius: 8px;
   text-align: center;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  max-width: 100px;
+  gap: 1px;
+  max-width: 70px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.discount-badge:hover {
+  transform: scale(1.02);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
 .discount-badge.highlight {
-  background-color: #d32f2f;
+  background: #e91e63;
 }
 
 .discount-badge span {
   font-weight: bold;
-  font-size: 0.8rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
 }
 
 .discount-badge small {
-  font-size: 0.65rem;
-  color: #fff;
+  font-size: 0.55rem;
+  color: #ffffff;
+  opacity: 0.9;
 }
 
 @media (max-width: 768px) {
@@ -278,17 +288,19 @@ small {
   }
 
   .discount-badge {
-    font-size: 0.65rem;
-    max-width: 90px;
-    padding: 3px 6px;
+    font-size: 0.6rem;
+    max-width: 65px;
+    padding: 2px 5px;
+    top: -5px;
+    left: -5px;
   }
 
   .discount-badge span {
-    font-size: 0.7rem;
+    font-size: 0.65rem;
   }
 
   .discount-badge small {
-    font-size: 0.6rem;
+    font-size: 0.5rem;
   }
 
   .show-more-link {

@@ -64,11 +64,11 @@ import React, { useContext, useState } from 'react';
            {showDiscount && (
              <div className={`discount-badge ${appliesToUser || !auth.isAuthenticated ? 'highlight' : ''}`}>
                <span>{discount.amount}% OFF</span>
-               <small>Para: {appliesToUser ? userRole && [
+               {/*<small>Para: {appliesToUser ? userRole && [
                  { role: 'student', label: 'Estudiantes' },
                  { role: 'professor', label: 'Profesores' },
                  { role: 'admin_worker', label: 'Personal' }
-               ].find(r => r.role === userRole).label : 'Todos'}</small>
+               ].find(r => r.role === userRole).label : 'Todos'}</small>*/}
              </div>
            )}
          </div>
