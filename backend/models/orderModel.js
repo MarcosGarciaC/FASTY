@@ -67,6 +67,13 @@ const orderSchema = new Schema({
     required: true
   },
 
+  order_type: {
+    type: String,
+    enum: ['local', 'out'],
+    required: true,
+    default: 'out'
+  },
+
   payment_status: {
     type: String,
     enum: ['pending', 'paid', 'failed', 'refunded'],
