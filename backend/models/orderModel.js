@@ -119,7 +119,6 @@ const orderSchema = new Schema({
   toJSON: { 
     virtuals: true,
     transform: (doc, ret) => {
-      // Asegurar que las fechas se serialicen como ISO strings
       ret.created_at = ret.created_at ? ret.created_at.toISOString() : null;
       ret.pickup_time = ret.pickup_time ? ret.pickup_time.toISOString() : null;
       ret.updated_at = ret.updated_at ? ret.updated_at.toISOString() : null;
@@ -155,7 +154,7 @@ orderSchema.virtual('time_remaining').get(function() {
   return `${hours}h ${minutes}m`;
 });
 
-// Método para depuración (opcional)
+// Método para depuración
 orderSchema.methods.debugDates = function() {
   console.log('Debug Dates - created_at:', this.created_at, 'pickup_time:', this.pickup_time);
 };

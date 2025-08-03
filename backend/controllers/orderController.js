@@ -84,6 +84,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
           <tr><td><strong>Cliente:</strong></td><td>${populatedOrder.user_id?.full_name || 'Usuario no disponible'}</td></tr>
           <tr><td><strong>Rol:</strong></td><td>${getRoleDisplayName(populatedOrder.user_id?.role) || 'Desconocido'}</td></tr>
           <tr><td><strong>Código de confirmación:</strong></td><td>${populatedOrder.confirmation_code}</td></tr>
+          <tr><td><strong>Tipo de orden:</strong></td><td>${populatedOrder.order_type === 'local' ? 'En local' : 'Para llevar'}</td></tr>
           <tr><td><strong>Total:</strong></td><td>C$${populatedOrder.total_amount.toFixed(2)}</td></tr>
           <tr><td><strong>Hora de recogida:</strong></td><td>${new Date(populatedOrder.pickup_time).toLocaleString()}</td></tr>
           <tr><td><strong>Método de pago:</strong></td><td>${populatedOrder.payment_method}</td></tr>
@@ -104,16 +105,23 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
   await transporter.sendMail(cafeteriaMailOptions);
 };
 
-
-
 // Crear nueva orden
 export const createOrder = async (req, res) => {
   try {
     const items = req.body.items;
     const userId = req.body.user_id;
+    const orderType = req.body.order_type;
     const user = await userModel.findById(userId).select('role');
 
-    // Validar disponibilidad
+    // Validate order_type
+    if (!['local', 'out'].includes(orderType)) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "El tipo de orden debe ser 'local' o 'out'" 
+      });
+    }
+
+    // Validate availability
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);
       if (!food || !food.is_available) {
@@ -127,7 +135,7 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    // Calcular total con descuentos según rol
+    // Calculate total with discounts based on role
     let total_amount = 0;
     const updatedItems = await Promise.all(items.map(async (item) => {
       const food = await foodModel.findById(item.food_id);
@@ -139,23 +147,24 @@ export const createOrder = async (req, res) => {
       }
       const totalItemPrice = itemPrice * item.quantity + 3;
       total_amount += totalItemPrice;
-      return { ...item, price: itemPrice }; // Guardar el precio unitario descontado
+      return { ...item, price: itemPrice };
     }));
 
-    // Convertir pickup_time a Date explícitamente
+    // Convert pickup_time to Date
     const pickupTime = req.body.pickup_time ? new Date(req.body.pickup_time) : new Date();
     if (isNaN(pickupTime.getTime())) {
       return res.status(400).json({ success: false, message: "Formato de hora de recogida inválido" });
     }
 
-    // Crear la orden
+    // Create order
     const order = new orderModel({
       user_id: userId,
       cafeteria_id: req.body.cafeteria_id,
       items: updatedItems,
       total_amount,
-      pickup_time: pickupTime, // Usar el objeto Date convertido
+      pickup_time: pickupTime,
       payment_method: req.body.payment_method,
+      order_type: orderType,
       confirmation_code: req.body.confirmation_code,
       rating: req.body.rating,
       feedback: req.body.feedback
@@ -163,7 +172,7 @@ export const createOrder = async (req, res) => {
 
     await order.save();
 
-    // Descontar cantidades del inventario
+    // Update inventory
     for (const item of updatedItems) {
       await foodModel.findByIdAndUpdate(
         item.food_id,
@@ -180,14 +189,12 @@ export const createOrder = async (req, res) => {
   }
 };
 
-
 // Obtener todas las órdenes de una cafetería
 export const getOrdersByCafeteria = async (req, res) => {
   try {
     const { cafeteria_id } = req.params;
     const { status } = req.query;
 
-    // Validar ObjectId
     if (!mongoose.Types.ObjectId.isValid(cafeteria_id)) {
       return res.status(400).json({ 
         success: false, 
@@ -195,13 +202,11 @@ export const getOrdersByCafeteria = async (req, res) => {
       });
     }
 
-    // Construir query
     const query = { cafeteria_id };
     if (status && ['pending', 'completed', 'cancelled', 'preparing', 'ready'].includes(status)) {
       query.status = status;
     }
 
-    // Obtener órdenes con población profunda
     const orders = await orderModel.find(query)
       .populate({
         path: 'user_id',
@@ -213,7 +218,6 @@ export const getOrdersByCafeteria = async (req, res) => {
       .sort({ created_at: -1 })
       .lean();
 
-    // Procesar resultados
     const processedOrders = orders.map(order => ({
       ...order,
       user_data: order.user_id ? {
@@ -225,6 +229,7 @@ export const getOrdersByCafeteria = async (req, res) => {
         role: 'unknown',
         role_display: 'No disponible'
       },
+      order_type_display: order.order_type === 'local' ? 'En local' : 'Para llevar',
       items: order.items.map(item => ({
         ...item,
         total: item.quantity * (item.food_id?.price || 0)
@@ -236,7 +241,6 @@ export const getOrdersByCafeteria = async (req, res) => {
       count: processedOrders.length,
       data: processedOrders
     });
-
   } catch (error) {
     console.error('Error en getOrdersByCafeteria:', error);
     res.status(500).json({
@@ -276,7 +280,6 @@ export const getOrderDetails = async (req, res) => {
       });
     }
 
-    // Formatear respuesta
     const response = {
       ...order,
       user_data: order.user_id ? {
@@ -288,6 +291,7 @@ export const getOrderDetails = async (req, res) => {
         role: 'unknown',
         role_display: 'No disponible'
       },
+      order_type_display: order.order_type === 'local' ? 'En local' : 'Para llevar',
       items: order.items.map(item => ({
         ...item,
         total: item.quantity * (item.food_id?.price || 0),
@@ -304,7 +308,6 @@ export const getOrderDetails = async (req, res) => {
       success: true,
       data: response
     });
-
   } catch (error) {
     console.error('Error en getOrderDetails:', error);
     res.status(500).json({
@@ -324,7 +327,6 @@ export const updateOrderStatus = async (req, res) => {
     const { order_id } = req.params;
     const { status, cancel_reason } = req.body;
 
-    // Validaciones
     if (!mongoose.Types.ObjectId.isValid(order_id)) {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -350,29 +352,27 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    // Actualizar orden
     const updatedOrder = await orderModel.findByIdAndUpdate(
-  order_id,
-  {
-    status,
-    cancel_reason: status === 'cancelled' ? cancel_reason : undefined,
-    updated_at: Date.now()
-  },
-  { new: true, session }
-)
-.populate({
-  path: 'user_id',
-  select: 'full_name email role',
-  model: userModel
-})
-.populate('cafeteria_id', 'name')
-.populate({
-  path: 'items.food_id',
-  select: 'name price',
-  model: 'food'
-})
-.lean();
-
+      order_id,
+      {
+        status,
+        cancel_reason: status === 'cancelled' ? cancel_reason : undefined,
+        updated_at: Date.now()
+      },
+      { new: true, session }
+    )
+      .populate({
+        path: 'user_id',
+        select: 'full_name email role',
+        model: userModel
+      })
+      .populate('cafeteria_id', 'name')
+      .populate({
+        path: 'items.food_id',
+        select: 'name price',
+        model: 'food'
+      })
+      .lean();
 
     if (!updatedOrder) {
       await session.abortTransaction();
@@ -384,75 +384,76 @@ export const updateOrderStatus = async (req, res) => {
 
     await session.commitTransaction();
 
-    // Enviar notificación si se canceló
     if (status === 'cancelled') {
-  const itemsHtml = updatedOrder.items.map(item => {
-    const food = item.food_id || {};
-    const basePrice = food.price || 0;
-    const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(updatedOrder.user_id?.role);
-    let discountAmount = 0;
-    let finalPrice = basePrice;
+      const itemsHtml = updatedOrder.items.map(item => {
+        const food = item.food_id || {};
+        const basePrice = food.price || 0;
+        const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(updatedOrder.user_id?.role);
+        let discountAmount = 0;
+        let finalPrice = basePrice;
 
-    if (isDiscountApplicable && food.discount_percentage > 0) {
-      discountAmount = basePrice * (food.discount_percentage / 100);
-      finalPrice = basePrice - discountAmount;
+        if (isDiscountApplicable && food.discount_percentage > 0) {
+          discountAmount = basePrice * (food.discount_percentage / 100);
+          finalPrice = basePrice - discountAmount;
+        }
+
+        const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
+        const discountText = isDiscountApplicable && discountAmount > 0 
+          ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
+          : '';
+
+        return `
+          <li style="margin-bottom: 10px;">
+            <strong>${food.name || 'Producto eliminado'}</strong><br>
+            Cantidad: ${item.quantity}<br>
+            Precio original: C$${basePrice.toFixed(2)}${discountText}<br>
+            Precio final unitario: C$${finalPrice.toFixed(2)}<br>
+            Total ítem: C$${totalItemPrice}<br>
+            Instrucciones: ${item.special_instructions || 'Ninguna'}
+          </li>
+        `;
+      }).join('');
+
+      const mailOptions = {
+        from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
+        to: updatedOrder.user_id.email,
+        subject: `❌ Pedido cancelado - Código ${updatedOrder.confirmation_code}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+            <h2 style="color: #e74c3c;">Tu pedido ha sido cancelado</h2>
+            <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
+            <p>Lamentamos informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> ha sido cancelado.</p>
+
+            <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
+              <p><strong>Motivo:</strong> ${cancel_reason}</p>
+              <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
+              <p><strong>Tipo de orden:</strong> ${updatedOrder.order_type === 'local' ? 'En local' : 'Para llevar'}</p>
+              <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
+            </div>
+
+            <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
+            <ul style="padding-left: 18px;">
+              ${itemsHtml}
+            </ul>
+
+            <p style="margin-top: 20px;">Puedes realizar un nuevo pedido desde la plataforma cuando desees.</p>
+
+            <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
+          </div>
+        `
+      };
+
+      await transporter.sendMail(mailOptions).catch(console.error);
     }
-
-    const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
-    const discountText = isDiscountApplicable && discountAmount > 0 
-      ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
-      : '';
-
-    return `
-      <li style="margin-bottom: 10px;">
-        <strong>${food.name || 'Producto eliminado'}</strong><br>
-        Cantidad: ${item.quantity}<br>
-        Precio original: C$${basePrice.toFixed(2)}${discountText}<br>
-        Precio final unitario: C$${finalPrice.toFixed(2)}<br>
-        Total ítem: C$${totalItemPrice}<br>
-        Instrucciones: ${item.special_instructions || 'Ninguna'}
-      </li>
-    `;
-  }).join('');
-
-  const mailOptions = {
-    from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
-    to: updatedOrder.user_id.email,
-    subject: `❌ Pedido cancelado - Código ${updatedOrder.confirmation_code}`,
-    html: `
-      <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-        <h2 style="color: #e74c3c;">Tu pedido ha sido cancelado</h2>
-        <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
-        <p>Lamentamos informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> ha sido cancelado.</p>
-
-        <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
-          <p><strong>Motivo:</strong> ${cancel_reason}</p>
-          <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
-          <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
-        </div>
-
-        <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
-        <ul style="padding-left: 18px;">
-          ${itemsHtml}
-        </ul>
-
-        <p style="margin-top: 20px;">Puedes realizar un nuevo pedido desde la plataforma cuando desees.</p>
-
-        <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
-      </div>
-    `
-  };
-
-  await transporter.sendMail(mailOptions).catch(console.error);
-}
-
 
     res.json({
       success: true,
       message: `Orden ${status === 'cancelled' ? 'cancelada' : 'actualizada'}`,
-      data: updatedOrder
+      data: {
+        ...updatedOrder,
+        order_type_display: updatedOrder.order_type === 'local' ? 'En local' : 'Para llevar'
+      }
     });
-
   } catch (error) {
     await session.abortTransaction();
     console.error('Error en updateOrderStatus:', error);
@@ -466,6 +467,7 @@ export const updateOrderStatus = async (req, res) => {
   }
 };
 
+// Obtener órdenes por usuario
 export const getOrdersByUser = async (req, res) => {
   try {
     const { user_id } = req.body;
@@ -476,24 +478,35 @@ export const getOrdersByUser = async (req, res) => {
       .populate('user_id', 'name email role')
       .populate('cafeteria_id', 'name')
       .populate({
-  path: 'items.food_id',
-  select: 'name price discount_percentage is_discount_available public_discount_goal'
-})
-      .sort({ createdAt: -1 }); // Ordenar por fecha de creación descendente
-    res.json({ success: true, data: orders });
+        path: 'items.food_id',
+        select: 'name price discount_percentage is_discount_available public_discount_goal'
+      })
+      .sort({ created_at: -1 })
+      .lean();
+
+    const processedOrders = orders.map(order => ({
+      ...order,
+      order_type_display: order.order_type === 'local' ? 'En local' : 'Para llevar',
+      items: order.items.map(item => ({
+        ...item,
+        total: item.quantity * (item.food_id?.price || 0)
+      }))
+    }));
+
+    res.json({ success: true, data: processedOrders });
   } catch (error) {
-    console.log(error);
+    console.error('Error en getOrdersByUser:', error);
     res.status(500).json({ success: false, message: "Error fetching user orders" });
   }
 };
 
-// Cancelar órdenes expiradas (para ejecutar periódicamente)
+// Cancelar órdenes expiradas
 export const cancelExpiredOrders = async () => {
   const session = await mongoose.startSession();
   session.startTransaction();
 
   try {
-    const thresholdTime = new Date(Date.now() - 30 * 60 * 1000); // 30 minutos atrás
+    const thresholdTime = new Date(Date.now() - 30 * 60 * 1000);
 
     const result = await orderModel.updateMany(
       {
@@ -510,7 +523,6 @@ export const cancelExpiredOrders = async () => {
 
     if (result.modifiedCount > 0) {
       console.log(`Canceladas ${result.modifiedCount} órdenes expiradas`);
-      // Aquí podrías añadir notificaciones a los usuarios
     }
 
     await session.commitTransaction();
@@ -524,6 +536,7 @@ export const cancelExpiredOrders = async () => {
   }
 };
 
+// Cancelar una orden
 export const cancelOrder = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -532,7 +545,6 @@ export const cancelOrder = async (req, res) => {
     const { order_id } = req.params;
     const { cancel_reason } = req.body;
 
-    // Validar ObjectId
     if (!mongoose.Types.ObjectId.isValid(order_id)) {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -541,7 +553,6 @@ export const cancelOrder = async (req, res) => {
       });
     }
 
-    // Validar motivo de cancelación
     if (!cancel_reason?.trim()) {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -550,7 +561,6 @@ export const cancelOrder = async (req, res) => {
       });
     }
 
-    // Obtener la orden
     const order = await orderModel.findById(order_id).session(session);
     if (!order) {
       await session.abortTransaction();
@@ -560,7 +570,6 @@ export const cancelOrder = async (req, res) => {
       });
     }
 
-    // Verificar si la orden ya está cancelada o completada
     if (order.status === 'cancelled') {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -576,20 +585,18 @@ export const cancelOrder = async (req, res) => {
       });
     }
 
-    // Obtener la cafetería y el propietario
     const cafeteria = await cafeteriaModel.findById(order.cafeteria_id).session(session);
     if (!cafeteria) {
       await session.abortTransaction();
-      throw new Error('Cafeteria not found');
+      throw new Error('Cafetería no encontrada');
     }
     const owner = await userModel.findById(cafeteria.owner_id).session(session);
     if (!owner || !owner.email) {
       await session.abortTransaction();
-      throw new Error('Cafeteria owner email not found');
+      throw new Error('Email del dueño de la cafetería no encontrado');
     }
     const cafeteriaEmail = owner.email;
 
-    // Actualizar inventario (devolver cantidades)
     for (const item of order.items) {
       await foodModel.findByIdAndUpdate(
         item.food_id,
@@ -598,7 +605,6 @@ export const cancelOrder = async (req, res) => {
       );
     }
 
-    // Actualizar orden
     const updatedOrder = await orderModel.findByIdAndUpdate(
       order_id,
       {
@@ -608,53 +614,51 @@ export const cancelOrder = async (req, res) => {
       },
       { new: true, session }
     )
-    .populate({
-      path: 'user_id',
-      select: 'full_name email role',
-      model: userModel
-    })
-    .populate('cafeteria_id', 'name')
-    .populate({
-      path: 'items.food_id',
-      select: 'name price discount_percentage is_discount_available public_discount_goal',
-      model: 'food'
-    })
-    .lean();
+      .populate({
+        path: 'user_id',
+        select: 'full_name email role',
+        model: userModel
+      })
+      .populate('cafeteria_id', 'name')
+      .populate({
+        path: 'items.food_id',
+        select: 'name price discount_percentage is_discount_available public_discount_goal',
+        model: 'food'
+      })
+      .lean();
 
     await session.commitTransaction();
 
-    // Formatear ítems para los correos
-const itemsHtml = updatedOrder.items.map(item => {
-  const food = item.food_id || {};
-  const basePrice = food.price || 0;
-  const userRole = updatedOrder.user_id?.role;
-  const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(userRole);
-  let discountAmount = 0;
-  let finalPrice = basePrice;
+    const itemsHtml = updatedOrder.items.map(item => {
+      const food = item.food_id || {};
+      const basePrice = food.price || 0;
+      const userRole = updatedOrder.user_id?.role;
+      const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(userRole);
+      let discountAmount = 0;
+      let finalPrice = basePrice;
 
-  if (isDiscountApplicable && food.discount_percentage > 0) {
-    discountAmount = basePrice * (food.discount_percentage / 100);
-    finalPrice = basePrice - discountAmount;
-  }
+      if (isDiscountApplicable && food.discount_percentage > 0) {
+        discountAmount = basePrice * (food.discount_percentage / 100);
+        finalPrice = basePrice - discountAmount;
+      }
 
-  const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
-  const discountText = isDiscountApplicable && discountAmount > 0 
-    ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
-    : '';
+      const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
+      const discountText = isDiscountApplicable && discountAmount > 0 
+        ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
+        : '';
 
-  return `
-    <li style="margin-bottom: 10px;">
-      <strong>${food.name || 'Producto eliminado'}</strong><br>
-      Cantidad: ${item.quantity}<br>
-      Precio original: C$${basePrice.toFixed(2)}${discountText}<br>
-      Precio final unitario: C$${finalPrice.toFixed(2)}<br>
-      Total ítem: C$${totalItemPrice}<br>
-      Instrucciones: ${item.special_instructions || 'Ninguna'}
-    </li>
-  `;
-}).join('');
+      return `
+        <li style="margin-bottom: 10px;">
+          <strong>${food.name || 'Producto eliminado'}</strong><br>
+          Cantidad: ${item.quantity}<br>
+          Precio original: C$${basePrice.toFixed(2)}${discountText}<br>
+          Precio final unitario: C$${finalPrice.toFixed(2)}<br>
+          Total ítem: C$${totalItemPrice}<br>
+          Instrucciones: ${item.special_instructions || 'Ninguna'}
+        </li>
+      `;
+    }).join('');
 
-    // Correo para el usuario
     const userMailOptions = {
       from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
       to: updatedOrder.user_id.email,
@@ -663,11 +667,12 @@ const itemsHtml = updatedOrder.items.map(item => {
         <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
           <h2 style="color: #e74c3c;">Haz cancelado tu pedido</h2>
           <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
-          <p>Se te notifica que haz cancelado tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> La orden fue cancelada exitosamente.</p>
+          <p>Se te notifica que has cancelado tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong>. La orden fue cancelada exitosamente.</p>
 
           <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
             <p><strong>Motivo:</strong> ${cancel_reason}</p>
             <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
+            <p><strong>Tipo de orden:</strong> ${updatedOrder.order_type === 'local' ? 'En local' : 'Para llevar'}</p>
             <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
           </div>
 
@@ -683,7 +688,6 @@ const itemsHtml = updatedOrder.items.map(item => {
       `
     };
 
-    // Correo para la cafetería
     const cafeteriaMailOptions = {
       from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
       to: cafeteriaEmail,
@@ -699,6 +703,7 @@ const itemsHtml = updatedOrder.items.map(item => {
             <p><strong>Cliente:</strong> ${updatedOrder.user_id?.full_name || 'Usuario no disponible'}</p>
             <p><strong>Rol:</strong> ${getRoleDisplayName(updatedOrder.user_id?.role) || 'Desconocido'}</p>
             <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
+            <p><strong>Tipo de orden:</strong> ${updatedOrder.order_type === 'local' ? 'En local' : 'Para llevar'}</p>
             <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
           </div>
 
@@ -712,7 +717,6 @@ const itemsHtml = updatedOrder.items.map(item => {
       `
     };
 
-    // Enviar ambos correos
     await Promise.all([
       transporter.sendMail(userMailOptions),
       transporter.sendMail(cafeteriaMailOptions)
@@ -721,9 +725,11 @@ const itemsHtml = updatedOrder.items.map(item => {
     res.json({
       success: true,
       message: "Orden cancelada exitosamente",
-      data: updatedOrder
+      data: {
+        ...updatedOrder,
+        order_type_display: updatedOrder.order_type === 'local' ? 'En local' : 'Para llevar'
+      }
     });
-
   } catch (error) {
     await session.abortTransaction();
     console.error('Error en cancelOrder:', error);
