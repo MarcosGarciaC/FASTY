@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 const PlaceOrder = () => {
   const { getTotalCartAmount, orderItems, food_list, url, clearCart } = useContext(StoreContext);
   const preorderFee = 3; // Tarifa fija de pre-orden
+  const deliveryFee = localStorage.getItem('deliveryType') === 'out' ? 2 : 0; // Delivery fee based on deliveryType
   const navigate = useNavigate();
 
   const [rating] = useState(Number(localStorage.getItem('orderRating') || 0));
@@ -69,6 +70,15 @@ const PlaceOrder = () => {
         return;
       }
 
+      // Obtener el deliveryType del localStorage
+      const deliveryType = localStorage.getItem('deliveryType');
+      if (!deliveryType) {
+        setErrorMessage('Por favor, seleccione un tipo de entrega (en local o para llevar).');
+        setStatus('error');
+        setLoading(false);
+        return;
+      }
+
       // Preparar los items para la orden
       const items = orderItems.map((item) => {
         const foodItem = food_list.find((food) => food._id === item.food_id);
@@ -95,9 +105,10 @@ const PlaceOrder = () => {
         user_id,
         cafeteria_id,
         items,
-        total_amount: getTotalCartAmount() + (getTotalCartAmount() > 0 ? preorderFee : 0),
+        total_amount: getTotalCartAmount() + (getTotalCartAmount() > 0 ? (preorderFee + deliveryFee) : 0),
         pickup_time: new Date(pickupTime) || new Date(Date.now() + 30 * 60 * 1000),
         payment_method: formData.paymentMethod,
+        order_type: deliveryType, // Use deliveryType from localStorage
         confirmation_code: newConfirmationCode,
         rating,
         feedback,
@@ -184,7 +195,10 @@ const PlaceOrder = () => {
               <p>Subtotal</p>
               <p>C${getTotalCartAmount().toFixed(2)}</p>
             </div>
-            <hr />
+            <div className="cart-total-details">
+              <p>Tarifa de entrega</p>
+              <p>C${deliveryFee.toFixed(2)}</p>
+            </div>
             <div className="cart-total-details">
               <p>Tarifa de preorden</p>
               <p>C${getTotalCartAmount() === 0 ? 0 : preorderFee.toFixed(2)}</p>
@@ -192,7 +206,7 @@ const PlaceOrder = () => {
             <hr />
             <div className="cart-total-details">
               <b>Total</b>
-              <b>C${(getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + preorderFee).toFixed(2)}</b>
+              <b>C${(getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + preorderFee + deliveryFee).toFixed(2)}</b>
             </div>
           </div>
           <button type="submit" className="checkout-btn">CONFIRMAR LA ORDEN</button>

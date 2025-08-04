@@ -9,12 +9,18 @@ const Cart = () => {
   const { cartItems, food_list, removeFromCart, getTotalCartAmount, addToCart } = useContext(StoreContext);
   const navigate = useNavigate();
 
-  // 1. Estado para manejar la cafetería actual
+  // Estado para manejar la cafetería actual
   const [currentCafeteria, setCurrentCafeteria] = useState(() => {
     return localStorage.getItem('currentCafeteria') || null;
   });
 
-  // 2. Sincronizar con localStorage
+  // Estado para el tipo de entrega
+  const [deliveryType, setDeliveryType] = useState(() => {
+    return localStorage.getItem('deliveryType') || null;
+  });
+  const [showDeliveryModal, setShowDeliveryModal] = useState(!localStorage.getItem('deliveryType'));
+
+  // Sincronizar con localStorage
   useEffect(() => {
     if (currentCafeteria) {
       localStorage.setItem('currentCafeteria', currentCafeteria);
@@ -23,7 +29,16 @@ const Cart = () => {
     }
   }, [currentCafeteria]);
 
-  // 3. Verificar consistencia al cargar/modificar el carrito
+  // Sincronizar tipo de entrega con localStorage
+  useEffect(() => {
+    if (deliveryType) {
+      localStorage.setItem('deliveryType', deliveryType);
+    } else {
+      localStorage.removeItem('deliveryType');
+    }
+  }, [deliveryType]);
+
+  // Verificar consistencia al cargar/modificar el carrito
   useEffect(() => {
     const itemsInCart = food_list.filter(item => cartItems[item._id] > 0);
     
@@ -77,7 +92,7 @@ const Cart = () => {
   const [rating, setRating] = useState(0);
   const [validationError, setValidationError] = useState('');
 
-  // 4. Obtener productos extras del mismo cafetín (incluye disponibles)
+  // Obtener productos extras del mismo cafetín
   const getExtraProducts = () => {
     if (!currentCafeteria || !food_list) return [];
     
@@ -90,7 +105,7 @@ const Cart = () => {
 
   const extraProducts = getExtraProducts();
 
-  // 5. Validación de consistencia
+  // Validación de consistencia
   if (!currentCafeteria && Object.keys(cartItems).length > 0) {
     return (
       <div className='cart'>
@@ -161,12 +176,11 @@ const Cart = () => {
     navigate('/order');
   };
 
-  // 6. Función segura para añadir productos
+  // Función segura para añadir productos
   const handleAddToCart = (productId) => {
     const product = food_list.find(item => item._id === productId);
     if (!product) return;
 
-    // Si el carrito está vacío, establecer cafetería
     if (Object.keys(cartItems).length === 0) {
       setCurrentCafeteria(product.cafeteria_id);
     }
@@ -174,14 +188,42 @@ const Cart = () => {
     addToCart(productId);
   };
 
+  const handleDeliveryTypeSelect = (type) => {
+    setDeliveryType(type);
+    setShowDeliveryModal(false);
+  };
+
   const subtotal = getTotalCartAmount();
-  const deliveryFee = 0;
-  const preorderFee = 3; // Pre-order fee of 3C$
-  const total = subtotal + deliveryFee + (subtotal > 0 ? preorderFee : 0); // Only add preorder fee if cart is not empty
+  const deliveryFee = deliveryType === 'out' ? 2 : 0; // Add delivery fee for takeaway
+  const preorderFee = 3;
+  const total = subtotal + deliveryFee + (subtotal > 0 ? preorderFee : 0);
 
   return (
     <div className='cart'>
       <div className='cart-container'>
+        {showDeliveryModal && (
+          <div className='delivery-modal'>
+            <div className='delivery-modal-content'>
+              <h3>Selecciona el tipo de entrega</h3>
+              <p>¿Cómo deseas recibir tu pedido?</p>
+              <div className='delivery-options'>
+                <button 
+                  onClick={() => handleDeliveryTypeSelect('local')}
+                  className='delivery-option-btn'
+                >
+                  En el local
+                </button>
+                <button 
+                  onClick={() => handleDeliveryTypeSelect('out')}
+                  className='delivery-option-btn'
+                >
+                  Para llevar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className='cart-items'>
           <div className="cart-items-title">
             <p>Nombre</p>
@@ -215,6 +257,16 @@ const Cart = () => {
         </div>
 
         <div className='cart-bottom'>
+          <div className="delivery-type-section">
+            <p>Tipo de entrega: {deliveryType === 'local' ? 'En el local' : 'Para llevar'}</p>
+            <button 
+              onClick={() => setShowDeliveryModal(true)}
+              className='change-delivery-btn'
+            >
+              Cambiar tipo de entrega
+            </button>
+          </div>
+
           <div className="cart-extras">
             <h3>Productos adicionales de este cafetín</h3>
             {extraProducts.length > 0 ? (
@@ -264,6 +316,10 @@ const Cart = () => {
               <div className="cart-total-details">
                 <p>Subtotal</p>
                 <p>C${subtotal.toFixed(2)}</p>
+              </div>
+              <div className="cart-total-details">
+                <p>Tarifa de entrega</p>
+                <p>C${deliveryFee.toFixed(2)}</p>
               </div>
               <div className="cart-total-details">
                 <p>Tarifa de preorden</p>
@@ -345,7 +401,7 @@ const Cart = () => {
             <button
               onClick={handleProceedToCheckout}
               className='checkout-btn'
-              disabled={subtotal === 0 || !!validationError}
+              disabled={subtotal === 0 || !!validationError || !deliveryType}
             >
               PROCEDER A CHECKOUT
             </button>

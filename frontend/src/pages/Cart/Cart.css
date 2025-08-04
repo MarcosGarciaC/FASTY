@@ -8,6 +8,90 @@
 .cart-container {
   max-width: 1200px;
   margin: 0 auto;
+  position: relative;
+}
+
+/* Estilos para el modal de tipo de entrega */
+.delivery-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.delivery-modal-content {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.delivery-modal-content h3 {
+  margin-bottom: 15px;
+  color: #333;
+}
+
+.delivery-modal-content p {
+  margin-bottom: 20px;
+  color: #666;
+}
+
+.delivery-options {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+}
+
+.delivery-option-btn {
+  padding: 12px 20px;
+  background-color: #BA0505;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.delivery-option-btn:hover {
+  background-color: #9a0404;
+  transform: translateY(-2px);
+}
+
+/* Estilos para la sección de tipo de entrega */
+.delivery-type-section {
+  background: white;
+  border-radius: 12px;
+  padding: 15px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.change-delivery-btn {
+  padding: 8px 15px;
+  background-color: #BA0505;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.change-delivery-btn:hover {
+  background-color: #9a0404;
 }
 
 /* Estilos para los items del carrito */
@@ -113,7 +197,7 @@
   flex: 0 0 auto;
   width: auto;
   min-width: 150px;
-  height: 180px; /* Fixed height for all items */
+  height: 180px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -380,6 +464,15 @@
   .extra-item {
     min-width: 120px;
     height: 140px;
+  }
+
+  .delivery-modal-content {
+    padding: 15px;
+  }
+
+  .delivery-option-btn {
+    padding: 10px 15px;
+    font-size: 14px;
   }
 }
 
