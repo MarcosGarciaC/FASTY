@@ -18,7 +18,20 @@ const Cart = () => {
   const [deliveryType, setDeliveryType] = useState(() => {
     return localStorage.getItem('deliveryType') || null;
   });
-  const [showDeliveryModal, setShowDeliveryModal] = useState(!localStorage.getItem('deliveryType'));
+  const [showDeliveryModal, setShowDeliveryModal] = useState(true); // Always show modal on mount
+
+  // Prevent scrolling when modal is open
+  useEffect(() => {
+    if (showDeliveryModal) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'auto';
+    }
+    // Cleanup on component unmount
+    return () => {
+      document.body.style.overflow = 'auto';
+    };
+  }, [showDeliveryModal]);
 
   // Sincronizar con localStorage
   useEffect(() => {
@@ -257,16 +270,6 @@ const Cart = () => {
         </div>
 
         <div className='cart-bottom'>
-          <div className="delivery-type-section">
-            <p>Tipo de entrega: {deliveryType === 'local' ? 'En el local' : 'Para llevar'}</p>
-            <button 
-              onClick={() => setShowDeliveryModal(true)}
-              className='change-delivery-btn'
-            >
-              Cambiar tipo de entrega
-            </button>
-          </div>
-
           <div className="cart-extras">
             <h3>Productos adicionales de este cafetín</h3>
             {extraProducts.length > 0 ? (
@@ -305,6 +308,16 @@ const Cart = () => {
                   : "Añade productos para ver opciones adicionales"}
               </p>
             )}
+          </div>
+
+          <div className="delivery-type-section">
+            <p>Tipo de entrega: {deliveryType === 'local' ? 'En el local' : deliveryType === 'out' ? 'Para llevar' : 'No seleccionado'}</p>
+            <button 
+              onClick={() => setShowDeliveryModal(true)}
+              className='change-delivery-btn'
+            >
+              Cambiar tipo de entrega
+            </button>
           </div>
 
           <div className="cart-total">
