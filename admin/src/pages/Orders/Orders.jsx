@@ -25,6 +25,11 @@ const Orders = () => {
     }
   };
 
+  // Función para obtener el nombre del tipo de orden
+  const getOrderTypeName = (orderType) => {
+    return orderType === 'local' ? 'En local' : orderType === 'out' ? 'Para llevar' : 'No especificado';
+  };
+
   // Efecto para cargar órdenes
   useEffect(() => {
     let intervalId;
@@ -142,91 +147,95 @@ const Orders = () => {
 
   // Función para renderizar cada orden
   const renderOrder = (order) => {
-  console.log('Order data:', order); // Depuración completa del objeto
-  const createdAtRaw = order.created_at || ''; // Usar created_at
-  const pickupTimeRaw = order.pickup_time || ''; // Usar pickup_time
-  const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
-  const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
-  console.log('CreatedAt raw:', createdAtRaw, 'Parsed:', createdAt, 'PickupTime raw:', pickupTimeRaw, 'Parsed:', pickupTime);
+    console.log('Order data:', order); // Depuración completa del objeto
+    const createdAtRaw = order.created_at || ''; // Usar created_at
+    const pickupTimeRaw = order.pickup_time || ''; // Usar pickup_time
+    const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
+    const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
+    console.log('CreatedAt raw:', createdAtRaw, 'Parsed:', createdAt, 'PickupTime raw:', pickupTimeRaw, 'Parsed:', pickupTime);
 
-  // Verificación adicional
-  if (!createdAtRaw || !pickupTimeRaw) {
-    console.error('Warning: created_at or pickup_time are missing or empty:', order);
-  } else if (!createdAt || !pickupTime || isNaN(createdAt) || isNaN(pickupTime)) {
-    console.error('Error parsing dates:', { createdAt, pickupTime });
-  }
+    // Verificación adicional
+    if (!createdAtRaw || !pickupTimeRaw) {
+      console.error('Warning: created_at or pickup_time are missing or empty:', order);
+    } else if (!createdAt || !pickupTime || isNaN(createdAt) || isNaN(pickupTime)) {
+      console.error('Error parsing dates:', { createdAt, pickupTime });
+    }
 
-  const createdAtStr = createdAt && !isNaN(createdAt) 
-    ? createdAt.toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica' }) 
-    : 'Fecha no disponible';
-  const pickupTimeStr = pickupTime && !isNaN(pickupTime) 
-    ? pickupTime.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Costa_Rica' }) 
-    : 'Hora no disponible';
+    const createdAtStr = createdAt && !isNaN(createdAt) 
+      ? createdAt.toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica' }) 
+      : 'Fecha no disponible';
+    const pickupTimeStr = pickupTime && !isNaN(pickupTime) 
+      ? pickupTime.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Costa_Rica' }) 
+      : 'Hora no disponible';
 
-  return (
-    <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
-      <div className="order-header">
-        <div className="order-meta">
-          <span className="order-number">#{order.confirmation_code}</span>
-          <div className="customer-info">
-            <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
-            {order.user_id?.role ? (
-              <span className={`customer-role ${order.user_id.role}`}>
-                <FontAwesomeIcon icon={faUserTag} size="xs" />
-                <span>{getRoleName(order.user_id.role)}</span>
+    return (
+      <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
+        <div className="order-header">
+          <div className="order-meta">
+            <span className="order-number">#{order.confirmation_code}</span>
+            <div className="customer-info">
+              <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
+              {order.user_id?.role ? (
+                <span className={`customer-role ${order.user_id.role}`}>
+                  <FontAwesomeIcon icon={faUserTag} size="xs" />
+                  <span>{getRoleName(order.user_id.role)}</span>
+                </span>
+              ) : (
+                <span className="customer-role unknown">
+                  <FontAwesomeIcon icon={faUserTag} size="xs" />
+                  <span>Cliente</span>
+                </span>
+              )}
+              <span className="order-type">
+                <FontAwesomeIcon icon={faInfoCircle} size="xs" />
+                <span>{getOrderTypeName(order.order_type)}</span>
               </span>
-            ) : (
-              <span className="customer-role unknown">
-                <FontAwesomeIcon icon={faUserTag} size="xs" />
-                <span>Cliente</span>
-              </span>
+            </div>
+            {order.status === 'cancelled' && (
+              <div className="cancel-reason">
+                <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
+                <strong>Motivo de cancelación:</strong> {order.cancel_reason || 'No especificado'}
+              </div>
             )}
           </div>
-          {order.status === 'cancelled' && (
-            <div className="cancel-reason">
-              <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
-              <strong>Motivo de cancelación:</strong> {order.cancel_reason || 'No especificado'}
-            </div>
-          )}
-        </div>
-        <div className="order-time">
-          <span>{createdAtStr}</span>
-          <span>{pickupTimeStr}</span>
-          <span className="time-remaining">{getTimeRemaining(order.pickup_time)}</span>
-        </div>
-      </div>
-
-      <div className="order-details">
-        <div className="order-items">
-          {order.items.map((item, idx) => (
-            <div key={idx} className="order-item-row">
-              <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
-              <span>C${(item.price * item.quantity).toFixed(2)}</span>
-            </div>
-          ))}
+          <div className="order-time">
+            <span>{createdAtStr}</span>
+            <span>{pickupTimeStr}</span>
+            <span className="time-remaining">{getTimeRemaining(order.pickup_time)}</span>
+          </div>
         </div>
 
-        <div className="order-footer">
-          <div className="order-total">Total: C${order.total_amount.toFixed(2)}</div>
-          <div className="order-status">
-            <select 
-              value={order.status} 
-              onChange={(e) => handleStatusChange(order._id, e.target.value)}
-              disabled={order.status === 'completed' || order.status === 'cancelled'}
-            >
-              {statusOptions.map(status => (
-                <option key={status} value={status}>
-                  {status === 'pending' ? 'Pendiente' : 
-                   status === 'completed' ? 'Completada' : 'Cancelada'}
-                </option>
-              ))}
-            </select>
+        <div className="order-details">
+          <div className="order-items">
+            {order.items.map((item, idx) => (
+              <div key={idx} className="order-item-row">
+                <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
+                <span>C${(item.price * item.quantity).toFixed(2)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="order-footer">
+            <div className="order-total">Total: C${order.total_amount.toFixed(2)}</div>
+            <div className="order-status">
+              <select 
+                value={order.status} 
+                onChange={(e) => handleStatusChange(order._id, e.target.value)}
+                disabled={order.status === 'completed' || order.status === 'cancelled'}
+              >
+                {statusOptions.map(status => (
+                  <option key={status} value={status}>
+                    {status === 'pending' ? 'Pendiente' : 
+                     status === 'completed' ? 'Completada' : 'Cancelada'}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
   if (loading) return <div className="loading">Cargando órdenes...</div>;
   if (!cafeteriaId) return <div className="error">No se encontró el ID de la cafetería</div>;
@@ -237,7 +246,8 @@ const Orders = () => {
     return (
       order.confirmation_code?.toLowerCase().includes(search) ||
       order.user_id?.full_name?.toLowerCase().includes(search) ||
-      (order.status === 'cancelled' && order.cancel_reason?.toLowerCase().includes(search))
+      (order.status === 'cancelled' && order.cancel_reason?.toLowerCase().includes(search)) ||
+      getOrderTypeName(order.order_type).toLowerCase().includes(search)
     );
   });
 
@@ -289,7 +299,7 @@ const Orders = () => {
             <FontAwesomeIcon icon={faSearch} className="search-icon" />
             <input
               type="text"
-              placeholder="Buscar por nombre, código o motivo"
+              placeholder="Buscar por nombre, código, motivo o tipo"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="search-input"
@@ -324,7 +334,7 @@ const Orders = () => {
             {pendingOrders.length > 0 ? (
               <div className="orders-list">
                 {pendingOrders.map(renderOrder)}
-              </div>
+            </div>
             ) : (
               <div className="empty-state">No hay órdenes pendientes</div>
             )}

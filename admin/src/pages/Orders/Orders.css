@@ -139,6 +139,22 @@ body {
   color: var(--text-primary);
 }
 
+.order-type {
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: var(--bg-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.8rem;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1;
+  background-color: var(--danger);
+}
+
+
 .customer-role {
   display: inline-flex;
   align-items: center;
