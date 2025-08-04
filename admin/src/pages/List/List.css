@@ -385,6 +385,16 @@ h1 {
   bottom: calc(100% + 5px);
 }
 
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  font-size: 1.1rem;
+  color: #475569;
+  background-color: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
 @media (max-width: 768px) {
   .list-container {
     padding: 1.5rem;
