@@ -208,7 +208,7 @@ const Cart = () => {
 
   const subtotal = getTotalCartAmount();
   const deliveryFee = deliveryType === 'out' ? 2 : 0; // Add delivery fee for takeaway
-  const preorderFee = 3;
+  const preorderFee = 0;
   const total = subtotal + deliveryFee + (subtotal > 0 ? preorderFee : 0);
 
   return (
@@ -331,12 +331,12 @@ const Cart = () => {
                 <p>C${subtotal.toFixed(2)}</p>
               </div>
               <div className="cart-total-details">
-                <p>Tarifa de entrega</p>
-                <p>C${deliveryFee.toFixed(2)}</p>
+               {/* <p>Tarifa de entrega</p>
+                <p>C${deliveryFee.toFixed(2)}</p> */}
               </div>
               <div className="cart-total-details">
-                <p>Tarifa de preorden</p>
-                <p>C${preorderFee.toFixed(2)}</p>
+                {/*<p>Tarifa de preorden</p>
+                <p>C${preorderFee.toFixed(2)}</p>*/}
               </div>
               <hr />
               <div className="cart-total-details">

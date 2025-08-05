@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 
 const PlaceOrder = () => {
   const { getTotalCartAmount, orderItems, food_list, url, clearCart } = useContext(StoreContext);
-  const preorderFee = 3; // Tarifa fija de pre-orden
+  const preorderFee = 0; // Tarifa fija de pre-orden
   const deliveryFee = localStorage.getItem('deliveryType') === 'out' ? 2 : 0; // Delivery fee based on deliveryType
   const navigate = useNavigate();
 
@@ -195,14 +195,14 @@ const PlaceOrder = () => {
               <p>Subtotal</p>
               <p>C${getTotalCartAmount().toFixed(2)}</p>
             </div>
-            <div className="cart-total-details">
+           {/*<div className="cart-total-details">
               <p>Tarifa de entrega</p>
               <p>C${deliveryFee.toFixed(2)}</p>
             </div>
             <div className="cart-total-details">
               <p>Tarifa de preorden</p>
               <p>C${getTotalCartAmount() === 0 ? 0 : preorderFee.toFixed(2)}</p>
-            </div>
+            </div>*/}
             <hr />
             <div className="cart-total-details">
               <b>Total</b>
