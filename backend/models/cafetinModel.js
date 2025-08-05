@@ -4,7 +4,7 @@ const { Schema, Types } = mongoose;
 const cafetinSchema = new Schema({
   owner_id: {
     type: Types.ObjectId,
-    ref: 'users',
+    ref: 'user',
     required: true,
     index: true
   },
