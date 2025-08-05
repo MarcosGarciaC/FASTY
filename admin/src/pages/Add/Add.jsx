@@ -110,6 +110,7 @@ const Add = ({ url }) => {
       newErrors.cafeteria_id = 'Cafeteria ID is required';
     }
 
+    // Validate available_days only if is_menu_of_the_day is true
     if (data.is_menu_of_the_day && data.available_days.length === 0) {
       newErrors.available_days = 'Select at least one day for menu of the day';
     }
@@ -153,8 +154,12 @@ const Add = ({ url }) => {
     formData.append('daily_quantity', data.daily_quantity);
     formData.append('cafeteria_id', data.cafeteria_id);
     formData.append('is_menu_of_the_day', data.is_menu_of_the_day);
-    formData.append('available_days', data.available_days.join(','));
-    formData.append('image', image);
+    // Send available_days as empty string if is_menu_of_the_day is false
+    formData.append('available_days', data.is_menu_of_the_day ? data.available_days.join(',') : '');
+
+    if (image) {
+      formData.append('image', image);
+    }
 
     try {
       const response = await axios.post(`${url}/api/food/add`, formData);
@@ -170,7 +175,7 @@ const Add = ({ url }) => {
           daily_quantity: '',
           cafeteria_id: data.cafeteria_id,
           is_menu_of_the_day: false,
-          available_days: []
+          available_days: [],
         });
         setImage(null);
         setErrors({});
