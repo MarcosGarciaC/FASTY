@@ -80,6 +80,22 @@ const FrequentQuestions = () => {
             </p>
           </div>
         </div>
+
+        {/* Contact Section */}
+        <div className="contact-section">
+          <h2 className="contact-title">Contáctanos</h2>
+          <p className="contact-info">
+            Si tienes alguna otra pregunta o necesitas asistencia, no dudes en contactarnos:
+          </p>
+          <p className="contact-detail">
+            <span className="contact-label">Correo Electrónico:</span>
+            <a href="mailto:fastywebadmon@gmail.com" className="contact-link">fastywebadmon@gmail.com</a>
+          </p>
+          <p className="contact-detail">
+            <span className="contact-label">Teléfono:</span>
+            <a href="tel:+50576739083" className="contact-link">+505 7673 9083</a>
+          </p>
+        </div>
       </div>
     </div>
   );
