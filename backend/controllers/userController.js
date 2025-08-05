@@ -194,7 +194,7 @@ const registerUser = async (req, res) => {
       return res.json({ success: false, message: "El usuario ya existe" });
     }
 
-    if (!["student", "professor", "admin_worker"].includes(role)) {
+    if (!["student", "professor", "admin_worker", 'cafeteria_owner'].includes(role)) {
       return res.json({ success: false, message: "Rol no válido. Debe ser estudiante, profesor o personal administrativo" });
     }
 
