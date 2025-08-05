@@ -18,6 +18,7 @@ import CafeteriaDetails from './pages/CafeteriaDetails/CafeteriaDetails';
 import AboutUs from './pages/AboutUs/AboutUs';
 import ScrollToTop from './context/ScrollToTop';
 import FrequentQuestions from './pages/FrequentQuestions/FrequentQuestions';
+import TemsOfService from './pages/TemsOfService/TemsOfService';
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -51,6 +52,7 @@ const App = () => {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/about-us" element={<AboutUs/>} />
           <Route path="/frequent-questions" element={<FrequentQuestions/>} />
+          <Route path="/terms-of-services" element={<TemsOfService/>} />
         </Routes>
       </div>
 

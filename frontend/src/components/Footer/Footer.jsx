@@ -35,7 +35,7 @@ const Footer = () => {
         <div className='footer-content-legal'>
           <h3>Legal</h3>
           <ul>
-            <li><a href='#'><i className="fa-solid fa-circle-exclamation"></i> Condiciones de uso</a></li>
+            <li><Link to='terms-of-services'><i className="fa-solid fa-circle-exclamation"></i> Condiciones de uso</Link></li>
             <li><a href='#'><i className="fa-solid fa-shield-halved"></i> Política y privacidad</a></li>
             <li><a href='#'><i className="fa-solid fa-cookie-bite"></i> Política de Cookies</a></li>
           </ul>   

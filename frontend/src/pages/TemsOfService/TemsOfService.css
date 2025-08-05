@@ -1,0 +1,97 @@
+.terms-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 2rem;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+  line-height: 1.6;
+}
+
+.terms-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #eaeaea;
+}
+
+.terms-header h1 {
+  color: #2c3e50;
+  font-size: 2.2rem;
+  margin-bottom: 0.5rem;
+}
+
+.update-date {
+  color: #7f8c8d;
+  font-size: 0.9rem;
+}
+
+.welcome-section {
+  background-color: #f8f9fa;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border-left: 4px solid #ffc107;
+}
+
+.terms-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.term-section {
+  background-color: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.term-section:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.term-section h2 {
+  color: #BA0505;
+  font-size: 1.4rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #eee;
+}
+
+.term-section p {
+  margin-bottom: 1rem;
+}
+
+.term-section ul {
+  margin-left: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.term-section li {
+  margin-bottom: 0.5rem;
+}
+
+.term-section a {
+  color: #3498db;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.term-section a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .terms-container {
+    padding: 1rem;
+  }
+  
+  .terms-header h1 {
+    font-size: 1.8rem;
+  }
+  
+  .term-section {
+    padding: 1rem;
+  }
+}
