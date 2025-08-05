@@ -19,7 +19,7 @@ const Footer = () => {
           <h3>Enlaces de interés</h3>
           <ul>
             <li><Link to="/about-us">Acerca de nosotros</Link></li>
-            <li><a href='#'>Preguntas frecuentes</a></li>
+            <li><Link to="/frequent-questions">Preguntas frecuentes</Link></li>
             <li><a href='#'>Consultas y seguridad</a></li>
             {/* <li><a href='#'>FASTY para todos</a></li> */}
           </ul>

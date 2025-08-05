@@ -1,0 +1,79 @@
+/* General container styling */
+.faq-container {
+  min-height: 100vh;
+  background-color: #f7f7f7;
+  padding: 3rem 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Content wrapper */
+.faq-content {
+  max-width: 800px;
+  width: 100%;
+}
+
+/* Title styling */
+.faq-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: #2d3748;
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+/* FAQ list styling */
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Individual FAQ item styling */
+.faq-item {
+  background-color: #ffffff;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease-in-out;
+}
+
+/* Hover effect for FAQ items */
+.faq-item:hover {
+  transform: translateY(-2px);
+}
+
+/* Question styling */
+.faq-question {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 0.5rem;
+}
+
+/* Answer styling */
+.faq-answer {
+  font-size: 1rem;
+  color: #4a5568;
+  line-height: 1.5;
+}
+
+/* Responsive design */
+@media (max-width: 640px) {
+  .faq-container {
+    padding: 2rem 1rem;
+  }
+
+  .faq-title {
+    font-size: 1.75rem;
+  }
+
+  .faq-question {
+    font-size: 1.125rem;
+  }
+
+  .faq-answer {
+    font-size: 0.875rem;
+  }
+}
