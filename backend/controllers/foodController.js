@@ -7,8 +7,8 @@ const addFood = async (req, res) => {
   try {
     let imageUrl = '';
 
+    // Manejo de la imagen
     if (req.file) {
-      // Validate file buffer
       if (!req.file.buffer || req.file.buffer.length === 0) {
         console.error("Empty file buffer received");
         return res.status(400).json({ success: false, message: "Uploaded file is empty" });
@@ -49,6 +49,16 @@ const addFood = async (req, res) => {
       return res.status(400).json({ success: false, message: "No image file provided" });
     }
 
+    // Procesar available_days
+    let availableDays = [];
+    if (req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true) {
+      availableDays = Array.isArray(req.body.available_days)
+        ? req.body.available_days
+        : typeof req.body.available_days === 'string'
+          ? req.body.available_days.split(',').map(day => day.trim())
+          : [];
+    }
+
     const food = new foodModel({
       name: req.body.name,
       description: req.body.description,
@@ -64,13 +74,9 @@ const addFood = async (req, res) => {
       public_discount_goal: req.body.public_discount_goal,
       image: imageUrl,
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
-      available_days: Array.isArray(req.body.available_days)
-        ? req.body.available_days
-        : typeof req.body.available_days === 'string'
-          ? req.body.available_days.split(',').map(day => day.trim())
-          : []
+      available_days: availableDays, // Usar el array procesado
     });
-    
+
     await food.save();
     res.json({ success: true, message: "Food Added" });
   } catch (error) {
