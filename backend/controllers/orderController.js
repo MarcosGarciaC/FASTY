@@ -145,7 +145,7 @@ export const createOrder = async (req, res) => {
         const discount = itemPrice * (food.discount_percentage / 100);
         itemPrice -= discount;
       }
-      const totalItemPrice = itemPrice * item.quantity + 3;
+      const totalItemPrice = itemPrice * item.quantity;
       total_amount += totalItemPrice;
       return { ...item, price: itemPrice };
     }));
