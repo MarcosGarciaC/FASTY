@@ -40,7 +40,9 @@ const ComboCarrusel = ({ cafeteriaId }) => {
                     }}
                   />
                   {item.is_discount_available && item.discount_percentage > 0 && (
-                    <span className="discount-combo-tag">{item.discount_percentage}%</span>
+                    <span className="discount-combo-tag" translate="no">
+                      {item.discount_percentage}%
+                    </span>
                   )}
                   {cartItems[item._id] > 0 && (
                     <span className="quantity-combo-counter">{cartItems[item._id]}</span>
@@ -49,11 +51,17 @@ const ComboCarrusel = ({ cafeteriaId }) => {
                 <div className="food-combo-info">
                   <p className="food-combo-name">{item.name}</p>
                   <p className="food-combo-description">{item.description}</p>
-                  <div className="price-combo-container">
+                  <div className="price-combo-container" translate="no">
                     {item.is_discount_available && item.discount_percentage > 0 && (
-                      <span className="original-combo-price">${item.price.toFixed(2)}</span>
+                      <span className="original-combo-price">
+                        <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                        {item.price.toFixed(2)}
+                      </span>
                     )}
-                    <span className="current-combo-price">${price.toFixed(2)}</span>
+                    <span className="current-combo-price">
+                      <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                      {price.toFixed(2)}
+                    </span>
                   </div>
                 </div>
                 <div className="cart-combo-controls">

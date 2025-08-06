@@ -52,7 +52,9 @@ const FDayCarrusel = ({ cafeteriaId }) => {
                     }}
                   />
                   {item.is_discount_available && item.discount_percentage > 0 && (
-                    <span className="fday-discount-tag">{item.discount_percentage}%</span>
+                    <span className="fday-discount-tag" translate="no">
+                      {item.discount_percentage}%
+                    </span>
                   )}
                   {cartItems[item._id] > 0 && (
                     <span className="fday-quantity-counter">{cartItems[item._id]}</span>
@@ -61,11 +63,17 @@ const FDayCarrusel = ({ cafeteriaId }) => {
                 <div className="fday-info">
                   <p className="fday-name">{item.name}</p>
                   <p className="fday-description">{item.description}</p>
-                  <div className="fday-price-container">
+                  <div className="fday-price-container" translate="no">
                     {item.is_discount_available && item.discount_percentage > 0 && (
-                      <span className="fday-original-price">${item.price.toFixed(2)}</span>
+                      <span className="fday-original-price">
+                        <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                        {item.price.toFixed(2)}
+                      </span>
                     )}
-                    <span className="fday-current-price">${price.toFixed(2)}</span>
+                    <span className="fday-current-price">
+                      <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                      {price.toFixed(2)}
+                    </span>
                   </div>
                 </div>
                 <div className="fday-cart-controls">

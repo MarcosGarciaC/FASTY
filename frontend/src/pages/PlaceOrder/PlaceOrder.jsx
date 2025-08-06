@@ -22,7 +22,6 @@ const PlaceOrder = () => {
   const [confirmationCode, setConfirmationCode] = useState('');
   const [orderData, setOrderData] = useState(null);
 
-  // Manejar cambios en los inputs
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -31,12 +30,10 @@ const PlaceOrder = () => {
     }));
   };
 
-  // Generar un código de confirmación aleatorio
   const generateConfirmationCode = () => {
     return Math.random().toString(36).substring(2, 10).toUpperCase();
   };
 
-  // Manejar el envío del formulario
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -44,7 +41,6 @@ const PlaceOrder = () => {
     setErrorMessage('');
 
     try {
-      // Obtener el token del usuario del localStorage
       const token = localStorage.getItem('token');
       if (!token) {
         setErrorMessage('Por favor, inicie sesión para realizar un pedido.');
@@ -53,7 +49,6 @@ const PlaceOrder = () => {
         return;
       }
 
-      // Verificar que hay items en el carrito
       if (orderItems.length === 0) {
         setErrorMessage('Tu carrito está vacío');
         setStatus('error');
@@ -61,7 +56,6 @@ const PlaceOrder = () => {
         return;
       }
 
-      // Obtener el user_id del localStorage
       const user_id = localStorage.getItem('user_id');
       if (!user_id) {
         setErrorMessage('Información de usuario incompleta. Por favor, inicie sesión nuevamente.');
@@ -70,7 +64,6 @@ const PlaceOrder = () => {
         return;
       }
 
-      // Obtener el deliveryType del localStorage
       const deliveryType = localStorage.getItem('deliveryType');
       if (!deliveryType) {
         setErrorMessage('Por favor, seleccione un tipo de entrega (en local o para llevar).');
@@ -79,7 +72,6 @@ const PlaceOrder = () => {
         return;
       }
 
-      // Preparar los items para la orden
       const items = orderItems.map((item) => {
         const foodItem = food_list.find((food) => food._id === item.food_id);
         return {
@@ -90,7 +82,6 @@ const PlaceOrder = () => {
         };
       });
 
-      // Obtener el cafeteria_id del primer item
       const cafeteria_id = orderItems[0]?.cafeteria_id;
       if (!cafeteria_id) {
         setErrorMessage('Ninguna cafetería seleccionada');
@@ -99,7 +90,6 @@ const PlaceOrder = () => {
         return;
       }
 
-      // Crear el objeto de la orden
       const newConfirmationCode = generateConfirmationCode();
       const order = {
         user_id,
@@ -108,13 +98,12 @@ const PlaceOrder = () => {
         total_amount: getTotalCartAmount() + (getTotalCartAmount() > 0 ? (preorderFee + deliveryFee) : 0),
         pickup_time: new Date(pickupTime) || new Date(Date.now() + 30 * 60 * 1000),
         payment_method: formData.paymentMethod,
-        order_type: deliveryType, // Use deliveryType from localStorage
+        order_type: deliveryType,
         confirmation_code: newConfirmationCode,
         rating,
         feedback,
       };
 
-      // Enviar la orden al backend
       const response = await axios.post(`${url}/api/order/create`, order, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -139,13 +128,12 @@ const PlaceOrder = () => {
     }
   };
 
-  // Redirigir después de 3 segundos en caso de éxito
   useEffect(() => {
     if (status === 'success' && orderData) {
       const timer = setTimeout(() => {
         navigate('/order-confirmation', { state: { order: orderData } });
       }, 3000);
-      return () => clearTimeout(timer); // Limpieza al desmontar
+      return () => clearTimeout(timer);
     }
   }, [status, orderData, navigate]);
 
@@ -188,25 +176,31 @@ const PlaceOrder = () => {
   return (
     <form className="place-order" onSubmit={handleSubmit}>
       <div className="place-order-right">
-        <div className="cart-total">
+        <div className="cart-total" translate="no">
           <h2>Total a pagar</h2>
-          <div className="cart-total-details-container">
+          <div className="cart-total-details-container" translate="no">
             <div className="cart-total-details">
               <p>Subtotal</p>
-              <p><span className="currency-symbol">C$</span>{getTotalCartAmount().toFixed(2)}</p>
+              <p>
+                <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                {getTotalCartAmount().toFixed(2)}
+              </p>
             </div>
             {/*<div className="cart-total-details">
               <p>Tarifa de entrega</p>
-              <p><span className="currency-symbol">C$</span>{deliveryFee.toFixed(2)}</p>
+              <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{deliveryFee.toFixed(2)}</p>
             </div>
             <div className="cart-total-details">
               <p>Tarifa de preorden</p>
-              <p><span className="currency-symbol">C$</span>{getTotalCartAmount() === 0 ? 0 : preorderFee.toFixed(2)}</p>
+              <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{getTotalCartAmount() === 0 ? 0 : preorderFee.toFixed(2)}</p>
             </div>*/}
             <hr />
             <div className="cart-total-details">
               <b>Total</b>
-              <b><span className="currency-symbol">C$</span>{(getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + preorderFee + deliveryFee).toFixed(2)}</b>
+              <b>
+                <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                {(getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + preorderFee + deliveryFee).toFixed(2)}
+              </b>
             </div>
           </div>
           <button type="submit" className="checkout-btn">CONFIRMAR LA ORDEN</button>

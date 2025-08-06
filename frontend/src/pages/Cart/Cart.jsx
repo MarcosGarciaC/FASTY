@@ -27,7 +27,6 @@ const Cart = () => {
     } else {
       document.body.style.overflow = 'auto';
     }
-    // Cleanup on component unmount
     return () => {
       document.body.style.overflow = 'auto';
     };
@@ -105,7 +104,6 @@ const Cart = () => {
   const [rating, setRating] = useState(0);
   const [validationError, setValidationError] = useState('');
 
-  // Obtener productos extras del mismo cafetín
   const getExtraProducts = () => {
     if (!currentCafeteria || !food_list) return [];
     
@@ -118,7 +116,6 @@ const Cart = () => {
 
   const extraProducts = getExtraProducts();
 
-  // Validación de consistencia
   if (!currentCafeteria && Object.keys(cartItems).length > 0) {
     return (
       <div className='cart'>
@@ -189,7 +186,6 @@ const Cart = () => {
     navigate('/order');
   };
 
-  // Función segura para añadir productos
   const handleAddToCart = (productId) => {
     const product = food_list.find(item => item._id === productId);
     if (!product) return;
@@ -238,7 +234,7 @@ const Cart = () => {
         )}
 
         <div className='cart-items'>
-          <div className="cart-items-title">
+          <div className="cart-items-title" translate="no">
             <p>Nombre</p>
             <p>Precio</p>
             <p>Cantidad</p>
@@ -253,14 +249,14 @@ const Cart = () => {
                 return (
                   <div key={item._id} className='cart-items-item'>
                     <p className='cart-item-name'>{item.name}</p>
-                    <div className="price-container">
+                    <div className="price-container" translate="no">
                       <span className="current-price">
-                        <span className="currency-symbol">C$</span>{finalPrice.toFixed(2)}
+                        <span className="currency-symbol" translate="no">&#67;&#36;</span>{finalPrice.toFixed(2)}
                       </span>
                     </div>
                     <p className='cart-item-quantity'>{cartItems[item._id]}</p>
-                    <p className='cart-item-total'>
-                      <span className="currency-symbol">C$</span>{(finalPrice * cartItems[item._id]).toFixed(2)}
+                    <p className='cart-item-total' translate="no">
+                      <span className="currency-symbol" translate="no">&#67;&#36;</span>{(finalPrice * cartItems[item._id]).toFixed(2)}
                     </p>
                     <p onClick={() => removeFromCart(item._id)} className='cross'>×</p>
                   </div>
@@ -279,16 +275,16 @@ const Cart = () => {
                 {extraProducts.map((item) => {
                   const finalPrice = getDiscountedPrice(item);
                   return (
-                    <div key={item._id} className="extra-item">
+                    <div key={item._id} className="extra-item" translate="no">
                       <div className="extra-item-info">
                         <div className="extra-item-details">
                           <p className="extra-item-name">{item.name}</p>
-                          <div className="extra-item-price-container">
-                            <span className="extra-item-price">
-                              <span className="currency-symbol">C$</span>{finalPrice.toFixed(2)}
+                          <div className="extra-item-price-container" translate="no">
+                            <span className="extra-item-price" translate="no">
+                              <span className="currency-symbol" translate="no">&#67;&#36;</span>{finalPrice.toFixed(2)}
                             </span>
                             {item.is_discount_available && item.public_discount_goal?.includes(userRole) && (
-                              <span className="extra-item-discount">
+                              <span className="extra-item-discount" translate="no">
                                 {item.discount_percentage}% OFF
                               </span>
                             )}
@@ -324,105 +320,105 @@ const Cart = () => {
             </button>
           </div>
 
-          <div className="cart-total">
+          <div className="cart-total" translate="no">
             <div className="user-role-badge">
               Rol: {getRoleName(userRole)}
             </div>
             <h2>Total del carrito</h2>
-            <div className="cart-total-details-container">
+            <div className="cart-total-details-container" translate="no">
               <div className="cart-total-details">
                 <p>Subtotal</p>
-                <p><span className="currency-symbol">C$</span>{subtotal.toFixed(2)}</p>
+                <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{subtotal.toFixed(2)}</p>
               </div>
               <div className="cart-total-details">
                 {/* <p>Tarifa de entrega</p>
-                <p><span className="currency-symbol">C$</span>{deliveryFee.toFixed(2)}</p> */}
+                <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{deliveryFee.toFixed(2)}</p> */}
               </div>
               <div className="cart-total-details">
                 {/* <p>Tarifa de preorden</p>
-                <p><span className="currency-symbol">C$</span>{preorderFee.toFixed(2)}</p> */}
+                <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{preorderFee.toFixed(2)}</p> */}
               </div>
               <hr />
-              <div className="cart-total-details">
+              <div className="cart-total-details" translate="no">
                 <b>Total</b>
-                <b><span className="currency-symbol">C$</span>{(subtotal === 0 ? 0 : total).toFixed(2)}</b>
+                <b><span className="currency-symbol" translate="no">&#67;&#36;</span>{(subtotal === 0 ? 0 : total).toFixed(2)}</b>
               </div>
             </div>
-
-            <div className="additional-fields">
-              <div className="pickup-time">
-                <label htmlFor="pickupTime">Hora de retiro:</label>
-                <Flatpickr
-                  options={{
-                    enableTime: true,
-                    noCalendar: true,
-                    dateFormat: 'h:i K',
-                    time_24hr: false,
-                    minuteIncrement: 1,
-                    defaultDate: getDefaultPickupTime(),
-                  }}
-                  value={pickupTime}
-                  onChange={(selectedDates) => {
-                    if (selectedDates[0]) {
-                      const now = new Date();
-                      const selectedTime = selectedDates[0];
-                      const combinedDate = new Date(
-                        now.getFullYear(),
-                        now.getMonth(),
-                        now.getDate(),
-                        selectedTime.getHours(),
-                        selectedTime.getMinutes()
-                      );
-                      setPickupTime(combinedDate);
-                      validatePickupTime(combinedDate.toISOString());
-                    }
-                  }}
-                />
-                {validationError && (
-                  <p className="error-message">{validationError}</p>
-                )}
-                <p className="time-note">
-                  Por favor seleccione un tiempo de al menos 15 minutos desde ahora
-                </p>
-              </div>
-
-              <div className="rating-feedback">
-                <div className="rating">
-                  <label>Calificación (opcional):</label>
-                  <div className="stars">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <span
-                        key={star}
-                        className={star <= rating ? 'filled' : ''}
-                        onClick={() => setRating(star)}
-                      >
-                        ★
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="feedback">
-                  <label htmlFor="feedback">Notas para el producto (opcional):</label>
-                  <textarea
-                    id="feedback"
-                    value={feedback}
-                    onChange={(e) => setFeedback(e.target.value)}
-                    placeholder="Escribe tus notas especiales para el producto..."
-                    rows="3"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={handleProceedToCheckout}
-              className='checkout-btn'
-              disabled={subtotal === 0 || !!validationError || !deliveryType}
-            >
-              PROCEDER A CHECKOUT
-            </button>
           </div>
+
+          <div className="additional-fields">
+            <div className="pickup-time">
+              <label htmlFor="pickupTime">Hora de retiro:</label>
+              <Flatpickr
+                options={{
+                  enableTime: true,
+                  noCalendar: true,
+                  dateFormat: 'h:i K',
+                  time_24hr: false,
+                  minuteIncrement: 1,
+                  defaultDate: getDefaultPickupTime(),
+                }}
+                value={pickupTime}
+                onChange={(selectedDates) => {
+                  if (selectedDates[0]) {
+                    const now = new Date();
+                    const selectedTime = selectedDates[0];
+                    const combinedDate = new Date(
+                      now.getFullYear(),
+                      now.getMonth(),
+                      now.getDate(),
+                      selectedTime.getHours(),
+                      selectedTime.getMinutes()
+                    );
+                    setPickupTime(combinedDate);
+                    validatePickupTime(combinedDate.toISOString());
+                  }
+                }}
+              />
+              {validationError && (
+                <p className="error-message">{validationError}</p>
+              )}
+              <p className="time-note">
+                Por favor seleccione un tiempo de al menos 15 minutos desde ahora
+              </p>
+            </div>
+
+            <div className="rating-feedback">
+              <div className="rating">
+                <label>Calificación (opcional):</label>
+                <div className="stars">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <span
+                      key={star}
+                      className={star <= rating ? 'filled' : ''}
+                      onClick={() => setRating(star)}
+                    >
+                      ★
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="feedback">
+                <label htmlFor="feedback">Notas para el producto (opcional):</label>
+                <textarea
+                  id="feedback"
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                  placeholder="Escribe tus notas especiales para el producto..."
+                  rows="3"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={handleProceedToCheckout}
+            className='checkout-btn'
+            disabled={subtotal === 0 || !!validationError || !deliveryType}
+          >
+            PROCEDER A CHECKOUT
+          </button>
         </div>
       </div>
     </div>

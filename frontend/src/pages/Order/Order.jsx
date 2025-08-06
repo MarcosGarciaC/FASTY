@@ -10,14 +10,14 @@ const Notification = ({ message, type, onClose }) => {
   useEffect(() => {
     const timer = setTimeout(() => {
       onClose();
-    }, 3000); // Notification disappears after 3 seconds
+    }, 3000);
     return () => clearTimeout(timer);
   }, [onClose]);
 
   return (
-    <div className={`notification ${type}`}>
+    <div className={`notification ${type}`} translate="no">
       <span>{message}</span>
-      <button className="notification-close" onClick={onClose}>
+      <button className="notification-close" onClick={onClose} aria-label="Cerrar notificación">
         <FontAwesomeIcon icon={faTimes} />
       </button>
     </div>
@@ -40,7 +40,6 @@ const Order = () => {
   const user_id = localStorage.getItem('user_id');
   const navigate = useNavigate();
 
-  // Calcular si el botón de cancelar debe deshabilitarse después de 5 minutos
   useEffect(() => {
     orders.forEach(order => {
       if (order.pickup_time) {
@@ -73,10 +72,9 @@ const Order = () => {
 
   useEffect(() => {
     if (user_id) {
-      fetchUserOrders(); // Carga inicial
-      const intervalId = setInterval(fetchUserOrders, 5000); // Actualiza cada 5 segundos
-
-      return () => clearInterval(intervalId); // Limpieza al desmontar
+      fetchUserOrders();
+      const intervalId = setInterval(fetchUserOrders, 5000);
+      return () => clearInterval(intervalId);
     }
   }, [user_id]);
 
@@ -156,7 +154,7 @@ const Order = () => {
       : 'Hora no disponible';
 
     return (
-      <div key={order._id} className={`order-card ${order.status}`}>
+      <div key={order._id} className={`order-card ${order.status}`} translate="no">
         <div className="order-card-header">
           <div>
             <h3>Orden #{order.confirmation_code}</h3>
@@ -191,9 +189,9 @@ const Order = () => {
                 const totalItemPrice = (itemPrice * item.quantity).toFixed(2);
 
                 return (
-                  <li key={index}>
+                  <li key={index} translate="no">
                     <span>{food.name || 'Item desconocido'} (x{item.quantity})</span>
-                    <span><span className="currency-symbol">C$</span>{totalItemPrice}</span>
+                    <span><span className="currency-symbol" translate="no">&#67;&#36;</span>{totalItemPrice}</span>
                   </li>
                 );
               })}
@@ -207,7 +205,7 @@ const Order = () => {
           )}
 
           {order.status === 'cancelled' && (
-            <div className="order-cancel-reason">
+            <div className="order-cancel-reason" translate="no">
               <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
               <div>
                 <strong>Motivo de cancelación:</strong>
@@ -216,7 +214,7 @@ const Order = () => {
             </div>
           )}
 
-          <div className="order-total">
+          <div className="order-total" translate="no">
             <button
               className="cancel-order-button"
               onClick={() => handleCancelOrder(order._id)}
@@ -237,7 +235,7 @@ const Order = () => {
                 <FontAwesomeIcon icon={faCheckCircle} /> Marcar como Entregada
               </button>
             )}
-            <strong>Total:</strong> <span className="currency-symbol">C$</span>{order.total_amount.toFixed(2)}
+            <strong>Total:</strong> <span className="currency-symbol" translate="no">&#67;&#36;</span>{order.total_amount.toFixed(2)}
           </div>
         </div>
       </div>
@@ -292,7 +290,6 @@ const Order = () => {
     }
   };
 
-  // Group orders by date
   const groupOrdersByDate = (orders) => {
     const grouped = {};
     orders.forEach(order => {
@@ -306,7 +303,6 @@ const Order = () => {
       }
     });
 
-    // Sort orders within each date by pickup time
     Object.keys(grouped).forEach(date => {
       grouped[date].sort((a, b) => {
         const timeA = a.pickup_time ? new Date(a.pickup_time) : new Date(0);
@@ -322,9 +318,9 @@ const Order = () => {
 
   const handleDateFilterToggle = () => {
     if (selectedDate === today || selectedDate === null) {
-      setSelectedDate(null); // Show all orders
+      setSelectedDate(null);
     } else {
-      setSelectedDate(today); // Show only today's orders
+      setSelectedDate(today);
     }
   };
 
@@ -411,6 +407,7 @@ const Order = () => {
       <button 
         className="toggle-cancelled-btn" 
         onClick={() => setShowCancelled(!showCancelled)}
+        translate="no"
       >
         <FontAwesomeIcon icon={faTrash} className="toggle-icon" />
         {showCancelled ? 'Ocultar Canceladas' : 'Mostrar Canceladas'} ({cancelledOrders.length})
@@ -429,7 +426,7 @@ const Order = () => {
         </div>
       )}
 
-      <div className="date-filter">
+      <div className="date-filter" translate="no">
         <label htmlFor="date-picker">Filtrar por fecha:</label>
         <input
           type="date"
@@ -443,7 +440,7 @@ const Order = () => {
       </div>
 
       {showCancelModal && (
-        <div className="cancel-modal-overlay">
+        <div className="cancel-modal-overlay" translate="no">
           <div className="cancel-modal">
             <h3>Cancelar Orden</h3>
             <p>Por favor ingrese la razón de cancelación:</p>

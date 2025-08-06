@@ -34,19 +34,23 @@ const DiscountCarrusel = ({ cafeteriaId }) => {
                     e.target.src = "/path/to/default-image.png";
                   }}
                 />
-                <span className="discount-tag">{food.discount_percentage}%</span>
+                <span className="discount-tag" translate="no">
+                  {food.discount_percentage}%
+                </span>
                 {cartItems[food._id] > 0 && (
                   <span className="quantity-counter">{cartItems[food._id]}</span>
                 )}
               </div>
               <div className="food-info">
                 <p className="food-name">{food.name}</p>
-                <div className="price-container">
-                  <span className="original-price">${food.price.toFixed(2)}</span>
+                <div className="price-container" translate="no">
+                  <span className="original-price">
+                    <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                    {food.price.toFixed(2)}
+                  </span>
                   <span className="current-price">
-                    ${(food.price * (1 - food.discount_percentage / 100)).toFixed(
-                      2
-                    )}
+                    <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                    {(food.price * (1 - food.discount_percentage / 100)).toFixed(2)}
                   </span>
                 </div>
               </div>
