@@ -193,7 +193,7 @@ const Order = () => {
                 return (
                   <li key={index}>
                     <span>{food.name || 'Item desconocido'} (x{item.quantity})</span>
-                    <span>C${totalItemPrice}</span>
+                    <span><span className="currency-symbol">C$</span>{totalItemPrice}</span>
                   </li>
                 );
               })}
@@ -237,7 +237,7 @@ const Order = () => {
                 <FontAwesomeIcon icon={faCheckCircle} /> Marcar como Entregada
               </button>
             )}
-            <strong>Total:</strong> C${order.total_amount.toFixed(2)}
+            <strong>Total:</strong> <span className="currency-symbol">C$</span>{order.total_amount.toFixed(2)}
           </div>
         </div>
       </div>
@@ -424,7 +424,7 @@ const Order = () => {
           ) : (
             <div className="order-list">
               {cancelledOrders.map(renderOrderCard)}
-            </div>
+          </div>
           )}
         </div>
       )}

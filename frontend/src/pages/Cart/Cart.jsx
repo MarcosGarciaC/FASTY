@@ -255,11 +255,13 @@ const Cart = () => {
                     <p className='cart-item-name'>{item.name}</p>
                     <div className="price-container">
                       <span className="current-price">
-                        C${finalPrice.toFixed(2)}
+                        <span className="currency-symbol">C$</span>{finalPrice.toFixed(2)}
                       </span>
                     </div>
                     <p className='cart-item-quantity'>{cartItems[item._id]}</p>
-                    <p className='cart-item-total'>C${(finalPrice * cartItems[item._id]).toFixed(2)}</p>
+                    <p className='cart-item-total'>
+                      <span className="currency-symbol">C$</span>{(finalPrice * cartItems[item._id]).toFixed(2)}
+                    </p>
                     <p onClick={() => removeFromCart(item._id)} className='cross'>×</p>
                   </div>
                 );
@@ -282,7 +284,9 @@ const Cart = () => {
                         <div className="extra-item-details">
                           <p className="extra-item-name">{item.name}</p>
                           <div className="extra-item-price-container">
-                            <span className="extra-item-price">C${finalPrice.toFixed(2)}</span>
+                            <span className="extra-item-price">
+                              <span className="currency-symbol">C$</span>{finalPrice.toFixed(2)}
+                            </span>
                             {item.is_discount_available && item.public_discount_goal?.includes(userRole) && (
                               <span className="extra-item-discount">
                                 {item.discount_percentage}% OFF
@@ -328,20 +332,20 @@ const Cart = () => {
             <div className="cart-total-details-container">
               <div className="cart-total-details">
                 <p>Subtotal</p>
-                <p>C${subtotal.toFixed(2)}</p>
+                <p><span className="currency-symbol">C$</span>{subtotal.toFixed(2)}</p>
               </div>
               <div className="cart-total-details">
-               {/* <p>Tarifa de entrega</p>
-                <p>C${deliveryFee.toFixed(2)}</p> */}
+                {/* <p>Tarifa de entrega</p>
+                <p><span className="currency-symbol">C$</span>{deliveryFee.toFixed(2)}</p> */}
               </div>
               <div className="cart-total-details">
-                {/*<p>Tarifa de preorden</p>
-                <p>C${preorderFee.toFixed(2)}</p>*/}
+                {/* <p>Tarifa de preorden</p>
+                <p><span className="currency-symbol">C$</span>{preorderFee.toFixed(2)}</p> */}
               </div>
               <hr />
               <div className="cart-total-details">
                 <b>Total</b>
-                <b>C${(subtotal === 0 ? 0 : total).toFixed(2)}</b>
+                <b><span className="currency-symbol">C$</span>{(subtotal === 0 ? 0 : total).toFixed(2)}</b>
               </div>
             </div>
 

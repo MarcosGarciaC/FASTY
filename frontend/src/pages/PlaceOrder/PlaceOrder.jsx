@@ -193,20 +193,20 @@ const PlaceOrder = () => {
           <div className="cart-total-details-container">
             <div className="cart-total-details">
               <p>Subtotal</p>
-              <p>C${getTotalCartAmount().toFixed(2)}</p>
+              <p><span className="currency-symbol">C$</span>{getTotalCartAmount().toFixed(2)}</p>
             </div>
-           {/*<div className="cart-total-details">
+            {/*<div className="cart-total-details">
               <p>Tarifa de entrega</p>
-              <p>C${deliveryFee.toFixed(2)}</p>
+              <p><span className="currency-symbol">C$</span>{deliveryFee.toFixed(2)}</p>
             </div>
             <div className="cart-total-details">
               <p>Tarifa de preorden</p>
-              <p>C${getTotalCartAmount() === 0 ? 0 : preorderFee.toFixed(2)}</p>
+              <p><span className="currency-symbol">C$</span>{getTotalCartAmount() === 0 ? 0 : preorderFee.toFixed(2)}</p>
             </div>*/}
             <hr />
             <div className="cart-total-details">
               <b>Total</b>
-              <b>C${(getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + preorderFee + deliveryFee).toFixed(2)}</b>
+              <b><span className="currency-symbol">C$</span>{(getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + preorderFee + deliveryFee).toFixed(2)}</b>
             </div>
           </div>
           <button type="submit" className="checkout-btn">CONFIRMAR LA ORDEN</button>
