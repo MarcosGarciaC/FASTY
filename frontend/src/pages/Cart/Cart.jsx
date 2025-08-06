@@ -207,7 +207,7 @@ const Cart = () => {
   };
 
   const subtotal = getTotalCartAmount();
-  const deliveryFee = deliveryType === 'out' ? 2 : 0; // Add delivery fee for takeaway
+  const deliveryFee = deliveryType === 'out' ? 0 : 0; // Add delivery fee for takeaway
   const preorderFee = 0;
   const total = subtotal + deliveryFee + (subtotal > 0 ? preorderFee : 0);
 

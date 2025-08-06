@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 const PlaceOrder = () => {
   const { getTotalCartAmount, orderItems, food_list, url, clearCart } = useContext(StoreContext);
   const preorderFee = 0; // Tarifa fija de pre-orden
-  const deliveryFee = localStorage.getItem('deliveryType') === 'out' ? 2 : 0; // Delivery fee based on deliveryType
+  const deliveryFee = localStorage.getItem('deliveryType') === 'out' ? 0 : 0; // Delivery fee based on deliveryType
   const navigate = useNavigate();
 
   const [rating] = useState(Number(localStorage.getItem('orderRating') || 0));
