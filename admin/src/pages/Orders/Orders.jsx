@@ -158,14 +158,11 @@ const Orders = () => {
 
   // Función para renderizar cada orden
   const renderOrder = (order) => {
-    console.log('Order data:', order); // Depuración completa del objeto
-    const createdAtRaw = order.created_at || ''; // Usar created_at
-    const pickupTimeRaw = order.pickup_time || ''; // Usar pickup_time
+    const createdAtRaw = order.created_at || '';
+    const pickupTimeRaw = order.pickup_time || '';
     const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
     const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
-    console.log('CreatedAt raw:', createdAtRaw, 'Parsed:', createdAt, 'PickupTime raw:', pickupTimeRaw, 'Parsed:', pickupTime);
 
-    // Verificación adicional
     if (!createdAtRaw || !pickupTimeRaw) {
       console.error('Warning: created_at or pickup_time are missing or empty:', order);
     } else if (!createdAt || !pickupTime || isNaN(createdAt) || isNaN(pickupTime)) {
@@ -183,36 +180,36 @@ const Orders = () => {
       <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
         <div className="order-header">
           <div className="order-meta">
-            <span className="order-number">#{order.confirmation_code}</span>
+            <span className="order-number" translate="no">#{order.confirmation_code}</span>
             <div className="customer-info">
               <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
               {order.user_id?.role ? (
                 <span className={`customer-role ${order.user_id.role}`}>
                   <FontAwesomeIcon icon={faUserTag} size="xs" />
-                  <span>{getRoleName(order.user_id.role)}</span>
+                  <span translate="yes">{getRoleName(order.user_id.role)}</span>
                 </span>
               ) : (
                 <span className="customer-role unknown">
                   <FontAwesomeIcon icon={faUserTag} size="xs" />
-                  <span>Cliente</span>
+                  <span translate="yes">Cliente</span>
                 </span>
               )}
               <span className="order-type">
                 <FontAwesomeIcon icon={faInfoCircle} size="xs" />
-                <span>{getOrderTypeName(order.order_type)}</span>
+                <span translate="yes">{getOrderTypeName(order.order_type)}</span>
               </span>
             </div>
             {order.status === 'cancelled' && (
               <div className="cancel-reason">
                 <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
-                <strong>Motivo de cancelación:</strong> {order.cancel_reason || 'No especificado'}
+                <strong translate="yes">Motivo de cancelación:</strong> <span>{order.cancel_reason || 'No especificado'}</span>
               </div>
             )}
           </div>
           <div className="order-time">
-            <span>{createdAtStr}</span>
-            <span>{pickupTimeStr}</span>
-            <span className="time-remaining">{getTimeRemaining(order.pickup_time)}</span>
+            <span translate="yes">{createdAtStr}</span>
+            <span translate="yes">{pickupTimeStr}</span>
+            <span className="time-remaining" translate="yes">{getTimeRemaining(order.pickup_time)}</span>
           </div>
         </div>
 
@@ -221,13 +218,21 @@ const Orders = () => {
             {order.items.map((item, idx) => (
               <div key={idx} className="order-item-row">
                 <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
-                <span><span className="currency-symbol">C$</span>{(item.price * item.quantity).toFixed(2)}</span>
+                <span translate="no">
+                  <span className="currency-symbol" translate="no">C$</span>
+                  {(item.price * item.quantity).toFixed(2)}
+                </span>
               </div>
             ))}
           </div>
 
           <div className="order-footer">
-            <div className="order-total">Total: <span className="currency-symbol">C$</span>{order.total_amount.toFixed(2)}</div>
+            <div className="order-total" translate="yes">
+              Total: <span translate="no">
+                <span className="currency-symbol" translate="no">C$</span>
+                {order.total_amount.toFixed(2)}
+              </span>
+            </div>
             <div className="order-status">
               <select 
                 value={order.status} 
@@ -235,7 +240,7 @@ const Orders = () => {
                 disabled={order.status === 'completed' || order.status === 'delivered' || order.status === 'cancelled'}
               >
                 {statusOptions.map(status => (
-                  <option key={status} value={status}>
+                  <option key={status} value={status} translate="yes">
                     {getStatusText(status)}
                   </option>
                 ))}
@@ -247,8 +252,8 @@ const Orders = () => {
     );
   };
 
-  if (loading) return <div className="loading">Cargando órdenes...</div>;
-  if (!cafeteriaId) return <div className="error">No se encontró el ID de la cafetería</div>;
+  if (loading) return <div className="loading" translate="yes">Cargando órdenes...</div>;
+  if (!cafeteriaId) return <div className="error" translate="yes">No se encontró el ID de la cafetería</div>;
 
   // Filtrar órdenes según búsqueda
   const filteredOrders = orders.filter(order => {
@@ -271,14 +276,15 @@ const Orders = () => {
       {showCancelModal && (
         <div className="cancel-modal-overlay">
           <div className="cancel-modal">
-            <h3>Cancelar Orden</h3>
-            <p>Por favor ingrese la razón de cancelación:</p>
+            <h3 translate="yes">Cancelar Orden</h3>
+            <p translate="yes">Por favor ingrese la razón de cancelación:</p>
             <textarea
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               placeholder="Ej: Producto no disponible, tiempo de espera excedido..."
               rows={3}
               className="cancel-reason-input"
+              translate="yes"
             />
             <div className="modal-actions">
               <button 
@@ -288,12 +294,14 @@ const Orders = () => {
                   setOrderToCancel(null);
                 }}
                 className="cancel-btn"
+                translate="yes"
               >
                 <FontAwesomeIcon icon={faTimes} /> Cancelar
               </button>
               <button 
                 onClick={handleCancelOrder}
                 className="confirm-btn"
+                translate="yes"
               >
                 <FontAwesomeIcon icon={faCheck} /> Confirmar
               </button>
@@ -303,7 +311,7 @@ const Orders = () => {
       )}
 
       <header className="orders-header">
-        <h1>Órdenes</h1>
+        <h1 translate="yes">Órdenes</h1>
         <div className="header-controls">
           <div className="search-bar">
             <FontAwesomeIcon icon={faSearch} className="search-icon" />
@@ -313,51 +321,53 @@ const Orders = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="search-input"
+              translate="yes"
             />
           </div>
           <button 
             className="toggle-cancelled-btn" 
             onClick={() => setShowCancelled(!showCancelled)}
+            translate="yes"
           >
             <FontAwesomeIcon icon={faTrash} className="toggle-icon" />
             {showCancelled ? 'Mostrar Activos' : 'Mostrar Cancelados'} ({cancelledOrders.length})
           </button>
-          <div className="refresh-info">Actualizando cada 5 segundos</div>
+          <div className="refresh-info" translate="yes">Actualizando cada 5 segundos</div>
         </div>
       </header>
 
       {showCancelled ? (
         <section className="orders-section">
-          <h2>Cancelados ({cancelledOrders.length})</h2>
+          <h2 translate="yes">Cancelados ({cancelledOrders.length})</h2>
           {cancelledOrders.length > 0 ? (
             <div className="orders-list">
               {cancelledOrders.map(renderOrder)}
             </div>
           ) : (
-            <div className="empty-state">No hay órdenes canceladas</div>
+            <div className="empty-state" translate="yes">No hay órdenes canceladas</div>
           )}
         </section>
       ) : (
         <>
           <section className="orders-section">
-            <h2>Pendientes ({pendingOrders.length})</h2>
+            <h2 translate="yes">Pendientes ({pendingOrders.length})</h2>
             {pendingOrders.length > 0 ? (
               <div className="orders-list">
                 {pendingOrders.map(renderOrder)}
             </div>
             ) : (
-              <div className="empty-state">No hay órdenes pendientes</div>
+              <div className="empty-state" translate="yes">No hay órdenes pendientes</div>
             )}
           </section>
 
           <section className="orders-section">
-            <h2>Completadas ({completedOrders.length})</h2>
+            <h2 translate="yes">Completadas ({completedOrders.length})</h2>
             {completedOrders.length > 0 ? (
               <div className="orders-list">
                 {completedOrders.map(renderOrder)}
               </div>
             ) : (
-              <div className="empty-state">No hay órdenes completadas</div>
+              <div className="empty-state" translate="yes">No hay órdenes completadas</div>
             )}
           </section>
         </>

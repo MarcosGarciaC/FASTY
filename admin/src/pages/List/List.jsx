@@ -27,22 +27,22 @@ const List = ({ url }) => {
     if (userType === "employee") {
       cafeteriaId = localStorage.getItem("cafeteria_id");
       if (!cafeteriaId) {
-        return toast.error("Cafeteria ID not found in local storage");
+        return toast.error("Cafeteria ID not found in local storage", { toastId: 'cafeteria_id_error' });
       }
     } else {
       const userId = localStorage.getItem("user_id");
       if (!userId) {
-        return toast.error("User ID not found");
+        return toast.error("User ID not found", { toastId: 'user_id_error' });
       }
       try {
         const caf = await axios.get(`${url}/api/cafetin/by-owner/${userId}`);
         if (!caf.data.success) {
-          return toast.error("Cafeteria not found");
+          return toast.error("Cafeteria not found", { toastId: 'cafeteria_not_found' });
         }
         cafeteriaId = caf.data.data._id;
         localStorage.setItem("cafeteria_id", cafeteriaId);
       } catch (e) {
-        return toast.error("Error fetching cafeteria");
+        return toast.error("Error fetching cafeteria", { toastId: 'fetch_cafeteria_error' });
       }
     }
 
@@ -51,10 +51,10 @@ const List = ({ url }) => {
       if (foods.data.success) {
         setList(foods.data.data);
       } else {
-        toast.error("Error loading foods");
+        toast.error("Error loading foods", { toastId: 'load_foods_error' });
       }
     } catch (e) {
-      toast.error("Error loading foods");
+      toast.error("Error loading foods", { toastId: 'load_foods_error' });
     }
   };
 
@@ -89,14 +89,14 @@ const List = ({ url }) => {
         headers: { "Content-Type": "multipart/form-data" }
       });
       if (res.data.success) {
-        toast.success(res.data.message);
+        toast.success(res.data.message, { toastId: 'update_food_success' });
         cancelEdit();
         fetchList();
       } else {
-        toast.error("Error updating food");
+        toast.error("Error updating food", { toastId: 'update_food_error' });
       }
     } catch (e) {
-      toast.error("Error updating food");
+      toast.error("Error updating food", { toastId: 'update_food_error' });
     }
   };
 
@@ -107,20 +107,20 @@ const List = ({ url }) => {
     try {
       const res = await axios.post(`${url}/api/food/remove`, { id });
       if (res.data.success) {
-        toast.success(res.data.message);
+        toast.success(res.data.message, { toastId: 'delete_food_success' });
         fetchList();
       } else {
-        toast.error("Error deleting food");
+        toast.error("Error deleting food", { toastId: 'delete_food_error' });
       }
     } catch (e) {
-      toast.error("Error deleting food");
+      toast.error("Error deleting food", { toastId: 'delete_food_error' });
     }
   };
 
   const handleChange = (e, key) => {
     const { value, type, checked } = e.target;
     if (key === 'price' && value < 0) {
-      toast.error("El precio no puede ser negativo");
+      toast.error("El precio no puede ser negativo", { toastId: 'negative_price_error' });
       return;
     }
     if (key === 'available_days') {
@@ -154,7 +154,7 @@ const List = ({ url }) => {
 
   return (
     <div className="list-container">
-      <h2>Menú Items</h2>
+      <h1 translate="yes">Menú Items</h1>
 
       <div className="search-bar">
         <input
@@ -163,195 +163,199 @@ const List = ({ url }) => {
           placeholder="Buscar platillos..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
+          translate="yes"
         />
       </div>
 
-      {displayList.length === 0 && (
-        <p className="empty-state">No se encontraron platillos</p>
-      )}
-
-      <div className="card-list">
-        {displayList.map(food => (
-          <div key={food._id} className="card food-card">
-            {editingId === food._id ? (
-              <>
-                <div className="card-header">
-                  <h3>Editar: {food.name}</h3>
-                </div>
-                <div className="card-body">
-                  <div className="form-group">
-                    <label>Imagen</label>
-                    {food.image ? (
-                      <img src={food.image} alt={food.name} className="edit-image-preview" />
-                    ) : (
-                      <p>No image available</p>
-                    )}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImage}
-                      disabled={userType === 'employee'}
-                    />
+      <div className="food-grid">
+        {displayList.length > 0 ? (
+          displayList.map(food => (
+            <div key={food._id} className="food-card">
+              {editingId === food._id ? (
+                <div className="edit-form">
+                  <div className="form-header">
+                    <h3 translate="yes">Editar: {food.name}</h3>
                   </div>
-                  <div className="form-group">
-                    <label>Nombre</label>
-                    <input
-                      value={formData.name}
-                      onChange={(e) => handleChange(e, 'name')}
-                      disabled={userType === 'employee'}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Categoría</label>
-                    <select
-                      value={formData.category}
-                      onChange={(e) => handleChange(e, 'category')}
-                      disabled={userType === 'employee'}
-                    >
-                      <option value="Almuerzo">Almuerzo</option>
-                      <option value="Bebida">Bebida</option>
-                      <option value="Ensalada">Ensalada</option>
-                      <option value="Reposteria">Reposteria</option>
-                      <option value="Combo">Combo</option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>Precio (C$)</label>
-                    <div className="price-input-container">
-                      <span className="currency-symbol">C$</span>
+                  <div className="form-body">
+                    <div className="form-group">
+                      <label translate="yes">Imagen</label>
+                      {food.image ? (
+                        <img src={food.image} alt={food.name} className="edit-image-preview" />
+                      ) : (
+                        <p translate="yes">No hay imagen disponible</p>
+                      )}
                       <input
-                        type="number"
-                        value={formData.price}
-                        onChange={(e) => handleChange(e, 'price')}
-                        step="0.01"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImage}
                         disabled={userType === 'employee'}
                       />
                     </div>
-                  </div>
-                  <div className="form-group">
-                    <label>Descripción</label>
-                    <textarea
-                      value={formData.description}
-                      onChange={(e) => handleChange(e, 'description')}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Ingredientes</label>
-                    <textarea
-                      value={formData.ingredients}
-                      onChange={(e) => handleChange(e, 'ingredients')}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Tiempo de preparación</label>
-                    <input
-                      type="number"
-                      value={formData.preparation_time}
-                      onChange={(e) => handleChange(e, 'preparation_time')}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Cantidad diaria</label>
-                    <input
-                      type="number"
-                      value={formData.daily_quantity}
-                      onChange={(e) => handleChange(e, 'daily_quantity')}
-                    />
-                  </div>
-                  <div className="form-group toggle-group">
-                    <label className="toggle-label">
-                      <div className="toggle-container">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_available}
-                          onChange={(e) => handleChange(e, 'is_available')}
-                          className="toggle-input"
-                        />
-                        <span className="toggle-slider"></span>
-                      </div>
-                      <span className="toggle-text">Disponible</span>
-                    </label>
-                  </div>
-                  <div className="form-group toggle-group">
-                    <label className="toggle-label">
-                      <div className="toggle-container">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_menu_of_the_day}
-                          onChange={(e) => handleChange(e, 'is_menu_of_the_day')}
-                          className="toggle-input"
-                        />
-                        <span className={`toggle-slider ${formData.is_menu_of_the_day ? 'special' : ''}`}></span>
-                      </div>
-                      <span className="toggle-text">Menú del día</span>
-                    </label>
-                    {formData.is_menu_of_the_day && (
-                      <div className="menu-of-day-badge">
-                        <i className="fas fa-star"></i> Destacado
-                      </div>
-                    )}
-                  </div>
-                  {formData.is_menu_of_the_day && (
                     <div className="form-group">
-                      <label>Días disponibles</label>
-                      <div className={`days-selection ${isMobile ? 'mobile-view' : ''}`}>
-                        {daysOfWeek.map(day => (
-                          <label
-                            key={day}
-                            className={`day-option ${formData.available_days.includes(day) ? 'selected' : ''}`}
-                            title={day}
-                          >
-                            <input
-                              type="checkbox"
-                              name="available_days"
-                              value={day}
-                              checked={formData.available_days.includes(day)}
-                              onChange={(e) => handleChange(e, 'available_days')}
-                              className="day-checkbox"
-                            />
-                            {isMobile ? day.charAt(0).toUpperCase() : day}
-                          </label>
-                        ))}
+                      <label translate="yes">Nombre</label>
+                      <input
+                        value={formData.name}
+                        onChange={(e) => handleChange(e, 'name')}
+                        disabled={userType === 'employee'}
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label translate="yes">Categoría</label>
+                      <select
+                        value={formData.category}
+                        onChange={(e) => handleChange(e, 'category')}
+                        disabled={userType === 'employee'}
+                      >
+                        <option value="Almuerzo" translate="yes">Almuerzo</option>
+                        <option value="Bebida" translate="yes">Bebida</option>
+                        <option value="Ensalada" translate="yes">Ensalada</option>
+                        <option value="Reposteria" translate="yes">Reposteria</option>
+                        <option value="Combo" translate="yes">Combo</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label translate="yes">Precio</label>
+                      <div className="price-input-container" translate="no">
+                        <span className="currency-symbol" translate="no">C$</span>
+                        <input
+                          type="number"
+                          value={formData.price}
+                          onChange={(e) => handleChange(e, 'price')}
+                          step="0.01"
+                          disabled={userType === 'employee'}
+                        />
                       </div>
                     </div>
-                  )}
-                  <div className="form-actions">
-                    <button onClick={saveEdit} className="btn btn-primary">Actualizar</button>
-                    <button onClick={cancelEdit} className="btn btn-secondary">Cancelar</button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="card-header">
-                  <h3>{food.name}</h3>
-                  <span className="price"><span className="currency-symbol">C$</span>{food.price.toFixed(2)}</span>
-                </div>
-                <div className="card-body">
-                  {food.image ? (
-                    <img src={food.image} alt={food.name} className="food-image" />
-                  ) : (
-                    <p>No image available</p>
-                  )}
-                  <div className="card-details">
-                    <p><strong>Categoría:</strong> {food.category}</p>
-                    <p><strong>Descripción:</strong> {food.description || 'N/A'}</p>
-                    <p><strong>Ingredientes:</strong> {food.ingredients.length > 0 ? food.ingredients.join(", ") : 'N/A'}</p>
-                    <p><strong>Disponible:</strong> {food.is_available ? 'Sí' : 'No'}</p>
-                    <p><strong>Menú del día:</strong> {food.is_menu_of_the_day ? 'Sí' : 'No'}</p>
-                    <p><strong>Días disponibles:</strong> {food.available_days.length > 0 ? food.available_days.join(", ") : 'N/A'}</p>
-                  </div>
-                  <div className="form-actions">
-                    <button onClick={() => startEdit(food)} className="btn btn-primary">Editar</button>
-                    {userType !== 'employee' && (
-                      <button onClick={() => removeFood(food._id)} className="btn btn-danger">Eliminar</button>
+                    <div className="form-group">
+                      <label translate="yes">Descripción</label>
+                      <textarea
+                        value={formData.description}
+                        onChange={(e) => handleChange(e, 'description')}
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label translate="yes">Ingredientes</label>
+                      <textarea
+                        value={formData.ingredients}
+                        onChange={(e) => handleChange(e, 'ingredients')}
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label translate="yes">Tiempo de preparación</label>
+                      <input
+                        type="number"
+                        value={formData.preparation_time}
+                        onChange={(e) => handleChange(e, 'preparation_time')}
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label translate="yes">Cantidad diaria</label>
+                      <input
+                        type="number"
+                        value={formData.daily_quantity}
+                        onChange={(e) => handleChange(e, 'daily_quantity')}
+                      />
+                    </div>
+                    <div className="form-group toggle-group">
+                      <label className="toggle-label">
+                        <div className="toggle-container">
+                          <input
+                            type="checkbox"
+                            checked={formData.is_available}
+                            onChange={(e) => handleChange(e, 'is_available')}
+                            className="toggle-input"
+                          />
+                          <span className="toggle-slider"></span>
+                        </div>
+                        <span className="toggle-text" translate="yes">Disponible</span>
+                      </label>
+                    </div>
+                    <div className="form-group toggle-group">
+                      <label className="toggle-label">
+                        <div className="toggle-container">
+                          <input
+                            type="checkbox"
+                            checked={formData.is_menu_of_the_day}
+                            onChange={(e) => handleChange(e, 'is_menu_of_the_day')}
+                            className="toggle-input"
+                          />
+                          <span className={`toggle-slider ${formData.is_menu_of_the_day ? 'special' : ''}`}></span>
+                        </div>
+                        <span className="toggle-text" translate="yes">Menú del día</span>
+                      </label>
+                      {formData.is_menu_of_the_day && (
+                        <div className="menu-of-day-badge">
+                          <i className="fas fa-star"></i> <span translate="yes">Destacado</span>
+                        </div>
+                      )}
+                    </div>
+                    {formData.is_menu_of_the_day && (
+                      <div className="form-group">
+                        <label translate="yes">Días disponibles</label>
+                        <div className={`days-selection ${isMobile ? 'mobile-view' : ''}`}>
+                          {daysOfWeek.map(day => (
+                            <label
+                              key={day}
+                              className={`day-option ${formData.available_days.includes(day) ? 'selected' : ''}`}
+                              title={day}
+                            >
+                              <input
+                                type="checkbox"
+                                name="available_days"
+                                value={day}
+                                checked={formData.available_days.includes(day)}
+                                onChange={(e) => handleChange(e, 'available_days')}
+                                className="day-checkbox"
+                              />
+                              <span translate="yes">{isMobile ? day.charAt(0).toUpperCase() : day}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
                     )}
+                    <div className="form-actions">
+                      <button onClick={saveEdit} className="save-btn" translate="yes">Actualizar</button>
+                      <button onClick={cancelEdit} className="cancel-btn" translate="yes">Cancelar</button>
+                    </div>
                   </div>
                 </div>
-              </>
-            )}
-          </div>
-        ))}
+              ) : (
+                <>
+                  <div className="card-header">
+                    <h3>{food.name}</h3>
+                    <span className="price" translate="no">
+                      <span className="currency-symbol" translate="no">C$</span>
+                      {food.price.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="card-body">
+                    {food.image ? (
+                      <img src={food.image} alt={food.name} className="food-image" />
+                    ) : (
+                      <p translate="yes">No hay imagen disponible</p>
+                    )}
+                    <div className="card-details">
+                      <p><span translate="yes">Categoría:</span> <span translate="yes">{food.category}</span></p>
+                      <p><span translate="yes">Descripción:</span> {food.description || <span translate="yes">N/A</span>}</p>
+                      <p><span translate="yes">Ingredientes:</span> {food.ingredients.length > 0 ? food.ingredients.join(", ") : <span translate="yes">N/A</span>}</p>
+                      <p><span translate="yes">Disponible:</span> <span translate="yes">{food.is_available ? 'Sí' : 'No'}</span></p>
+                      <p><span translate="yes">Menú del día:</span> <span translate="yes">{food.is_menu_of_the_day ? 'Sí' : 'No'}</span></p>
+                      <p><span translate="yes">Días disponibles:</span> <span translate="yes">{food.available_days.length > 0 ? food.available_days.join(", ") : 'N/A'}</span></p>
+                    </div>
+                    <div className="form-actions">
+                      <button onClick={() => startEdit(food)} className="edit-btn" translate="yes">Editar</button>
+                      {userType !== 'employee' && (
+                        <button onClick={() => removeFood(food._id)} className="delete-btn" translate="yes">Eliminar</button>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          ))
+        ) : (
+          <div className="empty-state" translate="yes">No se encontraron platillos</div>
+        )}
       </div>
     </div>
   );
