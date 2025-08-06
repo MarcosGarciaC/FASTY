@@ -11,8 +11,8 @@ const Footer = () => {
           <img src={assets.fasty_logo} alt="FASTY Logo" className='logo'/>
           <p className='footer-description'>FASTY - Tu solución más rápida</p>
           <div className='footer-social-icons'>
-            <a href='https://www.instagram.com/fastynic/'><i className="fa-brands fa-instagram"></i></a>
-            <a href='https://www.tiktok.com/@fastynic?is_from_webapp=1&sender_device=pc'><i className="fa-brands fa-tiktok"></i></a>
+          {/* <a href='https://www.instagram.com/fastynic/'><i className="fa-brands fa-instagram"></i></a>
+            <a href='https://www.tiktok.com/@fastynic?is_from_webapp=1&sender_device=pc'><i className="fa-brands fa-tiktok"></i></a> */}
           </div>
         </div>
         <div className="footer-content-center">
