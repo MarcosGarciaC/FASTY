@@ -221,13 +221,13 @@ const Orders = () => {
             {order.items.map((item, idx) => (
               <div key={idx} className="order-item-row">
                 <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
-                <span>C${(item.price * item.quantity).toFixed(2)}</span>
+                <span><span className="currency-symbol">C$</span>{(item.price * item.quantity).toFixed(2)}</span>
               </div>
             ))}
           </div>
 
           <div className="order-footer">
-            <div className="order-total">Total: C${order.total_amount.toFixed(2)}</div>
+            <div className="order-total">Total: <span className="currency-symbol">C$</span>{order.total_amount.toFixed(2)}</div>
             <div className="order-status">
               <select 
                 value={order.status} 
