@@ -39,6 +39,7 @@ body {
   border-radius: 1rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   animation: fadeIn 0.5s ease-in-out;
+  position: relative; /* For positioning notifications */
 }
 
 .order-container h2 {
@@ -187,7 +188,8 @@ body {
   background-color: var(--ready);
 }
 
-.order-card.completed .order-status {
+.order-card.completed .order-status,
+.order-card.delivered .order-status {
   background-color: var(--completed);
 }
 
@@ -326,6 +328,7 @@ body {
   align-items: center;
   padding: 0 1rem;
   gap: 1.5rem;
+  flex-wrap: wrap;
 }
 
 .cancel-order-button {
@@ -349,6 +352,44 @@ body {
 .cancel-order-button:disabled {
   background: #ccc;
   cursor: not-allowed;
+}
+
+.delivered-order-button {
+  background: var(--success);
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.delivered-order-button:hover:not(:disabled) {
+  background: #2f855a;
+  transform: translateY(-2px);
+  box-shadow: 0 3px 6px rgba(56, 161, 105, 0.2);
+}
+
+.delivered-order-button:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+.delivered-indicator {
+  background: var(--completed);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .toggle-cancelled-btn {
@@ -386,6 +427,55 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+.notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 1rem 1.5rem;
+  border-radius: 0.5rem;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+  z-index: 2000;
+  animation: slideIn 0.3s ease-in-out;
+}
+
+.notification.success {
+  background: var(--success);
+}
+
+.notification.error {
+  background: var(--danger);
+}
+
+.notification-close {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 0.2rem;
+}
+
+.notification-close:hover {
+  opacity: 0.8;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
@@ -519,8 +609,11 @@ body {
     align-items: flex-start;
   }
 
-  .cancel-order-button {
+  .cancel-order-button,
+  .delivered-order-button,
+  .delivered-indicator {
     width: 100%;
+    justify-content: center;
   }
 
   .toggle-cancelled-btn {
@@ -540,5 +633,11 @@ body {
   .date-filter input[type="date"],
   .date-filter button {
     width: 100%;
+  }
+
+  .notification {
+    width: calc(100% - 40px);
+    right: 20px;
+    top: 10px;
   }
 }

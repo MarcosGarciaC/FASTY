@@ -6,6 +6,24 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash, faInfoCircle, faUserTag, faTimes, faCheck, faCheckCircle } from '@fortawesome/free-solid-svg-icons';
 import { useNavigate } from 'react-router-dom';
 
+const Notification = ({ message, type, onClose }) => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onClose();
+    }, 3000); // Notification disappears after 3 seconds
+    return () => clearTimeout(timer);
+  }, [onClose]);
+
+  return (
+    <div className={`notification ${type}`}>
+      <span>{message}</span>
+      <button className="notification-close" onClick={onClose}>
+        <FontAwesomeIcon icon={faTimes} />
+      </button>
+    </div>
+  );
+};
+
 const Order = () => {
   const { url } = useContext(StoreContext);
   const [orders, setOrders] = useState([]);
@@ -17,6 +35,7 @@ const Order = () => {
   const [cancelReason, setCancelReason] = useState('');
   const [orderToCancel, setOrderToCancel] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
+  const [notification, setNotification] = useState(null);
 
   const user_id = localStorage.getItem('user_id');
   const navigate = useNavigate();
@@ -85,7 +104,7 @@ const Order = () => {
 
   const handleMarkAsDelivered = async (orderId) => {
     if (!orderId || typeof orderId !== 'string' || orderId === '[object Object]') {
-      alert('Error: No se pudo obtener el ID de la orden. Por favor, verifica que la orden se haya cargado correctamente.');
+      setNotification({ message: 'Error: ID de orden inválido.', type: 'error' });
       console.error('Invalid orderId:', orderId);
       return;
     }
@@ -106,14 +125,14 @@ const Order = () => {
 
       const result = await response.json();
       if (result.success) {
-        alert('Orden marcada como entregada exitosamente.');
+        setNotification({ message: 'Orden marcada como entregada exitosamente.', type: 'success' });
         fetchUserOrders();
       } else {
-        alert(`Error al marcar la orden como entregada: ${result.message}`);
+        setNotification({ message: `Error al marcar la orden como entregada: ${result.message}`, type: 'error' });
       }
     } catch (error) {
       console.error('Error marking order as delivered:', error);
-      alert(`Error al marcar la orden como entregada: ${error.message || 'No se pudo conectar con el servidor. Verifica que el servidor esté corriendo.'}`);
+      setNotification({ message: `Error al marcar la orden como entregada: ${error.message || 'No se pudo conectar con el servidor.'}`, type: 'error' });
     }
   };
 
@@ -227,7 +246,7 @@ const Order = () => {
 
   const handleCancelOrder = async (orderId) => {
     if (!orderId || typeof orderId !== 'string' || orderId === '[object Object]') {
-      alert('Error: No se pudo obtener el ID de la orden. Por favor, verifica que la orden se haya cargado correctamente.');
+      setNotification({ message: 'Error: ID de orden inválido.', type: 'error' });
       console.error('Invalid orderId:', orderId);
       return;
     }
@@ -238,7 +257,7 @@ const Order = () => {
 
   const confirmCancelOrder = async () => {
     if (!cancelReason?.trim()) {
-      alert('Debe proporcionar un motivo para cancelar la orden.');
+      setNotification({ message: 'Debe proporcionar un motivo para cancelar la orden.', type: 'error' });
       return;
     }
 
@@ -259,17 +278,17 @@ const Order = () => {
 
       const result = await response.json();
       if (result.success) {
-        alert('Orden cancelada exitosamente.');
+        setNotification({ message: 'Orden cancelada exitosamente.', type: 'success' });
         setShowCancelModal(false);
         setCancelReason('');
         setOrderToCancel(null);
         fetchUserOrders();
       } else {
-        alert(`Error al cancelar la orden: ${result.message}`);
+        setNotification({ message: `Error al cancelar la orden: ${result.message}`, type: 'error' });
       }
     } catch (error) {
       console.error('Error cancelling order:', error);
-      alert(`Error al cancelar la orden: ${error.message || 'No se pudo conectar con el servidor. Verifica que el servidor esté corriendo.'}`);
+      setNotification({ message: `Error al cancelar la orden: ${error.message || 'No se pudo conectar con el servidor.'}`, type: 'error' });
     }
   };
 
@@ -342,6 +361,13 @@ const Order = () => {
 
   return (
     <div className="order-container">
+      {notification && (
+        <Notification
+          message={notification.message}
+          type={notification.type}
+          onClose={() => setNotification(null)}
+        />
+      )}
       <h2>Tus Órdenes</h2>
 
       <div className="order-section">
