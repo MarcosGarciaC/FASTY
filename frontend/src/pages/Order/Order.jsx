@@ -21,7 +21,7 @@ const Order = () => {
   const user_id = localStorage.getItem('user_id');
   const navigate = useNavigate();
 
-  // Calcular si el botón debe deshabilitarse después de 5 minutos
+  // Calcular si el botón de cancelar debe deshabilitarse después de 5 minutos
   useEffect(() => {
     orders.forEach(order => {
       if (order.pickup_time) {
@@ -205,13 +205,19 @@ const Order = () => {
             >
               Cancelar Orden
             </button>
-            <button
-              className="delivered-order-button"
-              onClick={() => handleMarkAsDelivered(order._id)}
-              disabled={order.status !== 'preparing' && order.status !== 'ready' || !order._id}
-            >
-              <FontAwesomeIcon icon={faCheckCircle} /> Marcar como Entregada
-            </button>
+            {order.status === 'delivered' ? (
+              <span className="delivered-indicator">
+                <FontAwesomeIcon icon={faCheckCircle} /> Recibido
+              </span>
+            ) : (
+              <button
+                className="delivered-order-button"
+                onClick={() => handleMarkAsDelivered(order._id)}
+                disabled={order.status === 'cancelled' || !order._id}
+              >
+                <FontAwesomeIcon icon={faCheckCircle} /> Marcar como Entregada
+              </button>
+            )}
             <strong>Total:</strong> C${order.total_amount.toFixed(2)}
           </div>
         </div>

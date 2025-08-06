@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './Orders.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash, faSearch, faTimes, faCheck, faUserTag, faInfoCircle } from '@fortawesome/free-solid-svg-icons';
+import { faTrash, faSearch, faTimes, faCheck, faUserTag, faInfoCircle, faCheckCircle } from '@fortawesome/free-solid-svg-icons';
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
@@ -13,7 +13,7 @@ const Orders = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const cafeteriaId = localStorage.getItem("cafeteria_id");
 
-  const statusOptions = ['pending', 'completed', 'cancelled'];
+  const statusOptions = ['pending', 'delivered', 'completed', 'cancelled'];
 
   // Función para obtener el nombre del rol
   const getRoleName = (role) => {
@@ -30,6 +30,17 @@ const Orders = () => {
     return orderType === 'local' ? 'En local' : orderType === 'out' ? 'Para llevar' : 'No especificado';
   };
 
+  // Función para obtener el texto del estado
+  const getStatusText = (status) => {
+    switch(status) {
+      case 'pending': return 'Pendiente';
+      case 'delivered': return 'Entregado';
+      case 'completed': return 'Completada';
+      case 'cancelled': return 'Cancelada';
+      default: return status;
+    }
+  };
+
   // Efecto para cargar órdenes
   useEffect(() => {
     let intervalId;
@@ -40,7 +51,7 @@ const Orders = () => {
         const data = await res.json();
         if (data.success) {
           const updatedOrders = data.data.map(order => {
-            if (order.status !== 'completed' && order.status !== 'cancelled') {
+            if (order.status !== 'completed' && order.status !== 'delivered' && order.status !== 'cancelled') {
               const pickupTime = new Date(order.pickup_time);
               const now = new Date();
               if (pickupTime < now) {
@@ -221,12 +232,11 @@ const Orders = () => {
               <select 
                 value={order.status} 
                 onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                disabled={order.status === 'completed' || order.status === 'cancelled'}
+                disabled={order.status === 'completed' || order.status === 'delivered' || order.status === 'cancelled'}
               >
                 {statusOptions.map(status => (
                   <option key={status} value={status}>
-                    {status === 'pending' ? 'Pendiente' : 
-                     status === 'completed' ? 'Completada' : 'Cancelada'}
+                    {getStatusText(status)}
                   </option>
                 ))}
               </select>
@@ -252,8 +262,8 @@ const Orders = () => {
   });
 
   // Clasificar órdenes
-  const pendingOrders = filteredOrders.filter(order => order.status !== 'completed' && order.status !== 'cancelled');
-  const completedOrders = filteredOrders.filter(order => order.status === 'completed');
+  const pendingOrders = filteredOrders.filter(order => order.status !== 'completed' && order.status !== 'delivered' && order.status !== 'cancelled');
+  const completedOrders = filteredOrders.filter(order => order.status === 'completed' || order.status === 'delivered');
   const cancelledOrders = filteredOrders.filter(order => order.status === 'cancelled');
 
   return (
