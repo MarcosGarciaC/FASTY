@@ -119,8 +119,11 @@ const List = ({ url }) => {
 
   const handleChange = (e, key) => {
     const { value, type, checked } = e.target;
+    if (key === 'price' && value < 0) {
+      toast.error("El precio no puede ser negativo");
+      return;
+    }
     if (key === 'available_days') {
-      // Update available_days by replacing the array with newly selected values
       const selectedDays = Array.from(e.target.closest('.days-selection').querySelectorAll('input:checked'))
         .map(input => input.value);
       setFormData(prev => ({
@@ -145,7 +148,6 @@ const List = ({ url }) => {
     food.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // When editing, show only the food item being edited
   const displayList = editingId ? filteredList.filter(food => food._id === editingId) : filteredList;
 
   const daysOfWeek = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -211,14 +213,17 @@ const List = ({ url }) => {
                       </select>
                     </div>
                     <div className="form-group">
-                      <label>Precio</label>
-                      <input
-                        type="number"
-                        value={formData.price}
-                        onChange={(e) => handleChange(e, 'price')}
-                        step="0.01"
-                        disabled={userType === 'employee'}
-                      />
+                      <label>Precio (C$)</label>
+                      <div className="price-input-container">
+                        <span className="currency-symbol">C$</span>
+                        <input
+                          type="number"
+                          value={formData.price}
+                          onChange={(e) => handleChange(e, 'price')}
+                          step="0.01"
+                          disabled={userType === 'employee'}
+                        />
+                      </div>
                     </div>
                     <div className="form-group">
                       <label>Descripción</label>
