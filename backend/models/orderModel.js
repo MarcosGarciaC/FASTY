@@ -57,7 +57,7 @@ const orderSchema = new Schema({
 
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'preparing', 'delivered', 'completed', 'cancelled'],
+    enum: ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'completed', 'cancelled'],
     default: 'pending'
   },
 
@@ -137,7 +137,31 @@ orderSchema.index({ created_at: -1 });
 
 // Middleware para actualizar automáticamente updated_at
 orderSchema.pre('save', function(next) {
+  if (this.isModified() && this.status === 'delivered') {
+    return next(new Error('No se pueden modificar órdenes con estado "delivered"'));
+  }
   this.updated_at = new Date();
+  next();
+});
+
+// Middleware para validar transición de estado
+orderSchema.pre('save', function(next) {
+  if (this.isModified('status') && this.status === 'delivered') {
+    const validTransitions = ['ready', 'preparing'];
+    if (!validTransitions.includes(this.get('status', undefined, { getters: false }))) {
+      return next(new Error('El estado solo puede cambiar a "delivered" desde "ready" o "preparing"'));
+    }
+  }
+  next();
+});
+
+// Middleware para prevenir actualizaciones en órdenes entregadas
+orderSchema.pre('findOneAndUpdate', async function(next) {
+  const doc = await this.model.findOne(this.getQuery());
+  if (doc && doc.status === 'delivered') {
+    return next(new Error('No se pueden modificar órdenes con estado "delivered"'));
+  }
+  this.set({ updated_at: new Date() });
   next();
 });
 

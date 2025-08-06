@@ -3,7 +3,7 @@ import './Order.css';
 import { StoreContext } from '../../context/StoreContext';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash, faInfoCircle, faUserTag, faTimes, faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faTrash, faInfoCircle, faUserTag, faTimes, faCheck, faTruck } from '@fortawesome/free-solid-svg-icons';
 import { useNavigate } from 'react-router-dom';
 
 const Order = () => {
@@ -21,18 +21,22 @@ const Order = () => {
   const user_id = localStorage.getItem('user_id');
   const navigate = useNavigate();
 
-  // Calcular si el botón debe deshabilitarse después de 5 minutos
+  // Calcular si el botón de cancelar debe deshabilitarse después de 5 minutos
   useEffect(() => {
-    orders.forEach(order => {
-      if (order.pickup_time) {
-        const now = new Date();
-        const pickup = new Date(order.pickup_time);
-        const fiveMinutes = 5 * 60 * 1000;
-        if (now > pickup + fiveMinutes) {
-          setIsCancelDisabled(true);
+    const checkCancelDisable = () => {
+      const now = new Date();
+      const fiveMinutes = 5 * 60 * 1000;
+      const isDisabled = orders.some(order => {
+        if (order.pickup_time) {
+          const pickup = new Date(order.pickup_time);
+          return now > new Date(pickup.getTime() + fiveMinutes);
         }
-      }
-    });
+        return false;
+      });
+      setIsCancelDisabled(isDisabled);
+    };
+
+    checkCancelDisable();
   }, [orders]);
 
   const fetchUserOrders = async () => {
@@ -46,7 +50,7 @@ const Order = () => {
       }
     } catch (err) {
       setError('Error al conectar con el servidor');
-      console.error(err);
+      console.error('Fetch orders error:', err);
     } finally {
       setLoading(false);
     }
@@ -63,18 +67,19 @@ const Order = () => {
 
   const getStatusText = (status) => {
     const statusMap = {
-      'pending': 'Pendiente',
-      'confirmed': 'Confirmada',
-      'preparing': 'En preparación',
-      'ready': 'Lista para recoger',
-      'completed': 'Completada',
-      'cancelled': 'Cancelada'
+      pending: 'Pendiente',
+      confirmed: 'Confirmada',
+      preparing: 'En preparación',
+      ready: 'Lista para recoger',
+      delivered: 'Entregada',
+      completed: 'Completada',
+      cancelled: 'Cancelada'
     };
     return statusMap[status] || status;
   };
 
   const getRoleName = (role) => {
-    switch(role) {
+    switch (role) {
       case 'student': return 'Estudiante';
       case 'professor': return 'Docente';
       case 'staff': return 'Personal';
@@ -82,24 +87,141 @@ const Order = () => {
     }
   };
 
-  const renderOrderCard = (order) => {
-    const createdAtRaw = order.created_at || '';
-    const pickupTimeRaw = order.pickup_time || '';
-    const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
-    const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
-
-    if (!createdAtRaw || !pickupTimeRaw) {
-      console.error('Warning: created_at or pickup_time are missing or empty:', order);
-    } else if (!createdAt || !pickupTime || isNaN(createdAt) || isNaN(pickupTime)) {
-      console.error('Error parsing dates:', { createdAt, pickupTime });
+  const handleMarkAsDelivered = async (orderId) => {
+    if (!orderId || typeof orderId !== 'string') {
+      alert('Error: ID de orden inválido.');
+      console.error('Invalid orderId:', orderId);
+      return;
     }
 
-    const createdAtStr = createdAt && !isNaN(createdAt) 
-      ? createdAt.toLocaleDateString('es-NI', { timeZone: 'America/Managua' }) 
-      : 'Fecha no disponible';
-    const pickupTimeStr = pickupTime && !isNaN(pickupTime) 
-      ? pickupTime.toLocaleTimeString('es-NI', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Managua' }) 
-      : 'Hora no disponible';
+    try {
+      const response = await fetch(`${url}/api/order/${orderId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: 'delivered' }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Error ${response.status}: ${errorText || 'No se pudo conectar con el servidor'}`);
+      }
+
+      const result = await response.json();
+      if (result.success) {
+        alert('Orden marcada como entregada.');
+        fetchUserOrders();
+      } else {
+        alert(`Error al marcar la orden como entregada: ${result.message}`);
+      }
+    } catch (error) {
+      console.error('Error marking order as delivered:', error);
+      alert(`Error al marcar la orden como entregada: ${error.message || 'No se pudo conectar con el servidor.'}`);
+    }
+  };
+
+  const handleCancelOrder = async (orderId) => {
+    if (!orderId || typeof orderId !== 'string' || orderId === '[object Object]') {
+      alert('Error: No se pudo obtener el ID de la orden.');
+      console.error('Invalid orderId:', orderId);
+      return;
+    }
+
+    setOrderToCancel(orderId);
+    setShowCancelModal(true);
+  };
+
+  const confirmCancelOrder = async () => {
+    if (!cancelReason?.trim()) {
+      alert('Debe proporcionar un motivo para cancelar la orden.');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${url}/api/order/${orderToCancel}/cancel`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ cancel_reason: cancelReason }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Error ${response.status}: ${errorText || 'No se pudo conectar con el servidor'}`);
+      }
+
+      const result = await response.json();
+      if (result.success) {
+        alert('Orden cancelada exitosamente.');
+        setShowCancelModal(false);
+        setCancelReason('');
+        setOrderToCancel(null);
+        fetchUserOrders();
+      } else {
+        alert(`Error al cancelar la orden: ${result.message}`);
+      }
+    } catch (error) {
+      console.error('Error cancelling order:', error);
+      alert(`Error al cancelar la orden: ${error.message || 'No se pudo conectar con el servidor.'}`);
+    }
+  };
+
+  // Group orders by date
+  const groupOrdersByDate = (orders) => {
+    const grouped = {};
+    orders.forEach(order => {
+      const createdAt = order.created_at ? new Date(order.created_at) : null;
+      if (createdAt && !isNaN(createdAt)) {
+        const dateStr = createdAt.toLocaleDateString('es-NI', { timeZone: 'America/Managua' });
+        if (!grouped[dateStr]) {
+          grouped[dateStr] = [];
+        }
+        grouped[dateStr].push(order);
+      } else {
+        console.warn('Invalid created_at date for order:', order);
+      }
+    });
+
+    // Sort orders within each date by pickup time
+    Object.keys(grouped).forEach(date => {
+      grouped[date].sort((a, b) => {
+        const timeA = a.pickup_time ? new Date(a.pickup_time) : new Date(0);
+        const timeB = b.pickup_time ? new Date(b.pickup_time) : new Date(0);
+        return timeA - timeB;
+      });
+    });
+
+    return grouped;
+  };
+
+  const today = new Date().toLocaleDateString('es-NI', { timeZone: 'America/Managua' });
+
+  const handleDateFilterToggle = () => {
+    if (selectedDate === today || selectedDate === null) {
+      setSelectedDate(null); // Show all orders
+    } else {
+      setSelectedDate(today); // Show only today's orders
+    }
+  };
+
+  const renderOrderCard = (order) => {
+    if (!order._id || !order.created_at || !order.pickup_time) {
+      console.warn('Skipping order due to missing required fields:', order);
+      return null;
+    }
+
+    const createdAt = new Date(order.created_at);
+    const pickupTime = new Date(order.pickup_time);
+
+    if (isNaN(createdAt) || isNaN(pickupTime)) {
+      console.warn('Skipping order due to invalid dates:', order);
+      return null;
+    }
+
+    const createdAtStr = createdAt.toLocaleDateString('es-NI', { timeZone: 'America/Managua' });
+    const pickupTimeStr = pickupTime.toLocaleTimeString('es-NI', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Managua' });
 
     return (
       <div key={order._id} className={`order-card ${order.status}`}>
@@ -114,7 +236,7 @@ const Order = () => {
             {getStatusText(order.status)}
           </span>
         </div>
-        
+
         <div className="order-card-body">
           <div className="order-info-row">
             <p><strong>Cafetería:</strong> {order.cafeteria_id?.name || 'Desconocida'}</p>
@@ -128,7 +250,7 @@ const Order = () => {
             <ul>
               {order.items.map((item, index) => {
                 const food = item.food_id || {};
-                const isDiscountApplicable = food.is_discount_available && 
+                const isDiscountApplicable = food.is_discount_available &&
                   food.public_discount_goal?.includes(order.user_id?.role);
                 const basePrice = food.price || 0;
                 const itemPrice = isDiscountApplicable
@@ -163,102 +285,27 @@ const Order = () => {
           )}
 
           <div className="order-total">
-            <button
-              className="cancel-order-button"
-              onClick={() => handleCancelOrder(order._id)}
-              disabled={isCancelDisabled || order.status !== 'pending' || !order._id}
-            >
-              Cancelar Orden
-            </button>
+            <div className="order-actions">
+              <button
+                className="cancel-order-button"
+                onClick={() => handleCancelOrder(order._id)}
+                disabled={isCancelDisabled || order.status !== 'pending' || order.status === 'delivered'}
+              >
+                Cancelar Orden
+              </button>
+              <button
+                className="deliver-order-button"
+                onClick={() => handleMarkAsDelivered(order._id)}
+                disabled={order.status !== 'ready' && order.status !== 'preparing'}
+              >
+                <FontAwesomeIcon icon={faTruck} /> Marcar como Entregada
+              </button>
+            </div>
             <strong>Total:</strong> C${order.total_amount.toFixed(2)}
           </div>
         </div>
       </div>
     );
-  };
-
-  const handleCancelOrder = async (orderId) => {
-    if (!orderId || typeof orderId !== 'string' || orderId === '[object Object]') {
-      alert('Error: No se pudo obtener el ID de la orden. Por favor, verifica que la orden se haya cargado correctamente.');
-      console.error('Invalid orderId:', orderId);
-      return;
-    }
-
-    setOrderToCancel(orderId);
-    setShowCancelModal(true);
-  };
-
-  const confirmCancelOrder = async () => {
-    if (!cancelReason?.trim()) {
-      alert('Debe proporcionar un motivo para cancelar la orden.');
-      return;
-    }
-
-    try {
-      console.log('Cancelando orden con ID:', orderToCancel);
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/${orderToCancel}/cancel`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ cancel_reason: cancelReason }),
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Error ${response.status}: ${errorText || 'No se pudo conectar con el servidor'}`);
-      }
-
-      const result = await response.json();
-      if (result.success) {
-        alert('Orden cancelada exitosamente.');
-        setShowCancelModal(false);
-        setCancelReason('');
-        setOrderToCancel(null);
-        fetchUserOrders();
-      } else {
-        alert(`Error al cancelar la orden: ${result.message}`);
-      }
-    } catch (error) {
-      console.error('Error cancelling order:', error);
-      alert(`Error al cancelar la orden: ${error.message || 'No se pudo conectar con el servidor. Verifica que el servidor esté corriendo.'}`);
-    }
-  };
-
-  // Group orders by date
-  const groupOrdersByDate = (orders) => {
-    const grouped = {};
-    orders.forEach(order => {
-      const createdAt = order.created_at ? new Date(order.created_at) : null;
-      if (createdAt && !isNaN(createdAt)) {
-        const dateStr = createdAt.toLocaleDateString('es-NI', { timeZone: 'America/Managua' });
-        if (!grouped[dateStr]) {
-          grouped[dateStr] = [];
-        }
-        grouped[dateStr].push(order);
-      }
-    });
-
-    // Sort orders within each date by pickup time
-    Object.keys(grouped).forEach(date => {
-      grouped[date].sort((a, b) => {
-        const timeA = a.pickup_time ? new Date(a.pickup_time) : new Date(0);
-        const timeB = b.pickup_time ? new Date(b.pickup_time) : new Date(0);
-        return timeA - timeB;
-      });
-    });
-
-    return grouped;
-  };
-
-  const today = new Date().toLocaleDateString('es-NI', { timeZone: 'America/Managua' });
-
-  const handleDateFilterToggle = () => {
-    if (selectedDate === today || selectedDate === null) {
-      setSelectedDate(null); // Show all orders
-    } else {
-      setSelectedDate(today); // Show only today's orders
-    }
   };
 
   if (!user_id) {
@@ -302,7 +349,7 @@ const Order = () => {
           <p className="order-empty">No tienes órdenes para hoy.</p>
         ) : (
           <div className="order-list">
-            {groupedOrders[today]?.map(renderOrderCard)}
+            {groupedOrders[today]?.map(renderOrderCard).filter(card => card !== null)}
           </div>
         )}
       </div>
@@ -315,7 +362,7 @@ const Order = () => {
               <p className="order-empty">No tienes órdenes para la fecha seleccionada.</p>
             ) : (
               <div className="order-list">
-                {filteredOrders.map(renderOrderCard)}
+                {filteredOrders.map(renderOrderCard).filter(card => card !== null)}
               </div>
             )
           ) : (
@@ -326,7 +373,7 @@ const Order = () => {
                 <div key={date} className="order-section">
                   <h4>{date}</h4>
                   <div className="order-list">
-                    {groupedOrders[date].map(renderOrderCard)}
+                    {groupedOrders[date].map(renderOrderCard).filter(card => card !== null)}
                   </div>
                 </div>
               ))
@@ -334,8 +381,8 @@ const Order = () => {
         </div>
       )}
 
-      <button 
-        className="toggle-cancelled-btn" 
+      <button
+        className="toggle-cancelled-btn"
         onClick={() => setShowCancelled(!showCancelled)}
       >
         <FontAwesomeIcon icon={faTrash} className="toggle-icon" />
@@ -349,7 +396,7 @@ const Order = () => {
             <p className="order-empty">No tienes órdenes canceladas.</p>
           ) : (
             <div className="order-list">
-              {cancelledOrders.map(renderOrderCard)}
+              {cancelledOrders.map(renderOrderCard).filter(card => card !== null)}
             </div>
           )}
         </div>
