@@ -1,10 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import './Add.css';
 import axios from 'axios';
 import { toast } from 'react-toastify';
+import Cropper from 'react-easy-crop';
 
 const Add = ({ url }) => {
   const [image, setImage] = useState(null);
+  const [croppedImage, setCroppedImage] = useState(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+  const [showCropper, setShowCropper] = useState(false);
   const [data, setData] = useState({
     name: '',
     description: '',
@@ -55,14 +61,62 @@ const Add = ({ url }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, [url]);
 
+  const onCropComplete = useCallback((croppedArea, croppedAreaPixels) => {
+    setCroppedAreaPixels(croppedAreaPixels);
+  }, []);
+
+  const createCroppedImage = useCallback(async () => {
+    try {
+      const img = new Image();
+      img.src = URL.createObjectURL(image);
+      await new Promise((resolve) => (img.onload = resolve));
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const { width, height, x, y } = croppedAreaPixels;
+
+      // Ensure square output
+      const size = Math.min(width, height);
+      canvas.width = size;
+      canvas.height = size;
+
+      ctx.drawImage(
+        img,
+        x,
+        y,
+        width,
+        height,
+        0,
+        0,
+        size,
+        size
+      );
+
+      const croppedImageBlob = await new Promise((resolve) =>
+        canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.8)
+      );
+
+      const croppedFile = new File([croppedImageBlob], image.name, {
+        type: 'image/jpeg',
+        lastModified: Date.now(),
+      });
+
+      setCroppedImage(croppedFile);
+      setShowCropper(false);
+    } catch (error) {
+      console.error('Error cropping image:', error);
+      toast.error('Error cropping image', { toastId: 'crop_error' });
+    }
+  }, [image, croppedAreaPixels]);
+
   const validateForm = () => {
     const newErrors = {};
 
-    if (!image) {
-      newErrors.image = 'Image is required';
-    } else if (!['image/jpeg', 'image/png', 'image/jpg'].includes(image.type)) {
+    if (!croppedImage) {
+      newErrors.image = 'Cropped image is required';
+    } else if (!['image/jpeg', 'image/png', 'image/jpg'].includes(croppedImage.type)) {
       newErrors.image = 'Only JPEG, JPG, or PNG images are allowed';
-    } else if (image.size > 5 * 1024 * 1024) {
+    } else if (croppedImage.size > 5 * 1024 * 1024) {
       newErrors.image = 'Image size must be less than 5MB';
     }
 
@@ -110,7 +164,6 @@ const Add = ({ url }) => {
       newErrors.cafeteria_id = 'Cafeteria ID is required';
     }
 
-    // Validate available_days only if is_menu_of_the_day is true
     if (data.is_menu_of_the_day && data.available_days.length === 0) {
       newErrors.available_days = 'Select at least one day for menu of the day';
     }
@@ -135,6 +188,15 @@ const Add = ({ url }) => {
     setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
+  const onImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImage(file);
+      setShowCropper(true);
+      setErrors((prev) => ({ ...prev, image: '' }));
+    }
+  };
+
   const onSubmitHandler = async (event) => {
     event.preventDefault();
 
@@ -154,11 +216,10 @@ const Add = ({ url }) => {
     formData.append('daily_quantity', data.daily_quantity);
     formData.append('cafeteria_id', data.cafeteria_id);
     formData.append('is_menu_of_the_day', data.is_menu_of_the_day);
-    // Send available_days as empty string if is_menu_of_the_day is false
     formData.append('available_days', data.is_menu_of_the_day ? data.available_days.join(',') : '');
 
-    if (image) {
-      formData.append('image', image);
+    if (croppedImage) {
+      formData.append('image', croppedImage);
     }
 
     try {
@@ -178,6 +239,8 @@ const Add = ({ url }) => {
           available_days: [],
         });
         setImage(null);
+        setCroppedImage(null);
+        setShowCropper(false);
         setErrors({});
         toast.success(response.data.message, { toastId: 'add_food_success' });
       } else {
@@ -198,8 +261,8 @@ const Add = ({ url }) => {
           <label className="form-label" translate="yes">Sube tu imagen</label>
           <div className="image-preview">
             <label htmlFor="image" className="image-upload-label">
-              {image ? (
-                <img src={URL.createObjectURL(image)} alt="preview" className="preview-image" />
+              {croppedImage ? (
+                <img src={URL.createObjectURL(croppedImage)} alt="preview" className="preview-image" />
               ) : (
                 <div className="upload-placeholder">
                   <i className="fa-solid fa-cloud-arrow-up upload-icon"></i>
@@ -208,10 +271,7 @@ const Add = ({ url }) => {
               )}
             </label>
             <input
-              onChange={(e) => {
-                setImage(e.target.files[0]);
-                setErrors((prev) => ({ ...prev, image: '' }));
-              }}
+              onChange={onImageChange}
               type="file"
               id="image"
               accept="image/jpeg,image/png,image/jpg"
@@ -219,6 +279,31 @@ const Add = ({ url }) => {
             />
           </div>
           {errors.image && <span className="error-message" translate="yes">{errors.image}</span>}
+          {showCropper && image && (
+            <div className="cropper-container">
+              <div className="cropper-wrapper">
+                <Cropper
+                  image={URL.createObjectURL(image)}
+                  crop={crop}
+                  zoom={zoom}
+                  aspect={1}
+                  onCropChange={setCrop}
+                  onZoomChange={setZoom}
+                  onCropComplete={onCropComplete}
+                  cropShape="rect"
+                  showGrid={false}
+                />
+              </div>
+              <div className="cropper-controls">
+                <button type="button" onClick={createCroppedImage} translate="yes">
+                  Recortar Imagen
+                </button>
+                <button type="button" onClick={() => setShowCropper(false)} translate="yes">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="form-group">
