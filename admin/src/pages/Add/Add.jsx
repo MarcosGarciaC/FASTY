@@ -25,7 +25,7 @@ const Add = ({ url }) => {
     const fetchCafeteriaId = async () => {
       const userId = localStorage.getItem('user_id');
       if (!userId) {
-        toast.error('User ID not found');
+        toast.error('User ID not found', { toastId: 'user_id_error' });
         return;
       }
 
@@ -37,11 +37,11 @@ const Add = ({ url }) => {
             cafeteria_id: response.data.data._id,
           }));
         } else {
-          toast.error('No cafeteria found for this user');
+          toast.error('No cafeteria found for this user', { toastId: 'no_cafeteria_error' });
         }
       } catch (error) {
         console.error('Error fetching cafeteria:', error);
-        toast.error('Error getting cafeteria ID');
+        toast.error('Error getting cafeteria ID', { toastId: 'fetch_cafeteria_error' });
       }
     };
 
@@ -139,7 +139,7 @@ const Add = ({ url }) => {
     event.preventDefault();
 
     if (!validateForm()) {
-      toast.error('Please fix the errors in the form');
+      toast.error('Please fix the errors in the form', { toastId: 'form_validation_error' });
       return;
     }
 
@@ -179,12 +179,12 @@ const Add = ({ url }) => {
         });
         setImage(null);
         setErrors({});
-        toast.success(response.data.message);
+        toast.success(response.data.message, { toastId: 'add_food_success' });
       } else {
-        toast.error(response.data.message || 'Error adding food');
+        toast.error(response.data.message || 'Error adding food', { toastId: 'add_food_error' });
       }
     } catch (error) {
-      toast.error('Request failed');
+      toast.error('Request failed', { toastId: 'request_failed_error' });
       console.error(error);
     }
   };
@@ -192,10 +192,10 @@ const Add = ({ url }) => {
   return (
     <div className="add-form-container">
       <form className="food-form" onSubmit={onSubmitHandler}>
-        <h2>Agrega una nueva comida</h2>
+        <h2 translate="yes">Agrega una nueva comida</h2>
 
         <div className="form-group image-upload">
-          <label className="form-label">Sube tu imagen</label>
+          <label className="form-label" translate="yes">Sube tu imagen</label>
           <div className="image-preview">
             <label htmlFor="image" className="image-upload-label">
               {image ? (
@@ -203,7 +203,7 @@ const Add = ({ url }) => {
               ) : (
                 <div className="upload-placeholder">
                   <i className="fa-solid fa-cloud-arrow-up upload-icon"></i>
-                  <span className="upload-text">Click para subir</span>
+                  <span className="upload-text" translate="yes">Click para subir</span>
                 </div>
               )}
             </label>
@@ -218,11 +218,11 @@ const Add = ({ url }) => {
               hidden
             />
           </div>
-          {errors.image && <span className="error-message">{errors.image}</span>}
+          {errors.image && <span className="error-message" translate="yes">{errors.image}</span>}
         </div>
 
         <div className="form-group">
-          <label className="form-label">Nombre del producto</label>
+          <label className="form-label" translate="yes">Nombre del producto</label>
           <input
             onChange={onChangeHandler}
             value={data.name}
@@ -230,12 +230,13 @@ const Add = ({ url }) => {
             name="name"
             placeholder="e.g. Pollo frito"
             className={`form-input ${errors.name ? 'input-error' : ''}`}
+            translate="yes"
           />
-          {errors.name && <span className="error-message">{errors.name}</span>}
+          {errors.name && <span className="error-message" translate="yes">{errors.name}</span>}
         </div>
 
         <div className="form-group">
-          <label className="form-label">Descripción (opcional)</label>
+          <label className="form-label" translate="yes">Descripción (opcional)</label>
           <textarea
             onChange={onChangeHandler}
             value={data.description}
@@ -243,44 +244,48 @@ const Add = ({ url }) => {
             rows="3"
             placeholder="Describe el platillo..."
             className={`form-textarea ${errors.description ? 'input-error' : ''}`}
+            translate="yes"
           />
-          {errors.description && <span className="error-message">{errors.description}</span>}
+          {errors.description && <span className="error-message" translate="yes">{errors.description}</span>}
         </div>
 
         <div className="form-row">
           <div className="form-group">
-            <label className="form-label">Categoría</label>
+            <label className="form-label" translate="yes">Categoría</label>
             <select 
               onChange={onChangeHandler} 
               value={data.category} 
               name="category"
               className={`form-select ${errors.category ? 'input-error' : ''}`}
             >
-              <option value="Almuerzo">Almuerzo</option>
-              <option value="Bebida">Bebida</option>
-              <option value="Ensalada">Ensalada</option>
-              <option value="Reposteria">Repostería</option>
-              <option value="Combo">Combo</option>
+              <option value="Almuerzo" translate="yes">Almuerzo</option>
+              <option value="Bebida" translate="yes">Bebida</option>
+              <option value="Ensalada" translate="yes">Ensalada</option>
+              <option value="Reposteria" translate="yes">Repostería</option>
+              <option value="Combo" translate="yes">Combo</option>
             </select>
-            {errors.category && <span className="error-message">{errors.category}</span>}
+            {errors.category && <span className="error-message" translate="yes">{errors.category}</span>}
           </div>
           <div className="form-group">
-            <label className="form-label">Precio ($)</label>
-            <input
-              onChange={onChangeHandler}
-              value={data.price}
-              type="number"
-              name="price"
-              placeholder="e.g. 50"
-              step="0.01"
-              className={`form-input ${errors.price ? 'input-error' : ''}`}
-            />
-            {errors.price && <span className="error-message">{errors.price}</span>}
+            <label className="form-label" translate="yes">Precio</label>
+            <div className="price-input-container" translate="no">
+              <span className="currency-symbol" translate="no">C$</span>
+              <input
+                onChange={onChangeHandler}
+                value={data.price}
+                type="number"
+                name="price"
+                placeholder="e.g. 50"
+                step="0.01"
+                className={`form-input ${errors.price ? 'input-error' : ''}`}
+              />
+            </div>
+            {errors.price && <span className="error-message" translate="yes">{errors.price}</span>}
           </div>
         </div>
 
         <div className="form-group">
-          <label className="form-label">Ingredientes (opcional)</label>
+          <label className="form-label" translate="yes">Ingredientes (opcional)</label>
           <textarea
             onChange={onChangeHandler}
             value={data.ingredients}
@@ -288,13 +293,14 @@ const Add = ({ url }) => {
             rows="2"
             placeholder="e.g. arroz, pollo, ensalada"
             className={`form-textarea ${errors.ingredients ? 'input-error' : ''}`}
+            translate="yes"
           />
-          {errors.ingredients && <span className="error-message">{errors.ingredients}</span>}
+          {errors.ingredients && <span className="error-message" translate="yes">{errors.ingredients}</span>}
         </div>
 
         <div className="form-row">
           <div className="form-group">
-            <label className="form-label">Tiempo de preparación (min)</label>
+            <label className="form-label" translate="yes">Tiempo de preparación (min)</label>
             <input
               onChange={onChangeHandler}
               value={data.preparation_time}
@@ -302,11 +308,12 @@ const Add = ({ url }) => {
               name="preparation_time"
               placeholder="e.g. 15"
               className={`form-input ${errors.preparation_time ? 'input-error' : ''}`}
+              translate="yes"
             />
-            {errors.preparation_time && <span className="error-message">{errors.preparation_time}</span>}
+            {errors.preparation_time && <span className="error-message" translate="yes">{errors.preparation_time}</span>}
           </div>
           <div className="form-group">
-            <label className="form-label">Cantidad Diaria</label>
+            <label className="form-label" translate="yes">Cantidad Diaria</label>
             <input
               onChange={onChangeHandler}
               value={data.daily_quantity}
@@ -314,8 +321,9 @@ const Add = ({ url }) => {
               name="daily_quantity"
               placeholder="e.g. 30"
               className={`form-input ${errors.daily_quantity ? 'input-error' : ''}`}
+              translate="yes"
             />
-            {errors.daily_quantity && <span className="error-message">{errors.daily_quantity}</span>}
+            {errors.daily_quantity && <span className="error-message" translate="yes">{errors.daily_quantity}</span>}
           </div>
         </div>
 
@@ -331,7 +339,7 @@ const Add = ({ url }) => {
               />
               <span className="toggle-slider"></span>
             </div>
-            <span className="toggle-text">Disponible</span>
+            <span className="toggle-text" translate="yes">Disponible</span>
           </label>
         </div>
 
@@ -347,24 +355,24 @@ const Add = ({ url }) => {
               />
               <span className={`toggle-slider ${data.is_menu_of_the_day ? 'special' : ''}`}></span>
             </div>
-            <span className="toggle-text">Menú del día</span>
+            <span className="toggle-text" translate="yes">Menú del día</span>
           </label>
           {data.is_menu_of_the_day && (
             <div className="menu-of-day-badge">
-              <i className="fas fa-star"></i> Destacado
+              <i className="fas fa-star"></i> <span translate="yes">Destacado</span>
             </div>
           )}
         </div>
 
         {data.is_menu_of_the_day && (
           <div className="form-group">
-            <label className="form-label">Días disponibles</label>
+            <label className="form-label" translate="yes">Días disponibles</label>
             <div className={`days-selection ${isMobile ? 'mobile-view' : ''}`}>
               {['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'].map((day) => (
                 <label 
                   key={day} 
                   className={`day-option ${data.available_days.includes(day) ? 'selected' : ''}`}
-                  title={day.charAt(0).toUpperCase() + day.slice(1)}
+                  title={day}
                 >
                   <input
                     type="checkbox"
@@ -374,18 +382,18 @@ const Add = ({ url }) => {
                     onChange={onChangeHandler}
                     className="day-checkbox"
                   />
-                  {isMobile ? day.charAt(0).toUpperCase() : day.charAt(0).toUpperCase() + day.slice(1)}
+                  <span translate="no">{isMobile ? day.charAt(0).toUpperCase() : day.charAt(0).toUpperCase() + day.slice(1)}</span>
                 </label>
               ))}
             </div>
-            {errors.available_days && <span className="error-message">{errors.available_days}</span>}
+            {errors.available_days && <span className="error-message" translate="yes">{errors.available_days}</span>}
           </div>
         )}
 
         <input type="hidden" value={data.cafeteria_id} name="cafeteria_id" />
-        {errors.cafeteria_id && <span className="error-message">{errors.cafeteria_id}</span>}
+        {errors.cafeteria_id && <span className="error-message" translate="yes">{errors.cafeteria_id}</span>}
 
-        <button type="submit" className="submit-btn">
+        <button type="submit" className="submit-btn" translate="yes">
           <i className="fas fa-plus-circle"></i> Agregar Item
         </button>
       </form>
