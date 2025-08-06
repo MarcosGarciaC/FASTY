@@ -203,7 +203,7 @@ export const getOrdersByCafeteria = async (req, res) => {
     }
 
     const query = { cafeteria_id };
-    if (status && ['pending', 'completed', 'cancelled', 'preparing', 'ready'].includes(status)) {
+    if (status && ['pending', 'completed', 'cancelled', 'preparing', 'delivered'].includes(status)) {
       query.status = status;
     }
 
@@ -335,7 +335,7 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    const validStatuses = ['pending', 'preparing', 'ready', 'completed', 'cancelled'];
+    const validStatuses = ['pending', 'preparing', 'delivered', 'completed', 'cancelled'];
     if (!validStatuses.includes(status)) {
       await session.abortTransaction();
       return res.status(400).json({ 
