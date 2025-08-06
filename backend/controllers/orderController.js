@@ -105,6 +105,76 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
   await transporter.sendMail(cafeteriaMailOptions);
 };
 
+// Configuración para enviar correo de notificación de entrega
+const sendOrderDeliveredEmail = async (order) => {
+  const populatedOrder = await orderModel.findById(order._id)
+    .populate('user_id', 'full_name email role')
+    .populate('cafeteria_id', 'name')
+    .populate('items.food_id', 'name price discount_percentage is_discount_available public_discount_goal');
+
+  const userRole = populatedOrder.user_id?.role;
+  const itemsHtml = populatedOrder.items.map(item => {
+    const food = item.food_id || {};
+    const basePrice = food.price || 0;
+    const isDiscountApplicable = food.is_discount_available && food.public_discount_goal?.includes(userRole);
+    let discountAmount = 0;
+    let finalPrice = basePrice;
+
+    if (isDiscountApplicable && food.discount_percentage > 0) {
+      discountAmount = basePrice * (food.discount_percentage / 100);
+      finalPrice = basePrice - discountAmount;
+    }
+
+    const totalItemPrice = (finalPrice * item.quantity).toFixed(2);
+    const discountText = isDiscountApplicable && discountAmount > 0 
+      ? `<br><strong>Descuento:</strong> -C$${discountAmount.toFixed(2)} (${food.discount_percentage}%)`
+      : '';
+
+    return `
+      <li style="margin-bottom: 10px;">
+        <strong>Ítem:</strong> ${food.name || 'Producto no disponible'}<br>
+        <strong>Cantidad:</strong> ${item.quantity}<br>
+        <strong>Precio original:</strong> C$${basePrice.toFixed(2)}<br>
+        ${discountText}<br>
+        <strong>Precio final unitario:</strong> C$${finalPrice.toFixed(2)}<br>
+        <strong>Total ítem:</strong> C$${totalItemPrice}<br>
+        <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
+      </li>
+    `;
+  }).join('');
+
+  const userMailOptions = {
+    from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
+    to: populatedOrder.user_id.email,
+    subject: `✅ Pedido entregado - Código ${populatedOrder.confirmation_code}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #e6fffa; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+        <h2 style="color: #38a169;">Tu pedido ha sido entregado</h2>
+        <p>Hola <strong>${populatedOrder.user_id.full_name}</strong>,</p>
+        <p>¡Buenas noticias! Tu pedido en <strong>${populatedOrder.cafeteria_id.name}</strong> ha sido marcado como entregado.</p>
+
+        <div style="background-color: #e6fffa; padding: 15px; border-radius: 6px; margin: 15px 0;">
+          <p><strong>Código del pedido:</strong> ${populatedOrder.confirmation_code}</p>
+          <p><strong>Tipo de orden:</strong> ${populatedOrder.order_type === 'local' ? 'En local' : 'Para llevar'}</p>
+          <p><strong>Total:</strong> C$${populatedOrder.total_amount.toFixed(2)}</p>
+          <p><strong>Hora de recogida:</strong> ${new Date(populatedOrder.pickup_time).toLocaleString()}</p>
+        </div>
+
+        <h3 style="color: #38a169;">📝 Detalles del pedido:</h3>
+        <ul style="padding-left: 18px;">
+          ${itemsHtml}
+        </ul>
+
+        <p style="margin-top: 20px;">Gracias por usar FASTY. ¡Esperamos que disfrutes tu pedido!</p>
+
+        <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
+      </div>
+    `
+  };
+
+  await transporter.sendMail(userMailOptions);
+};
+
 // Crear nueva orden
 export const createOrder = async (req, res) => {
   try {
@@ -203,7 +273,7 @@ export const getOrdersByCafeteria = async (req, res) => {
     }
 
     const query = { cafeteria_id };
-    if (status && ['pending', 'completed', 'cancelled', 'preparing', 'delivered'].includes(status)) {
+    if (status && ['pending', 'confirmed', 'preparing', 'delivered', 'completed', 'cancelled'].includes(status)) {
       query.status = status;
     }
 
@@ -335,7 +405,7 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    const validStatuses = ['pending', 'preparing', 'delivered', 'completed', 'cancelled'];
+    const validStatuses = ['pending', 'confirmed', 'preparing', 'delivered', 'completed', 'cancelled'];
     if (!validStatuses.includes(status)) {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -349,6 +419,34 @@ export const updateOrderStatus = async (req, res) => {
       return res.status(400).json({ 
         success: false, 
         message: "Se requiere motivo de cancelación" 
+      });
+    }
+
+    const order = await orderModel.findById(order_id).session(session);
+    if (!order) {
+      await session.abortTransaction();
+      return res.status(404).json({ 
+        success: false, 
+        message: "Orden no encontrada" 
+      });
+    }
+
+    // Validate status transitions
+    const validTransitions = {
+      pending: ['confirmed', 'cancelled'],
+      confirmed: ['preparing', 'cancelled'],
+      preparing: ['delivered', 'cancelled'],
+      ready: ['delivered', 'cancelled'],
+      delivered: ['completed'],
+      completed: [],
+      cancelled: []
+    };
+
+    if (!validTransitions[order.status].includes(status)) {
+      await session.abortTransaction();
+      return res.status(400).json({ 
+        success: false, 
+        message: `No se puede cambiar el estado de ${order.status} a ${status}`
       });
     }
 
@@ -444,11 +542,13 @@ export const updateOrderStatus = async (req, res) => {
       };
 
       await transporter.sendMail(mailOptions).catch(console.error);
+    } else if (status === 'delivered') {
+      await sendOrderDeliveredEmail(updatedOrder);
     }
 
     res.json({
       success: true,
-      message: `Orden ${status === 'cancelled' ? 'cancelada' : 'actualizada'}`,
+      message: `Orden ${status === 'cancelled' ? 'cancelada' : status === 'delivered' ? 'marcada como entregada' : 'actualizada'}`,
       data: {
         ...updatedOrder,
         order_type_display: updatedOrder.order_type === 'local' ? 'En local' : 'Para llevar'

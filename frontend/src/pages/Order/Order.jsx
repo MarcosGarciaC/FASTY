@@ -3,7 +3,7 @@ import './Order.css';
 import { StoreContext } from '../../context/StoreContext';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash, faInfoCircle, faUserTag, faTimes, faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faTrash, faInfoCircle, faUserTag, faTimes, faCheck, faCheckCircle } from '@fortawesome/free-solid-svg-icons';
 import { useNavigate } from 'react-router-dom';
 
 const Order = () => {
@@ -67,6 +67,7 @@ const Order = () => {
       'confirmed': 'Confirmada',
       'preparing': 'En preparación',
       'ready': 'Lista para recoger',
+      'delivered': 'Entregada',
       'completed': 'Completada',
       'cancelled': 'Cancelada'
     };
@@ -79,6 +80,40 @@ const Order = () => {
       case 'professor': return 'Docente';
       case 'staff': return 'Personal';
       default: return 'Cliente';
+    }
+  };
+
+  const handleMarkAsDelivered = async (orderId) => {
+    if (!orderId || typeof orderId !== 'string' || orderId === '[object Object]') {
+      alert('Error: No se pudo obtener el ID de la orden. Por favor, verifica que la orden se haya cargado correctamente.');
+      console.error('Invalid orderId:', orderId);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/${orderId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: 'delivered' }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Error ${response.status}: ${errorText || 'No se pudo conectar con el servidor'}`);
+      }
+
+      const result = await response.json();
+      if (result.success) {
+        alert('Orden marcada como entregada exitosamente.');
+        fetchUserOrders();
+      } else {
+        alert(`Error al marcar la orden como entregada: ${result.message}`);
+      }
+    } catch (error) {
+      console.error('Error marking order as delivered:', error);
+      alert(`Error al marcar la orden como entregada: ${error.message || 'No se pudo conectar con el servidor. Verifica que el servidor esté corriendo.'}`);
     }
   };
 
@@ -169,6 +204,13 @@ const Order = () => {
               disabled={isCancelDisabled || order.status !== 'pending' || !order._id}
             >
               Cancelar Orden
+            </button>
+            <button
+              className="delivered-order-button"
+              onClick={() => handleMarkAsDelivered(order._id)}
+              disabled={order.status !== 'preparing' && order.status !== 'ready' || !order._id}
+            >
+              <FontAwesomeIcon icon={faCheckCircle} /> Marcar como Entregada
             </button>
             <strong>Total:</strong> C${order.total_amount.toFixed(2)}
           </div>
