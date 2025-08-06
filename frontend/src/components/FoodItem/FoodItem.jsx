@@ -87,19 +87,19 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
             {isExpanded ? 'Mostrar menos' : 'Mostrar más'}
           </button>
         )}
-        <p className="food-item-price">
+        <p className="food-item-price" translate="no">
           {showDiscount && (appliesToUser || !auth.isAuthenticated) ? (
             <>
               <span className="original-price">
-                <span className="currency-symbol">C$</span>{price.toFixed(2)}
+                <span className="currency-symbol" translate="no">&#67;&#36;</span>{price.toFixed(2)}
               </span>{' '}
               <span className="discounted-price">
-                <span className="currency-symbol">C$</span>{(price * (1 - discount.amount / 100)).toFixed(2)}
+                <span className="currency-symbol" translate="no">&#67;&#36;</span>{(price * (1 - discount.amount / 100)).toFixed(2)}
               </span>
             </>
           ) : (
             <>
-              <span className="currency-symbol">C$</span>{price.toFixed(2)}
+              <span className="currency-symbol" translate="no">&#67;&#36;</span>{price.toFixed(2)}
             </>
           )}
         </p>
