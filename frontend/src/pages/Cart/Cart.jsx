@@ -213,7 +213,7 @@ const Cart = () => {
         {showDeliveryModal && (
           <div className='delivery-modal'>
             <div className='delivery-modal-content'>
-              <h3>Selecciona el tipo de entrega</h3>
+              <h3>Selecciona el tipo de empaque</h3>
               <p>¿Cómo deseas recibir tu pedido?</p>
               <div className='delivery-options'>
                 <button 
@@ -311,12 +311,12 @@ const Cart = () => {
           </div>
 
           <div className="delivery-type-section">
-            <p>Tipo de entrega: {deliveryType === 'local' ? 'En el local' : deliveryType === 'out' ? 'Para llevar' : 'No seleccionado'}</p>
+            <p>Tipo de empaque: {deliveryType === 'local' ? 'En el local' : deliveryType === 'out' ? 'Para llevar' : 'No seleccionado'}</p>
             <button 
               onClick={() => setShowDeliveryModal(true)}
               className='change-delivery-btn'
             >
-              Cambiar tipo de entrega
+              Cambiar tipo de empaque
             </button>
           </div>
 
