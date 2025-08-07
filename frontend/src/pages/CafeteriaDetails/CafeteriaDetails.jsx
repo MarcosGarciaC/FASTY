@@ -22,10 +22,12 @@ const CafeteriaDetails = () => {
     );
   }
 
-if (orderItems.length > 0 && orderItems[0].cafeteria_id !== cafeteriaId) {
-  clearCart();
-}
+  if (orderItems.length > 0 && orderItems[0].cafeteria_id !== cafeteriaId) {
+    clearCart();
+  }
 
+  // Translate status to Spanish
+  const displayStatus = cafeteria.status === 'active' ? 'Abierto' : 'Cerrado';
 
   return (
     <div className="cafeteria-details">
@@ -65,6 +67,11 @@ if (orderItems.length > 0 && orderItems[0].cafeteria_id !== cafeteriaId) {
                   <span>{Object.values(cafeteria.operating_hours)[0]}</span>
                 </div>
               )}
+
+              <div className="cafeteria-details__meta-item">
+                <i className={`fa-solid ${cafeteria.status === 'active' ? 'fa-check-circle' : 'fa-times-circle'}`}></i>
+                <span>{displayStatus}</span>
+              </div>
             </div>
           </div>
         </div>
