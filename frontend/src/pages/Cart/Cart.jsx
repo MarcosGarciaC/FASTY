@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import Flatpickr from 'react-flatpickr';
 import 'flatpickr/dist/themes/material_blue.css';
 
+const API_URL = import.meta.env.VITE_API_BASE_URL;
+
 const Cart = () => {
   const { cartItems, food_list, removeFromCart, getTotalCartAmount, addToCart } = useContext(StoreContext);
   const navigate = useNavigate();
@@ -18,7 +20,41 @@ const Cart = () => {
   const [deliveryType, setDeliveryType] = useState(() => {
     return localStorage.getItem('deliveryType') || null;
   });
-  const [showDeliveryModal, setShowDeliveryModal] = useState(true); // Always show modal on mount
+  const [cafeteriaDeliveryType, setCafeteriaDeliveryType] = useState(null); // Store cafeteria's delivery_type
+  const [showDeliveryModal, setShowDeliveryModal] = useState(false); // Modal state
+
+  // Fetch cafeteria details to get delivery_type
+  useEffect(() => {
+    const fetchCafeteria = async () => {
+      if (currentCafeteria) {
+        try {
+          const res = await fetch(`${API_URL}/api/cafetin/${currentCafeteria}`);
+          if (!res.ok) {
+            throw new Error(`HTTP error! status: ${res.status}`);
+          }
+          const data = await res.json();
+          if (data.success && data.data) {
+            const deliveryTypeFromCafeteria = data.data.delivery_type || 'all';
+            setCafeteriaDeliveryType(deliveryTypeFromCafeteria);
+            if (deliveryTypeFromCafeteria !== 'all') {
+              setDeliveryType(deliveryTypeFromCafeteria);
+              setShowDeliveryModal(false);
+            } else {
+              setShowDeliveryModal(true); // Always show modal if cafeteria allows 'all'
+            }
+          } else {
+            console.error('Failed to fetch cafeteria:', data.message);
+            setShowDeliveryModal(true); // Fallback to allow user selection
+          }
+        } catch (err) {
+          console.error('Error fetching cafeteria:', err.message);
+          setCafeteriaDeliveryType(null);
+          setShowDeliveryModal(true); // Fallback to allow user selection
+        }
+      }
+    };
+    fetchCafeteria();
+  }, [currentCafeteria]);
 
   // Prevent scrolling when modal is open
   useEffect(() => {
@@ -56,6 +92,9 @@ const Cart = () => {
     
     if (itemsInCart.length === 0) {
       setCurrentCafeteria(null);
+      setCafeteriaDeliveryType(null);
+      setDeliveryType(null);
+      setShowDeliveryModal(false);
       return;
     }
 
@@ -68,6 +107,9 @@ const Cart = () => {
       setCurrentCafeteria(firstCafeteriaId);
     } else {
       setCurrentCafeteria(null);
+      setCafeteriaDeliveryType(null);
+      setDeliveryType(null);
+      setShowDeliveryModal(false);
     }
   }, [cartItems, food_list]);
 
@@ -128,6 +170,9 @@ const Cart = () => {
               <button onClick={() => {
                 Object.keys(cartItems).forEach(id => removeFromCart(id));
                 setCurrentCafeteria(null);
+                setCafeteriaDeliveryType(null);
+                setDeliveryType(null);
+                setShowDeliveryModal(false);
               }}>
                 Vaciar carrito
               </button>
@@ -202,6 +247,15 @@ const Cart = () => {
     setShowDeliveryModal(false);
   };
 
+  const displayDeliveryType = () => {
+    switch (deliveryType) {
+      case 'local': return 'En el local';
+      case 'out': return 'Para llevar';
+      case 'all': return 'No seleccionado';
+      default: return 'No seleccionado';
+    }
+  };
+
   const subtotal = getTotalCartAmount();
   const deliveryFee = deliveryType === 'out' ? 0 : 0; // Add delivery fee for takeaway
   const preorderFee = 0;
@@ -210,7 +264,7 @@ const Cart = () => {
   return (
     <div className='cart'>
       <div className='cart-container'>
-        {showDeliveryModal && (
+        {showDeliveryModal && cafeteriaDeliveryType === 'all' && (
           <div className='delivery-modal'>
             <div className='delivery-modal-content'>
               <h3>Selecciona el tipo de empaque</h3>
@@ -311,13 +365,15 @@ const Cart = () => {
           </div>
 
           <div className="delivery-type-section">
-            <p>Tipo de empaque: {deliveryType === 'local' ? 'En el local' : deliveryType === 'out' ? 'Para llevar' : 'No seleccionado'}</p>
-            <button 
-              onClick={() => setShowDeliveryModal(true)}
-              className='change-delivery-btn'
-            >
-              Cambiar tipo de empaque
-            </button>
+            <p>Tipo de empaque: {displayDeliveryType()}</p>
+            {cafeteriaDeliveryType === 'all' && (
+              <button 
+                onClick={() => setShowDeliveryModal(true)}
+                className='change-delivery-btn'
+              >
+                Cambiar tipo de empaque
+              </button>
+            )}
           </div>
 
           <div className="cart-total" translate="no">
