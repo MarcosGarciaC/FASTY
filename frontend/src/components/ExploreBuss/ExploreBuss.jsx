@@ -7,12 +7,19 @@ const ExploreBuss = ({ cafeteriaId, setCafeteriaId }) => {
   const { cafetinList, orderItems, clearCart } = useContext(StoreContext);
   const navigate = useNavigate();
 
-  const filteredCafetinList = cafeteriaId === "All"
-    ? cafetinList
+  let filteredCafetinList = cafeteriaId === "All"
+    ? [...cafetinList] // copia para evitar mutar el estado original
     : cafetinList.filter(item => item._id === cafeteriaId);
 
+  // Reordenar la lista para que "El Chele" siempre esté en la segunda posición
+  const cheleIndex = filteredCafetinList.findIndex(item => item.name.toLowerCase() === "el chele");
+
+  if (cheleIndex !== -1 && filteredCafetinList.length > 1) {
+    const chele = filteredCafetinList.splice(cheleIndex, 1)[0]; // quitar "El Chele"
+    filteredCafetinList.splice(1, 0, chele); // insertar en la posición 1 (segundo lugar)
+  }
+
   const handleCafeteriaClick = (itemId) => {
-    // Solo limpiar el carrito si hay items de otra cafetería
     if (orderItems.length > 0 && orderItems[0].cafeteria_id !== itemId) {
       clearCart();
     }
