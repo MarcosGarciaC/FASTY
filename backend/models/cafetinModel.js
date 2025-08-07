@@ -95,6 +95,13 @@ const cafetinSchema = new Schema({
     min: 0 
   },
 
+  delivery_type: {
+    type: String,
+    enum: ['local', 'out', 'all'],
+    default: 'all',
+    required: true
+  },
+
   created_at: { type: Date, default: Date.now },
   updated_at: { type: Date, default: Date.now }
 });

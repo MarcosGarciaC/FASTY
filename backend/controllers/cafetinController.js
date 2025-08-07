@@ -56,7 +56,8 @@ const addCafetin = async (req, res) => {
       opening_hours: req.body.opening_hours || {},
       contact_phone: req.body.contact_phone,
       max_orders_per_time: req.body.max_orders_per_time,
-      order_preparation_time: req.body.order_preparation_time
+      order_preparation_time: req.body.order_preparation_time,
+      delivery_type: req.body.delivery_type || 'all' // Add delivery_type with default value
     });
 
     await cafetin.save();
@@ -95,7 +96,7 @@ const getCafetin = async (req, res) => {
 // Update cafetin
 const updateCafetin = async (req, res) => {
   try {
-    const updateData = { ...req.body };
+    const updateData = { ...req.body }; // Includes delivery_type if provided
 
     if (req.file) {
       // Validate file buffer
