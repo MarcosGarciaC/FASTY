@@ -99,9 +99,19 @@ const CafeteriaDetails = () => {
                 </div>
               )}
 
-              <div className="cafeteria-details__meta-item">
-                <i className={`fa-solid ${displayStatus === 'Abierto' ? 'fa-check-circle' : 'fa-times-circle'}`}></i>
-                <span>{displayStatus}</span>
+              <div
+                className="cafeteria-details__meta-item"
+                style={{
+                  backgroundColor: displayStatus === 'Abierto' ? '#00cc00' : '#ff0000',
+                  color: '#ffffff',
+                  padding: '5px 10px',
+                }}
+              >
+                <i
+                  className={`fa-solid ${displayStatus === 'Abierto' ? 'fa-check-circle' : 'fa-times-circle'}`}
+                  style={{ color: '#ffffff' }}
+                ></i>
+                <span style={{ color: '#ffffff' }}>{displayStatus}</span>
               </div>
             </div>
           </div>
