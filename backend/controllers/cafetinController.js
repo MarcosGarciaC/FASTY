@@ -97,6 +97,14 @@ const getCafetin = async (req, res) => {
 const updateCafetin = async (req, res) => {
   try {
     const updateData = { ...req.body }; // Includes delivery_type if provided
+    if (typeof updateData.opening_hours === 'string') {
+      try {
+        updateData.opening_hours = JSON.parse(updateData.opening_hours);
+      } catch (error) {
+        console.error("Error parsing opening_hours JSON:", error);
+        return res.status(400).json({ success: false, message: "opening_hours debe ser un objeto JSON válido" });
+      }
+    }
 
     if (req.file) {
       // Validate file buffer
