@@ -26,8 +26,39 @@ const CafeteriaDetails = () => {
     clearCart();
   }
 
-  // Translate status to Spanish
-  const displayStatus = cafeteria.status === 'active' ? 'Abierto' : 'Cerrado';
+  // Función para obtener estado en base a hora local de Nicaragua
+  const getDisplayStatus = () => {
+    if (!cafeteria.opening_hours) {
+      return 'Cerrado';
+    }
+
+    const nicaraguaTime = new Date().toLocaleString('en-US', { timeZone: 'America/Managua' });
+    const now = new Date(nicaraguaTime);
+
+    const dayOfWeek = now.toLocaleDateString('en-US', {
+      weekday: 'long',
+      timeZone: 'America/Managua',
+    }).toLowerCase(); // 'monday', 'tuesday', etc.
+
+    const todaySchedule = cafeteria.opening_hours[dayOfWeek];
+
+    if (!todaySchedule || !todaySchedule.open || !todaySchedule.close) {
+      return 'Cerrado';
+    }
+
+    const [openHour, openMin] = todaySchedule.open.split(':').map(Number);
+    const [closeHour, closeMin] = todaySchedule.close.split(':').map(Number);
+
+    const openTime = new Date(now);
+    openTime.setHours(openHour, openMin, 0);
+
+    const closeTime = new Date(now);
+    closeTime.setHours(closeHour, closeMin, 0);
+
+    return now >= openTime && now < closeTime ? 'Abierto' : 'Cerrado';
+  };
+
+  const displayStatus = getDisplayStatus();
 
   return (
     <div className="cafeteria-details">
@@ -60,7 +91,7 @@ const CafeteriaDetails = () => {
                   <span>{cafeteria.description.substring(0, 60)}...</span>
                 </div>
               )}
-              
+
               {cafeteria.operating_hours && (
                 <div className="cafeteria-details__meta-item">
                   <i className="fa-solid fa-clock"></i>
@@ -69,7 +100,7 @@ const CafeteriaDetails = () => {
               )}
 
               <div className="cafeteria-details__meta-item">
-                <i className={`fa-solid ${cafeteria.status === 'active' ? 'fa-check-circle' : 'fa-times-circle'}`}></i>
+                <i className={`fa-solid ${displayStatus === 'Abierto' ? 'fa-check-circle' : 'fa-times-circle'}`}></i>
                 <span>{displayStatus}</span>
               </div>
             </div>
