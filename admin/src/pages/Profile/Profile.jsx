@@ -1,4 +1,3 @@
-// src/pages/Profile/Profile.jsx
 import React, { useState, useEffect, useContext } from 'react';
 import './Profile.css';
 import { AuthContext } from '../../Context/AuthContext';
@@ -24,6 +23,7 @@ const Profile = () => {
     status: 'active',
     prepTime: 15,
     maxOrders: 20,
+    delivery_type: 'all' // Initialize delivery_type
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -54,6 +54,7 @@ const Profile = () => {
             status: c.status || 'active',
             prepTime: c.order_preparation_time || 15,
             maxOrders: c.max_orders_per_time || 20,
+            delivery_type: c.delivery_type || 'all' // Set delivery_type from API
           });
         }
       } catch (err) {
@@ -103,7 +104,7 @@ const Profile = () => {
     setFormError('');
 
     // Validación de campos vacíos
-    const requiredFields = ['name', 'description', 'location', 'schedule', 'phone', 'status', 'prepTime', 'maxOrders'];
+    const requiredFields = ['name', 'description', 'location', 'schedule', 'phone', 'status', 'prepTime', 'maxOrders', 'delivery_type'];
     const emptyField = requiredFields.find(field => cafeData[field] === '' || cafeData[field] === null);
     if (emptyField) {
       setFormError(`Por favor completa el campo "${emptyField}".`);
@@ -120,6 +121,7 @@ const Profile = () => {
       formData.append('status', cafeData.status);
       formData.append('order_preparation_time', cafeData.prepTime);
       formData.append('max_orders_per_time', cafeData.maxOrders);
+      formData.append('delivery_type', cafeData.delivery_type); // Append delivery_type
       if (selectedImageFile) {
         formData.append('logo', selectedImageFile);
       }
@@ -256,6 +258,14 @@ const Profile = () => {
             </select>
           </div>
           <div className="form-group">
+            <label>Tipo de Entrega</label>
+            <select name="delivery_type" value={cafeData.delivery_type} onChange={handleChange} disabled={!isEditing}>
+              <option value="local">Local</option>
+              <option value="out">A domicilio</option>
+              <option value="all">Ambos</option>
+            </select>
+          </div>
+          <div className="form-group">
             <label>Tiempo de Preparación (minutos)</label>
             <input type="number" name="prepTime" value={cafeData.prepTime} onChange={handleChange} disabled={!isEditing} />
           </div>
@@ -359,5 +369,3 @@ const Profile = () => {
 };
 
 export default Profile;
- 
-//comentario de prueba 1
