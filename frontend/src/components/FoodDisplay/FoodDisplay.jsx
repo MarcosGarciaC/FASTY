@@ -32,7 +32,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
   }
 
   // Define a logical order for categories
-  const categoryOrder = ['Menú', 'Almuerzo', 'Combo', 'Reposteria', 'Snack', 'Bebida', 'Uncategorized'];
+  const categoryOrder = ['Menú', 'Desayuno','Almuerzo', 'Combo', 'Reposteria', 'Snack', 'Bebida', 'Uncategorized'];
   const availableCategories = [...new Set(
     food_list
       .filter(item => item.cafeteria_id === cafeteriaId)
