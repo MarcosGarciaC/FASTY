@@ -111,10 +111,9 @@ export const createOrder = async (req, res) => {
     const items = req.body.items;
     const userId = req.body.user_id;
     const orderType = req.body.order_type;
-    const cafeteriaId = req.body.cafeteria_id;
     const user = await userModel.findById(userId).select('role');
 
-    // Validar order_type
+    // Validate order_type
     if (!['local', 'out'].includes(orderType)) {
       return res.status(400).json({ 
         success: false, 
@@ -122,45 +121,7 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    // Validar estado y horario de la cafetería
-    const cafeteria = await cafeteriaModel.findById(cafeteriaId);
-    if (!cafeteria) {
-      return res.status(404).json({
-        success: false,
-        message: "Cafetería no encontrada"
-      });
-    }
-    if (cafeteria.status === 'inactive') {
-      return res.status(400).json({
-        success: false,
-        message: `La cafetería ${cafeteria.name} está cerrada y no acepta órdenes`
-      });
-    }
-
-    // Validar horario de apertura
-    const now = new Date(); // 7 de agosto de 2025, 11:03 PM CST
-    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    const today = days[now.getDay()]; // Jueves = 'thursday'
-    const hours = cafeteria.opening_hours[today];
-    if (!hours || !hours.open || !hours.close) {
-      return res.status(400).json({
-        success: false,
-        message: `La cafetería ${cafeteria.name} está cerrada los ${today === 'sunday' ? 'domingos' : today === 'monday' ? 'lunes' : today === 'tuesday' ? 'martes' : today === 'wednesday' ? 'miércoles' : today === 'thursday' ? 'jueves' : today === 'friday' ? 'viernes' : 'sábados'}`
-      });
-    }
-
-    const [openHour, openMinute] = hours.open.split(':').map(Number);
-    const [closeHour, closeMinute] = hours.close.split(':').map(Number);
-    const openTime = new Date(now).setHours(openHour, openMinute, 0, 0);
-    const closeTime = new Date(now).setHours(closeHour, closeMinute, 0, 0);
-    if (now.getTime() < openTime || now.getTime() > closeTime) {
-      return res.status(400).json({
-        success: false,
-        message: `La cafetería ${cafeteria.name} está cerrada fuera de su horario (${hours.open} - ${hours.close})`
-      });
-    }
-
-    // Validar disponibilidad de ítems
+    // Validate availability
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);
       if (!food || !food.is_available) {
@@ -174,7 +135,7 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    // Calcular total con descuentos según el rol
+    // Calculate total with discounts based on role
     let total_amount = 0;
     const updatedItems = await Promise.all(items.map(async (item) => {
       const food = await foodModel.findById(item.food_id);
@@ -189,16 +150,16 @@ export const createOrder = async (req, res) => {
       return { ...item, price: itemPrice };
     }));
 
-    // Convertir pickup_time a Date
+    // Convert pickup_time to Date
     const pickupTime = req.body.pickup_time ? new Date(req.body.pickup_time) : new Date();
     if (isNaN(pickupTime.getTime())) {
       return res.status(400).json({ success: false, message: "Formato de hora de recogida inválido" });
     }
 
-    // Crear orden
+    // Create order
     const order = new orderModel({
       user_id: userId,
-      cafeteria_id: cafeteriaId,
+      cafeteria_id: req.body.cafeteria_id,
       items: updatedItems,
       total_amount,
       pickup_time: pickupTime,
@@ -211,7 +172,7 @@ export const createOrder = async (req, res) => {
 
     await order.save();
 
-    // Actualizar inventario
+    // Update inventory
     for (const item of updatedItems) {
       await foodModel.findByIdAndUpdate(
         item.food_id,
@@ -219,7 +180,7 @@ export const createOrder = async (req, res) => {
       );
     }
 
-    await sendOrderConfirmationEmail(order, cafeteriaId);
+    await sendOrderConfirmationEmail(order, req.body.cafeteria_id);
 
     res.json({ success: true, message: "Orden creada correctamente", data: order });
   } catch (error) {
