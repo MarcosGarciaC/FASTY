@@ -106,13 +106,12 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
 };
 
 // Crear nueva orden
-// Crear nueva orden
 export const createOrder = async (req, res) => {
   try {
     const items = req.body.items;
     const userId = req.body.user_id;
     const orderType = req.body.order_type;
-    const cafeteriaId = req.body.cafeteria_id; // Asegúrate de tener el cafeteria_id
+    const cafeteriaId = req.body.cafeteria_id;
     const user = await userModel.findById(userId).select('role');
 
     // Validar order_type
@@ -123,7 +122,7 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    // Validar estado de la cafetería
+    // Validar estado y horario de la cafetería
     const cafeteria = await cafeteriaModel.findById(cafeteriaId);
     if (!cafeteria) {
       return res.status(404).json({
@@ -138,7 +137,29 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    // Resto del código sin cambios
+    // Validar horario de apertura
+    const now = new Date(); // 7 de agosto de 2025, 11:03 PM CST
+    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const today = days[now.getDay()]; // Jueves = 'thursday'
+    const hours = cafeteria.opening_hours[today];
+    if (!hours || !hours.open || !hours.close) {
+      return res.status(400).json({
+        success: false,
+        message: `La cafetería ${cafeteria.name} está cerrada los ${today === 'sunday' ? 'domingos' : today === 'monday' ? 'lunes' : today === 'tuesday' ? 'martes' : today === 'wednesday' ? 'miércoles' : today === 'thursday' ? 'jueves' : today === 'friday' ? 'viernes' : 'sábados'}`
+      });
+    }
+
+    const [openHour, openMinute] = hours.open.split(':').map(Number);
+    const [closeHour, closeMinute] = hours.close.split(':').map(Number);
+    const openTime = new Date(now).setHours(openHour, openMinute, 0, 0);
+    const closeTime = new Date(now).setHours(closeHour, closeMinute, 0, 0);
+    if (now.getTime() < openTime || now.getTime() > closeTime) {
+      return res.status(400).json({
+        success: false,
+        message: `La cafetería ${cafeteria.name} está cerrada fuera de su horario (${hours.open} - ${hours.close})`
+      });
+    }
+
     // Validar disponibilidad de ítems
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);
