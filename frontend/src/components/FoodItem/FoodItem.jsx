@@ -4,8 +4,19 @@ import "https://kit.fontawesome.com/ce8be9cf0b.js";
 import { StoreContext } from '../../context/StoreContext';
 import { AuthContext } from '../../context/AuthContext';
 
-const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, discount }) => {
-  const { cartItems, addToCart, removeFromCart, url, orderItems, food_list } = useContext(StoreContext);
+const FoodItem = ({
+  id,
+  name,
+  price,
+  description,
+  image,
+  rating,
+  cafeteria_id,
+  discount,
+  preparation_time,
+  isCafeteriaOpen // ✅ ahora el nombre coincide con FoodDisplay
+}) => {
+  const { cartItems, addToCart, removeFromCart, food_list, orderItems } = useContext(StoreContext);
   const { auth } = useContext(AuthContext);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -15,15 +26,14 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
   const foodInfo = food_list.find(item => item._id === id);
   const isAvailable = foodInfo?.is_available;
   const remainingQty = foodInfo?.daily_quantity - (cartItems[id] || 0);
-  const preparationTime = foodInfo?.preparation_time;
-
-  const isDisabled = isOtherCafeteria || !isAvailable || remainingQty <= 0;
 
   const hasDiscount = discount && discount.amount && discount.targets;
   const userRole = auth?.user?.role;
   const appliesToUser = auth.isAuthenticated && userRole && discount?.targets?.includes(userRole);
-
   const showDiscount = hasDiscount && (appliesToUser || !auth.isAuthenticated);
+
+  // 🔹 Deshabilitar si: otro cafetín, no disponible, sin stock o cafetín cerrado
+  const isDisabled = isOtherCafeteria || !isAvailable || remainingQty <= 0 || !isCafeteriaOpen;
 
   return (
     <div className='food-item'>
@@ -39,7 +49,9 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
               className={`fa-solid fa-plus ${isDisabled ? 'disabled' : ''}`}
               onClick={() => !isDisabled && addToCart(id, cafeteria_id)}
               title={
-                !isAvailable
+                !isCafeteriaOpen
+                  ? "Este cafetín está cerrado actualmente."
+                  : !isAvailable
                   ? "Este producto no está disponible."
                   : remainingQty <= 0
                   ? "Ya alcanzaste la cantidad máxima disponible para hoy."
@@ -47,7 +59,10 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
                   ? "Comida no disponible."
                   : "Agregar al carrito"
               }
-              style={{ cursor: isDisabled ? 'not-allowed' : 'pointer', opacity: isDisabled ? 0.5 : 1 }}
+              style={{
+                cursor: isDisabled ? 'not-allowed' : 'pointer',
+                opacity: isDisabled ? 0.5 : 1
+              }}
             ></i>
           ) : (
             <div className='food-item-counter'>
@@ -56,7 +71,10 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
               <i
                 className={`fa-solid fa-plus ${isDisabled ? 'disabled' : ''}`}
                 onClick={() => !isDisabled && addToCart(id, cafeteria_id)}
-                style={{ cursor: isDisabled ? 'not-allowed' : 'pointer', opacity: isDisabled ? 0.5 : 1 }}
+                style={{
+                  cursor: isDisabled ? 'not-allowed' : 'pointer',
+                  opacity: isDisabled ? 0.5 : 1
+                }}
               ></i>
             </div>
           )}
@@ -71,8 +89,8 @@ const FoodItem = ({ id, name, price, description, image, rating, cafeteria_id, d
         <div className="food-item-name-rating">
           <h3 className="food-item-name">
             {name}
-            {preparationTime > 0 && (
-              <small className="prep-time"> ({preparationTime} min)</small>
+            {preparation_time > 0 && (
+              <small className="prep-time"> ({preparation_time} min)</small>
             )}
           </h3>
         </div>
