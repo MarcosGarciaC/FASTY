@@ -31,7 +31,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
     try {
       const res = await axios.get(`${url}/api/cafetin/${cafeteriaId}`);
       const cafetin = res.data?.data;
-
+ 
       if (cafetin?.opening_hours) {
         const now = new Date();
         const currentDay = now.toLocaleString("en-US", { weekday: "long" }).toLowerCase();
