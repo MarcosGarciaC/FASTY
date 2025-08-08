@@ -343,6 +343,7 @@ const Add = ({ url }) => {
               name="category"
               className={`form-select ${errors.category ? 'input-error' : ''}`}
             >
+              <option value="Desayuno" translate='yes'>Desayuno</option>
               <option value="Almuerzo" translate="yes">Almuerzo</option>
               <option value="Bebida" translate="yes">Bebida</option>
               <option value="Ensalada" translate="yes">Ensalada</option>
