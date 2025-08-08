@@ -120,7 +120,7 @@ const FoodItem = ({
               <span className="currency-symbol" translate="no">&#67;&#36;</span>{price.toFixed(2)}
             </>
           )}
-        </p>
+        </p> 
       </div>
     </div>
   );
