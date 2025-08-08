@@ -8,15 +8,15 @@ const ExploreBuss = ({ cafeteriaId, setCafeteriaId }) => {
   const navigate = useNavigate();
 
   let filteredCafetinList = cafeteriaId === "All"
-    ? [...cafetinList] // copia para evitar mutar el estado original
-    : cafetinList.filter(item => item._id === cafeteriaId);
+    ? [...cafetinList].filter(item => item.status === 'active') // Filtra solo los activos
+    : cafetinList.filter(item => item._id === cafeteriaId && item.status === 'active');
 
   // Reordenar la lista para que "El Chele" siempre esté en la segunda posición
   const cheleIndex = filteredCafetinList.findIndex(item => item.name.toLowerCase() === "el chele");
 
   if (cheleIndex !== -1 && filteredCafetinList.length > 1) {
-    const chele = filteredCafetinList.splice(cheleIndex, 1)[0]; // quitar "El Chele"
-    filteredCafetinList.splice(1, 0, chele); // insertar en la posición 1 (segundo lugar)
+    const chele = filteredCafetinList.splice(cheleIndex, 1)[0]; // Quitar "El Chele"
+    filteredCafetinList.splice(1, 0, chele); // Insertar en la posición 1 (segundo lugar)
   }
 
   const handleCafeteriaClick = (itemId) => {
