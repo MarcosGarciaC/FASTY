@@ -106,14 +106,16 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
 };
 
 // Crear nueva orden
+// Crear nueva orden
 export const createOrder = async (req, res) => {
   try {
     const items = req.body.items;
     const userId = req.body.user_id;
     const orderType = req.body.order_type;
+    const cafeteriaId = req.body.cafeteria_id; // Asegúrate de tener el cafeteria_id
     const user = await userModel.findById(userId).select('role');
 
-    // Validate order_type
+    // Validar order_type
     if (!['local', 'out'].includes(orderType)) {
       return res.status(400).json({ 
         success: false, 
@@ -121,7 +123,23 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    // Validate availability
+    // Validar estado de la cafetería
+    const cafeteria = await cafeteriaModel.findById(cafeteriaId);
+    if (!cafeteria) {
+      return res.status(404).json({
+        success: false,
+        message: "Cafetería no encontrada"
+      });
+    }
+    if (cafeteria.status === 'inactive') {
+      return res.status(400).json({
+        success: false,
+        message: `La cafetería ${cafeteria.name} está cerrada y no acepta órdenes`
+      });
+    }
+
+    // Resto del código sin cambios
+    // Validar disponibilidad de ítems
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);
       if (!food || !food.is_available) {
@@ -135,7 +153,7 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    // Calculate total with discounts based on role
+    // Calcular total con descuentos según el rol
     let total_amount = 0;
     const updatedItems = await Promise.all(items.map(async (item) => {
       const food = await foodModel.findById(item.food_id);
@@ -150,16 +168,16 @@ export const createOrder = async (req, res) => {
       return { ...item, price: itemPrice };
     }));
 
-    // Convert pickup_time to Date
+    // Convertir pickup_time a Date
     const pickupTime = req.body.pickup_time ? new Date(req.body.pickup_time) : new Date();
     if (isNaN(pickupTime.getTime())) {
       return res.status(400).json({ success: false, message: "Formato de hora de recogida inválido" });
     }
 
-    // Create order
+    // Crear orden
     const order = new orderModel({
       user_id: userId,
-      cafeteria_id: req.body.cafeteria_id,
+      cafeteria_id: cafeteriaId,
       items: updatedItems,
       total_amount,
       pickup_time: pickupTime,
@@ -172,7 +190,7 @@ export const createOrder = async (req, res) => {
 
     await order.save();
 
-    // Update inventory
+    // Actualizar inventario
     for (const item of updatedItems) {
       await foodModel.findByIdAndUpdate(
         item.food_id,
@@ -180,7 +198,7 @@ export const createOrder = async (req, res) => {
       );
     }
 
-    await sendOrderConfirmationEmail(order, req.body.cafeteria_id);
+    await sendOrderConfirmationEmail(order, cafeteriaId);
 
     res.json({ success: true, message: "Orden creada correctamente", data: order });
   } catch (error) {
