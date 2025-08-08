@@ -206,6 +206,7 @@ const List = ({ url }) => {
                         onChange={(e) => handleChange(e, 'category')}
                         disabled={userType === 'employee'}
                       >
+                        <option value="Desayuno" translate='yes'>Desayuno</option>
                         <option value="Almuerzo" translate="yes">Almuerzo</option>
                         <option value="Bebida" translate="yes">Bebida</option>
                         <option value="Ensalada" translate="yes">Ensalada</option>

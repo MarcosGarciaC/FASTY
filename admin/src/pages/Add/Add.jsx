@@ -137,7 +137,7 @@ const Add = ({ url }) => {
       newErrors.price = 'Price must be a positive number';
     }
 
-    const validCategories = ['Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo'];
+    const validCategories = ['Desayuno','Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo'];
     if (!validCategories.includes(data.category)) {
       newErrors.category = 'Invalid category selected';
     }
