@@ -121,65 +121,6 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    // Validar estado y horario de la cafetería
-    const cafeteria = await cafeteriaModel.findById(cafeteriaId);
-    if (!cafeteria) {
-      console.log('Error: Cafetería no encontrada', cafeteriaId);
-      return res.status(404).json({
-        success: false,
-        message: "Cafetería no encontrada"
-      });
-    }
-    console.log('Cafetería:', {
-      id: cafeteriaId,
-      name: cafeteria.name,
-      status: cafeteria.status,
-      opening_hours: cafeteria.opening_hours
-    });
-
-    if (cafeteria.status === 'inactive') {
-      console.log('Error: Cafetería inactiva');
-      return res.status(400).json({
-        success: false,
-        message: `La cafetería ${cafeteria.name} está cerrada y no acepta órdenes`
-      });
-    }
-
-    // Validar horario de apertura
-    const now = moment().tz('America/Phoenix').toDate(); // GMT-7
-    console.log('Hora actual (GMT-7):', moment(now).tz('America/Phoenix').format('YYYY-MM-DD HH:mm:ss z'));
-    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    const today = days[now.getDay()];
-    const hours = cafeteria.opening_hours[today];
-    console.log('Horarios para hoy:', { day: today, hours });
-    if (!hours || !hours.open || !hours.close) {
-      console.log('Error: Horarios no definidos para', today);
-      return res.status(400).json({
-        success: false,
-        message: `La cafetería ${cafeteria.name} está cerrada los ${today === 'sunday' ? 'domingos' : today === 'monday' ? 'lunes' : today === 'tuesday' ? 'martes' : today === 'wednesday' ? 'miércoles' : today === 'thursday' ? 'jueves' : today === 'friday' ? 'viernes' : 'sábados'}`
-      });
-    }
-
-    const [openHour, openMinute] = hours.open.split(':').map(Number);
-    const [closeHour, closeMinute] = hours.close.split(':').map(Number);
-    const openTime = moment(now).tz('America/Phoenix').set({ hour: openHour, minute: openMinute, second: 0, millisecond: 0 }).toDate();
-    const closeTime = moment(now).tz('America/Phoenix').set({ hour: closeHour, minute: closeMinute, second: 0, millisecond: 0 }).toDate();
-    console.log('Rango horario:', {
-      open: hours.open,
-      close: hours.close,
-      openTime: moment(openTime).tz('America/Phoenix').format('YYYY-MM-DD HH:mm:ss z'),
-      closeTime: moment(closeTime).tz('America/Phoenix').format('YYYY-MM-DD HH:mm:ss z'),
-      now: moment(now).tz('America/Phoenix').format('YYYY-MM-DD HH:mm:ss z'),
-      isOpen: now.getTime() >= openTime.getTime() && now.getTime() <= closeTime.getTime()
-    });
-    if (now.getTime() < openTime.getTime() || now.getTime() > closeTime.getTime()) {
-      console.log('Error: Fuera de horario');
-      return res.status(400).json({
-        success: false,
-        message: `La cafetería ${cafeteria.name} está cerrada fuera de su horario (${hours.open} - ${hours.close})`
-      });
-    }
-
     // Validate availability
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);

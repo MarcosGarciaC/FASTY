@@ -1,4 +1,5 @@
 import React, { useContext, useState, useEffect } from 'react';
+import moment from 'moment-timezone';
 import './FoodDisplay.css';
 import { StoreContext } from '../../context/StoreContext';
 import FoodItem from '../FoodItem/FoodItem';
@@ -10,12 +11,89 @@ const FoodDisplay = ({ cafeteriaId }) => {
   const { food_list, userRole } = useContext(StoreContext);
   const [selectedCategories, setSelectedCategories] = useState(['Menú']);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isOpen, setIsOpen] = useState(true);
+  const [openingMessage, setOpeningMessage] = useState('');
+  const [cafeteria, setCafeteria] = useState(null);
 
   // Obtener usuario del localStorage
   const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
   const userRoleFromStorage = user?.role || null;
   const isLoggedIn = !!user;
 
+  // Obtener datos de la cafetería
+  useEffect(() => {
+    const fetchCafeteria = async () => {
+      try {
+        const response = await fetch(`/api/cafeterias/${cafeteriaId}`);
+        const data = await response.json();
+        if (data.success) {
+          setCafeteria(data.data);
+        } else {
+          console.error('Error al cargar cafetería:', data.message);
+        }
+      } catch (error) {
+        console.error('Error al cargar cafetería:', error);
+      }
+    };
+
+    if (cafeteriaId !== "All") {
+      fetchCafeteria();
+    }
+  }, [cafeteriaId]);
+
+  // Validar horarios de la cafetería
+  useEffect(() => {
+    if (!cafeteria || !cafeteria.opening_hours) {
+      setIsOpen(false);
+      setOpeningMessage('Horarios no disponibles.');
+      return;
+    }
+
+    const checkOpeningHours = () => {
+      const now = moment().tz('America/Phoenix'); // GMT-7
+      const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const today = days[now.day()];
+      const hours = cafeteria.opening_hours[today];
+
+      console.log('Verificando horarios:', {
+        today,
+        hours,
+        currentTime: now.format('YYYY-MM-DD HH:mm:ss z')
+      });
+
+      if (!hours || !hours.open || !hours.close) {
+        setIsOpen(false);
+        setOpeningMessage(`La cafetería está cerrada los ${today === 'sunday' ? 'domingos' : today === 'monday' ? 'lunes' : today === 'tuesday' ? 'martes' : today === 'wednesday' ? 'miércoles' : today === 'thursday' ? 'jueves' : today === 'friday' ? 'viernes' : 'sábados'}.`);
+        return;
+      }
+
+      const [openHour, openMinute] = hours.open.split(':').map(Number);
+      const [closeHour, closeMinute] = hours.close.split(':').map(Number);
+      const openTime = now.clone().set({ hour: openHour, minute: openMinute, second: 0, millisecond: 0 });
+      const closeTime = now.clone().set({ hour: closeHour, minute: closeMinute, second: 0, millisecond: 0 });
+
+      console.log('Rango horario:', {
+        open: hours.open,
+        close: hours.close,
+        openTime: openTime.format('HH:mm:ss z'),
+        closeTime: closeTime.format('HH:mm:ss z'),
+        now: now.format('HH:mm:ss z'),
+        isOpen: now.isBetween(openTime, closeTime, undefined, '[]')
+      });
+
+      if (now.isBefore(openTime) || now.isAfter(closeTime)) {
+        setIsOpen(false);
+        setOpeningMessage(`La cafetería está cerrada. Horario: ${hours.open} - ${hours.close}`);
+      } else {
+        setIsOpen(true);
+        setOpeningMessage(`La cafetería está abierta hasta las ${hours.close}`);
+      }
+    };
+
+    checkOpeningHours();
+  }, [cafeteria]);
+
+  // Efecto original para resetear filtros
   useEffect(() => {
     if (cafeteriaId !== "All") {
       setSelectedCategories(['Menú']);
@@ -32,7 +110,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
   }
 
   // Define a logical order for categories
-  const categoryOrder = ['Menú', 'Desayuno','Almuerzo', 'Combo', 'Reposteria', 'Snack', 'Bebida', 'Uncategorized'];
+  const categoryOrder = ['Menú', 'Desayuno', 'Almuerzo', 'Combo', 'Reposteria', 'Snack', 'Bebida', 'Uncategorized'];
   const availableCategories = [...new Set(
     food_list
       .filter(item => item.cafeteria_id === cafeteriaId)
@@ -105,6 +183,13 @@ const FoodDisplay = ({ cafeteriaId }) => {
   return (
     <div className='food-display' id='food-display'>
       <div className='food-display-container'>
+        {/* Mensaje de estado de la cafetería */}
+        {cafeteria && (
+          <div className={`p-4 mb-4 rounded ${isOpen ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+            {openingMessage}
+          </div>
+        )}
+
         <div className='food-display-filter'>
           <h3>Filtros por Categoría</h3>
           {desktopCategories.length > 0 ? (
@@ -179,7 +264,8 @@ const FoodDisplay = ({ cafeteriaId }) => {
                             }
                           : null
                       }
-                      preparation_time={item.preparation_time} // Pass preparation_time
+                      preparation_time={item.preparation_time}
+                      isOpen={isOpen} // Nuevo prop para controlar el botón
                     />
                   ))}
                 </div>
