@@ -26,39 +26,47 @@ const FoodDisplay = ({ cafeteriaId }) => {
     }
   }, [cafeteriaId]);
 
-  // 🔹 Verificar horario de apertura del cafetín
-  const checkCafeteriaStatus = async () => {
-    try {
-      const res = await axios.get(`${url}/api/cafetin/${cafeteriaId}`);
-      const cafetin = res.data?.data;
- 
-      if (cafetin?.opening_hours) {
-        const now = new Date();
-        const currentDay = now.toLocaleString("en-US", { weekday: "long" }).toLowerCase();
-        const todaySchedule = cafetin.opening_hours[currentDay];
+  // Verificar horario de apertura del cafetín
+const checkCafeteriaStatus = async () => {
+  try {
+    const res = await axios.get(`${url}/api/cafetin/${cafeteriaId}`);
+    const cafetin = res.data?.data;
 
-        if (todaySchedule?.open && todaySchedule?.close) {
-          const [openHour, openMinute] = todaySchedule.open.split(":").map(Number);
-          const [closeHour, closeMinute] = todaySchedule.close.split(":").map(Number);
-
-          const openTime = new Date(now);
-          openTime.setHours(openHour, openMinute, 0);
-
-          const closeTime = new Date(now);
-          closeTime.setHours(closeHour, closeMinute, 0);
-
-          setIsOpen(now >= openTime && now <= closeTime);
-        } else {
-          setIsOpen(true);
-        }
-      } else {
-        setIsOpen(true);
-      }
-    } catch (error) {
-      console.error("Error verificando horario del cafetín:", error);
-      setIsOpen(true);
+    // Si no hay horarios configurados estará cerrado
+    if (!cafetin?.opening_hours) {
+      setIsOpen(false);
+      return;
     }
-  };
+
+    const now = new Date();
+    const currentDay = now.toLocaleString("en-US", { weekday: "long" }).toLowerCase();
+    const todaySchedule = cafetin.opening_hours[currentDay];
+
+    // Si no hay horario estará cerrado
+    if (!todaySchedule?.open || !todaySchedule?.close) {
+      setIsOpen(false);
+      return;
+    }
+
+    const [openHour, openMinute] = todaySchedule.open.split(":").map(Number);
+    const [closeHour, closeMinute] = todaySchedule.close.split(":").map(Number);
+
+    const openTime = new Date(now);
+    openTime.setHours(openHour, openMinute, 0);
+
+    const closeTime = new Date(now);
+    closeTime.setHours(closeHour, closeMinute, 0);
+
+    // Abierto solo si estamos dentro del rango horario
+    setIsOpen(now >= openTime && now <= closeTime);
+
+  } catch (error) {
+    console.error("Error verificando horario del cafetín:", error);
+    // Si hay error → cerrado
+    setIsOpen(false);
+  }
+};
+
 
   if (cafeteriaId === "All") {
     return (
