@@ -57,7 +57,7 @@ const orderSchema = new Schema({
 
   status: {
     type: String,
-    enum: ['pending', 'preparing', 'completed', 'delivered', 'cancelled'],
+    enum: ['pending', 'confirmed', 'preparing', 'delivered', 'completed', 'cancelled'],
     default: 'pending'
   },
 
