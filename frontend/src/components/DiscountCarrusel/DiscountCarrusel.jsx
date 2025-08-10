@@ -21,7 +21,6 @@ const DiscountCarrusel = ({ cafeteriaId, isCafeteriaOpen }) => {
       <h3 className="carousel-title">OFERTAS ESPECIALES!!</h3>
       {isCafeteriaClosed && (
         <div className="cafeteria-closed-message">
-          <p>El cafetín está cerrado. No se pueden añadir elementos al carrito.</p>
         </div>
       )}
       {discountedFoods.length > 0 ? (

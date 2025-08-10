@@ -23,7 +23,6 @@ const FDayCarrusel = ({ cafeteriaId, isCafeteriaOpen }) => {
       <h3 className="fday-carousel-title">Menú del Día</h3>
       {isCafeteriaClosed && (
         <div className="cafeteria-closed-message">
-          <p>El cafetín está cerrado. No se pueden añadir elementos al carrito.</p>
         </div>
       )}
       {fdayItems.length > 0 ? (

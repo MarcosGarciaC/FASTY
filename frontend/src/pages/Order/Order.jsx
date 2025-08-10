@@ -117,8 +117,8 @@ const Order = () => {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Error ${response.status}: ${errorText || 'No se pudo conectar con el servidor'}`);
+        const errorData = await response.json();
+        throw new Error(`Error ${response.status}: ${errorData.message || 'No se pudo conectar con el servidor'}`);
       }
 
       const result = await response.json();
@@ -130,7 +130,7 @@ const Order = () => {
       }
     } catch (error) {
       console.error('Error marking order as delivered:', error);
-      setNotification({ message: `Error al marcar la orden como entregada: ${error.message || 'No se pudo conectar con el servidor.'}`, type: 'error' });
+      setNotification({ message: `Error al marcar la orden como entregada: ${error.message}`, type: 'error' });
     }
   };
 
@@ -152,6 +152,9 @@ const Order = () => {
     const pickupTimeStr = pickupTime && !isNaN(pickupTime) 
       ? pickupTime.toLocaleTimeString('es-NI', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Managua' }) 
       : 'Hora no disponible';
+
+    // Determinar si el botón "Marcar como Entregada" debe estar deshabilitado
+    const isDeliveredDisabled = ['cancelled', 'completed', 'delivered'].includes(order.status) || !order._id;
 
     return (
       <div key={order._id} className={`order-card ${order.status}`} translate="no">
@@ -230,7 +233,7 @@ const Order = () => {
               <button
                 className="delivered-order-button"
                 onClick={() => handleMarkAsDelivered(order._id)}
-                disabled={order.status === 'cancelled' || !order._id}
+                disabled={isDeliveredDisabled}
               >
                 <FontAwesomeIcon icon={faCheckCircle} /> Marcar como Entregada
               </button>
@@ -260,7 +263,6 @@ const Order = () => {
     }
 
     try {
-      console.log('Cancelando orden con ID:', orderToCancel);
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/${orderToCancel}/cancel`, {
         method: 'PATCH',
         headers: {
@@ -270,8 +272,8 @@ const Order = () => {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Error ${response.status}: ${errorText || 'No se pudo conectar con el servidor'}`);
+        const errorData = await response.json();
+        throw new Error(`Error ${response.status}: ${errorData.message || 'No se pudo conectar con el servidor'}`);
       }
 
       const result = await response.json();
@@ -286,7 +288,7 @@ const Order = () => {
       }
     } catch (error) {
       console.error('Error cancelling order:', error);
-      setNotification({ message: `Error al cancelar la orden: ${error.message || 'No se pudo conectar con el servidor.'}`, type: 'error' });
+      setNotification({ message: `Error al cancelar la orden: ${error.message}`, type: 'error' });
     }
   };
 
@@ -421,7 +423,7 @@ const Order = () => {
           ) : (
             <div className="order-list">
               {cancelledOrders.map(renderOrderCard)}
-          </div>
+            </div>
           )}
         </div>
       )}

@@ -16,7 +16,6 @@ const ComboCarrusel = ({ cafeteriaId, isCafeteriaOpen }) => {
       <h3 className="carousel-combo-title">COMBOS</h3>
       {isCafeteriaClosed && (
         <div className="cafeteria-closed-message">
-          <p>El cafetín está cerrado. No se pueden añadir elementos al carrito.</p>
         </div>
       )}
       {combos.length > 0 ? (
