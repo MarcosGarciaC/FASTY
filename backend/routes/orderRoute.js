@@ -5,7 +5,8 @@ import {
   updateOrderStatus, 
   getOrderDetails,
   getOrdersByUser,
-  cancelOrder
+  cancelOrder,
+  updateOrderConfirmation // Nuevo controlador agregado
 } from '../controllers/orderController.js';
 
 const orderRouter = express.Router();
@@ -16,5 +17,7 @@ orderRouter.get("/cafeteria/:cafeteria_id", getOrdersByCafeteria);
 orderRouter.patch("/:order_id/status", updateOrderStatus);
 orderRouter.get("/:order_id", getOrderDetails);
 orderRouter.post("/user", getOrdersByUser);
-orderRouter.patch("/:order_id/cancel",cancelOrder);
+orderRouter.patch("/:order_id/cancel", cancelOrder);
+orderRouter.patch("/:order_id/confirmation", updateOrderConfirmation); // Nueva ruta para actualizar order_confirmation
+
 export default orderRouter;

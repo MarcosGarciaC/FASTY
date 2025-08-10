@@ -88,7 +88,7 @@ const CafeteriaDetails = () => {
               {cafeteria.description && (
                 <div className="cafeteria-details__meta-item">
                   <i className="fa-solid fa-circle-info"></i>
-                  <span>{cafeteria.description.substring(0, 60)}...</span>
+                  <span>{cafeteria.description.substring(0, 30)}...</span>
                 </div>
               )}
 

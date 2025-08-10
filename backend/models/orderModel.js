@@ -57,8 +57,14 @@ const orderSchema = new Schema({
 
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'preparing', 'delivered', 'completed', 'cancelled'],
+    enum: ['pending', 'preparing', 'completed', 'delivered', 'cancelled'],
     default: 'pending'
+  },
+
+  order_confirmation: {
+    type: String,
+    enum: ['accepted','rejected'],
+    default: null
   },
 
   payment_method: {
@@ -134,6 +140,7 @@ orderSchema.index({ cafeteria_id: 1 });
 orderSchema.index({ status: 1 });
 orderSchema.index({ pickup_time: 1 });
 orderSchema.index({ created_at: -1 });
+orderSchema.index({ order_confirmation: 1 }); // Nuevo índice para order_confirmation
 
 // Middleware para actualizar automáticamente updated_at
 orderSchema.pre('save', function(next) {
