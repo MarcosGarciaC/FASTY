@@ -233,3 +233,4 @@ const checkCafeteriaStatus = async () => {
 };
 
 export default FoodDisplay;
+ 
