@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { AuthContext } from '../../Context/AuthContext';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faEye } from '@fortawesome/free-regular-svg-icons';
+import { faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import './Login.css';
 
 const Login = () => {
@@ -11,6 +14,8 @@ const Login = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isEmployeeLogin, setIsEmployeeLogin] = useState(false);
+  const [showPassword, setShowPassword] = useState(false); 
+
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -82,6 +87,7 @@ const Login = () => {
           {isEmployeeLogin ? 'Iniciar Sesión (Trabajador)' : 'Iniciar Sesión'}
         </h2>
         <form onSubmit={handleSubmit} className="login-form">
+          {/* La parte del Email */}
           <div className="form-group">
             <label htmlFor="email" className="form-label">Correo Electrónico</label>
             <input
@@ -95,19 +101,39 @@ const Login = () => {
             />
           </div>
 
-          <div className="form-group">
+          {/* La parte de contraseña con mostrar/ocultar */}
+          <div className="form-group password-field">
             <label htmlFor="password" className="form-label">Contraseña</label>
-            <input
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="form-input"
-              placeholder="••••••••"
-              required
-            />
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="form-input"
+                placeholder="••••••••"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  position: 'absolute',
+                  right: '10px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: 0
+                }}
+              >
+                <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+              </button>
+            </div>
           </div>
 
+          {/* La parte de recordarme */}
           <div className="form-options">
             <label className="remember-me">
               <input
@@ -119,6 +145,7 @@ const Login = () => {
             </label>
           </div>
 
+          {/* Botón de login */}
           <button
             type="submit"
             className="login-button"
@@ -127,6 +154,7 @@ const Login = () => {
             {loading ? 'Cargando...' : 'Ingresar'}
           </button>
 
+          {/* Cambiar tipo de login */}
           <div className="register-link">
             <div className="employee__login">
               <a

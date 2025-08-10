@@ -10,7 +10,7 @@ const OrderConfirmation = () => {
   const order = state?.order;
 
   const [progress, setProgress] = useState(0);
-  const [statusMessage, setStatusMessage] = useState('El cafetín está valorando la orden');
+  const [statusMessage, setStatusMessage] = useState('Valorando');
   const [isCancelDisabled, setIsCancelDisabled] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -23,9 +23,9 @@ const OrderConfirmation = () => {
       setProgress(prev => {
         const newProgress = prev + 5;
         if (newProgress >= 20 && newProgress < 100) {
-          setStatusMessage('Preparando tu orden');
+          setStatusMessage('Preparando');
         } else if (newProgress >= 100) {
-          setStatusMessage('Retira tu orden');
+          setStatusMessage('Retira');
           clearInterval(progressInterval);
         }
         return newProgress > 100 ? 100 : newProgress;

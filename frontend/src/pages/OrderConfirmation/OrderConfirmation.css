@@ -26,14 +26,14 @@
 }
 
 .confirmation-code {
-  background: #fffde7;
+  background: #ffc107;
   padding: 0.6rem 1.4rem;
-  border-radius: 24px;
+  border-radius: 10px;
   display: inline-block;
   font-weight: 600;
   color: #333;
   font-size: 1.5rem;
-  border: 1px solid #ffecb3;
+  border: 5px solid #ffecb3;
   transition: transform 0.2s ease;
 }
 
