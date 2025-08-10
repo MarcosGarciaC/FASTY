@@ -28,24 +28,20 @@ const getRoleDisplayName = (role) => {
 
 // Configuración para enviar correo de confirmación de orden
 const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
-  // Obtener la cafetería
   const cafeteria = await cafeteriaModel.findById(cafeteriaId);
   if (!cafeteria) {
     throw new Error('Cafeteria not found');
   }
 
-  // Obtener el email del propietario de la cafetería
   const owner = await userModel.findById(cafeteria.owner_id);
   if (!owner || !owner.email) {
     throw new Error('Cafeteria owner email not found');
   }
   const cafeteriaEmail = owner.email;
 
-  // Obtener los detalles de los ítems con populate
   const populatedOrder = await orderModel.findById(order._id)
     .populate('items.food_id', 'name price');
 
-  // Formatear los ítems para el correo
   const itemsHtml = populatedOrder.items.map(item => `
     <li>
       <strong>Ítem:</strong> ${item.food_id.name}<br>
@@ -55,40 +51,33 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
     </li>
   `).join('');
 
-  // Correo para la cafetería
   const cafeteriaMailOptions = {
-  from: '"FASTY" <no-reply@fasty.com>',
-  to: cafeteriaEmail,
-  subject: '📦 Nueva orden recibida - FASTY',
-  html: `
-    <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #f9f9f9; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-      <h2 style="color: #2d3436;">📢 Nueva Orden Recibida</h2>
-      <p>Hola <strong>${cafeteria.name}</strong>,</p>
-      <p>Se ha generado una nueva orden en tu cafetería. A continuación se detallan los datos:</p>
+    from: '"FASTY" <no-reply@fasty.com>',
+    to: cafeteriaEmail,
+    subject: '📦 Nueva orden recibida - FASTY',
+    html: `
+      <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #f9f9f9; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+        <h2 style="color: #2d3436;">📢 Nueva Orden Recibida</h2>
+        <p>Hola <strong>${cafeteria.name}</strong>,</p>
+        <p>Se ha generado una nueva orden en tu cafetería. A continuación se detallan los datos:</p>
+        <table style="width: 100%; margin-top: 10px; font-size: 15px;">
+          <tr><td><strong>Cliente:</strong></td><td>${order.user_id?.full_name || 'Usuario no disponible'}</td></tr>
+          <tr><td><strong>Rol:</strong></td><td>${getRoleDisplayName(order.user_id?.role) || 'Desconocido'}</td></tr>
+          <tr><td><strong>Código de confirmación:</strong></td><td>${order.confirmation_code}</td></tr>
+          <tr><td><strong>Total:</strong></td><td>C$${order.total_amount.toFixed(2)}</td></tr>
+          <tr><td><strong>Hora de recogida:</strong></td><td>${new Date(order.pickup_time).toLocaleString()}</td></tr>
+          <tr><td><strong>Método de pago:</strong></td><td>${order.payment_method}</td></tr>
+        </table>
+        <h3 style="margin-top: 20px; color: #0984e3;">🍽 Detalles del Pedido</h3>
+        <ul style="padding-left: 18px;">
+          ${itemsHtml}
+        </ul>
+        <p style="margin-top: 20px;">Por favor, confirma esta orden (acepta o rechaza) en los próximos 10 minutos para evitar cancelación automática.</p>
+        <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este mensaje fue enviado automáticamente por FASTY.</p>
+      </div>
+    `
+  };
 
-      <table style="width: 100%; margin-top: 10px; font-size: 15px;">
-        <tr><td><strong>Cliente:</strong></td><td>${order.user_id?.full_name || 'Usuario no disponible'}</td></tr>
-        <tr><td><strong>Rol:</strong></td><td>${getRoleDisplayName(order.user_id?.role) || 'Desconocido'}</td></tr>
-        <tr><td><strong>Código de confirmación:</strong></td><td>${order.confirmation_code}</td></tr>
-        <tr><td><strong>Total:</strong></td><td>C$${order.total_amount.toFixed(2)}</td></tr>
-        <tr><td><strong>Hora de recogida:</strong></td><td>${new Date(order.pickup_time).toLocaleString()}</td></tr>
-        <tr><td><strong>Método de pago:</strong></td><td>${order.payment_method}</td></tr>
-      </table>
-
-      <h3 style="margin-top: 20px; color: #0984e3;">🍽 Detalles del Pedido</h3>
-      <ul style="padding-left: 18px;">
-        ${itemsHtml}
-      </ul>
-
-      <p style="margin-top: 20px;">Por favor, confirma esta orden (acepta o rechaza) en los próximos 10 minutos para evitar cancelación automática.</p>
-
-      <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este mensaje fue enviado automáticamente por FASTY.</p>
-    </div>
-  `
-};
-
-
-  // Enviar correo a la cafetería
   await transporter.sendMail(cafeteriaMailOptions);
 };
 
@@ -111,7 +100,6 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    // Crear la orden
     const order = new orderModel({
       user_id: req.body.user_id,
       cafeteria_id: req.body.cafeteria_id,
@@ -126,7 +114,6 @@ export const createOrder = async (req, res) => {
 
     await order.save();
 
-    // Descontar cantidades del inventario
     for (const item of items) {
       await foodModel.findByIdAndUpdate(
         item.food_id,
@@ -143,14 +130,12 @@ export const createOrder = async (req, res) => {
   }
 };
 
-
 // Obtener todas las órdenes de una cafetería
 export const getOrdersByCafeteria = async (req, res) => {
   try {
     const { cafeteria_id } = req.params;
     const { status } = req.query;
 
-    // Validar ObjectId
     if (!mongoose.Types.ObjectId.isValid(cafeteria_id)) {
       return res.status(400).json({ 
         success: false, 
@@ -158,13 +143,11 @@ export const getOrdersByCafeteria = async (req, res) => {
       });
     }
 
-    // Construir query
     const query = { cafeteria_id };
-    if (status && ['pending', 'completed', 'cancelled', 'preparing', 'ready'].includes(status)) {
+    if (status && ['pending', 'confirmed', 'preparing', 'delivered', 'completed', 'cancelled'].includes(status)) {
       query.status = status;
     }
 
-    // Obtener órdenes con población profunda
     const orders = await orderModel.find(query)
       .populate({
         path: 'user_id',
@@ -176,7 +159,6 @@ export const getOrdersByCafeteria = async (req, res) => {
       .sort({ created_at: -1 })
       .lean();
 
-    // Procesar resultados
     const processedOrders = orders.map(order => ({
       ...order,
       user_data: order.user_id ? {
@@ -239,7 +221,6 @@ export const getOrderDetails = async (req, res) => {
       });
     }
 
-    // Formatear respuesta
     const response = {
       ...order,
       user_data: order.user_id ? {
@@ -296,12 +277,31 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    const validStatuses = ['pending', 'preparing', 'ready', 'completed', 'cancelled'];
+    const validStatuses = ['pending', 'confirmed', 'preparing', 'delivered', 'completed', 'cancelled'];
     if (!validStatuses.includes(status)) {
       await session.abortTransaction();
       return res.status(400).json({ 
         success: false, 
         message: "Estado no válido" 
+      });
+    }
+
+    // Validar transiciones de estado
+    const order = await orderModel.findById(order_id).session(session);
+    if (!order) {
+      await session.abortTransaction();
+      return res.status(404).json({ 
+        success: false, 
+        message: "Orden no encontrada" 
+      });
+    }
+
+    // Restringir transiciones inválidas
+    if (status === 'delivered' && !['preparing', 'ready', 'confirmed'].includes(order.status)) {
+      await session.abortTransaction();
+      return res.status(400).json({ 
+        success: false, 
+        message: "No se puede marcar como entregada desde el estado actual" 
       });
     }
 
@@ -362,24 +362,20 @@ export const updateOrderStatus = async (req, res) => {
         to: updatedOrder.user_id.email,
         subject: `❌ Pedido cancelado - Código ${updatedOrder.confirmation_code}`,
         html: `
-          <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+          <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0  Ascent
             <h2 style="color: #e74c3c;">Tu pedido ha sido cancelado</h2>
             <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
             <p>Lamentamos informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> ha sido cancelado.</p>
-
             <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
               <p><strong>Motivo:</strong> ${cancel_reason}</p>
               <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
               <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
             </div>
-
             <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
             <ul style="padding-left: 18px;">
               ${itemsHtml}
             </ul>
-
             <p style="margin-top: 20px;">Puedes realizar un nuevo pedido desde la plataforma cuando desees.</p>
-
             <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
           </div>
         `
@@ -388,9 +384,37 @@ export const updateOrderStatus = async (req, res) => {
       transporter.sendMail(mailOptions).catch(console.error);
     }
 
+    // Enviar notificación si se marcó como entregada
+    if (status === 'delivered') {
+      const mailOptions = {
+        from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
+        to: updatedOrder.user_id.email,
+        subject: `📦 Pedido entregado - Código ${updatedOrder.confirmation_code}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #e6ffed; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+            <h2 style="color: #2ecc71;">¡Tu pedido ha sido entregado!</h2>
+            <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
+            <p>Tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> ha sido marcado como entregado.</p>
+            <div style="background-color: #d4f7e1; padding: 15px; border-radius: 6px; margin: 15px 0;">
+              <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
+              <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
+              <p><strong>Hora de recogida:</strong> ${new Date(updatedOrder.pickup_time).toLocaleString()}</p>
+            </div>
+            <h3 style="color: #27ae60;">📝 Detalles del pedido:</h3>
+            <ul style="padding-left: 18px;">
+              ${itemsHtml}
+            </ul>
+            <p style="margin-top: 20px;">¡Gracias por usar FASTY!</p>
+            <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
+          </div>
+        `
+      };
+
+      await transporter.sendMail(mailOptions);
+    }
+
     // Enviar notificación si se completó
     if (status === 'completed') {
-      console.log(`Intentando enviar email de completado a: ${updatedOrder.user_id.email}`);
       const now = new Date();
       const pickupTime = new Date(updatedOrder.pickup_time);
       const isReadyNow = pickupTime <= now;
@@ -405,31 +429,26 @@ export const updateOrderStatus = async (req, res) => {
             <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
             <p>Nos complace informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> está listo.</p>
             <p>${isReadyNow ? 'Puedes pasar a recogerlo ahora.' : `Por favor, recógelo a la hora acordada: <strong>${pickupTime.toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' })}</strong>.`}</p>
-
             <div style="background-color: #d4f7e1; padding: 15px; border-radius: 6px; margin: 15px 0;">
               <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
               <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
             </div>
-
             <h3 style="color: #27ae60;">📝 Detalles del pedido:</h3>
             <ul style="padding-left: 18px;">
               ${itemsHtml}
             </ul>
-
             <p style="margin-top: 20px;">¡Gracias por usar FASTY! Esperamos verte pronto.</p>
-
             <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
           </div>
         `
       };
 
       await transporter.sendMail(mailOptions);
-      console.log('Email de completado enviado exitosamente');
     }
 
     res.json({
       success: true,
-      message: `Orden ${status === 'cancelled' ? 'cancelada' : 'actualizada'}`,
+      message: `Orden ${status === 'cancelled' ? 'cancelada' : status === 'delivered' ? 'entregada' : 'actualizada'}`,
       data: updatedOrder
     });
 
@@ -446,6 +465,7 @@ export const updateOrderStatus = async (req, res) => {
   }
 };
 
+// Obtener órdenes por usuario
 export const getOrdersByUser = async (req, res) => {
   try {
     const { user_id } = req.body;
@@ -456,21 +476,21 @@ export const getOrdersByUser = async (req, res) => {
       .populate('user_id', 'name email')
       .populate('cafeteria_id', 'name')
       .populate('items.food_id', 'name price')
-      .sort({ createdAt: -1 }); // Ordenar por fecha de creación descendente
+      .sort({ created_at: -1 });
     res.json({ success: true, data: orders });
   } catch (error) {
-    console.log(error);
+    console.error(error);
     res.status(500).json({ success: false, message: "Error fetching user orders" });
   }
 };
 
-// Cancelar órdenes expiradas (para ejecutar periódicamente)
+// Cancelar órdenes expiradas
 export const cancelExpiredOrders = async () => {
   const session = await mongoose.startSession();
   session.startTransaction();
 
   try {
-    const thresholdTime = new Date(Date.now() - 30 * 60 * 1000); // 30 minutos atrás
+    const thresholdTime = new Date(Date.now() - 30 * 60 * 1000);
 
     const result = await orderModel.updateMany(
       {
@@ -487,7 +507,6 @@ export const cancelExpiredOrders = async () => {
 
     if (result.modifiedCount > 0) {
       console.log(`Canceladas ${result.modifiedCount} órdenes expiradas`);
-      // Aquí podrías añadir notificaciones a los usuarios
     }
 
     await session.commitTransaction();
@@ -501,13 +520,13 @@ export const cancelExpiredOrders = async () => {
   }
 };
 
-// Nuevo: Cancelar órdenes no confirmadas después de 10 minutos (para ejecutar periódicamente, e.g., vía cron)
+// Cancelar órdenes no confirmadas
 export const cancelUnconfirmedOrders = async () => {
   const session = await mongoose.startSession();
   session.startTransaction();
 
   try {
-    const thresholdTime = new Date(Date.now() - 10 * 60 * 1000); // 10 minutos atrás
+    const thresholdTime = new Date(Date.now() - 10 * 60 * 1000);
 
     const unconfirmedOrders = await orderModel.find({
       order_confirmation: null,
@@ -521,7 +540,6 @@ export const cancelUnconfirmedOrders = async () => {
     }
 
     for (const order of unconfirmedOrders) {
-      // Devolver inventario
       for (const item of order.items) {
         await foodModel.findByIdAndUpdate(
           item.food_id,
@@ -530,13 +548,11 @@ export const cancelUnconfirmedOrders = async () => {
         );
       }
 
-      // Actualizar orden
       order.status = 'cancelled';
       order.cancel_reason = 'No confirmada dentro de los 10 minutos';
       order.updated_at = new Date();
       await order.save({ session });
 
-      // Enviar emails (similar a cancelOrder)
       const populatedOrder = await orderModel.findById(order._id)
         .populate('user_id', 'full_name email role')
         .populate('cafeteria_id', 'name owner_id')
@@ -555,7 +571,6 @@ export const cancelUnconfirmedOrders = async () => {
         </li>
       `).join('');
 
-      // Correo para el usuario
       const userMailOptions = {
         from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
         to: populatedOrder.user_id.email,
@@ -565,26 +580,21 @@ export const cancelUnconfirmedOrders = async () => {
             <h2 style="color: #e74c3c;">Tu pedido ha sido cancelado automáticamente</h2>
             <p>Hola <strong>${populatedOrder.user_id.full_name}</strong>,</p>
             <p>Lamentamos informarte que tu pedido en <strong>${populatedOrder.cafeteria_id.name}</strong> ha sido cancelado porque no fue confirmado a tiempo.</p>
-
             <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
               <p><strong>Motivo:</strong> No confirmada dentro de los 10 minutos</p>
               <p><strong>Código del pedido:</strong> ${populatedOrder.confirmation_code}</p>
               <p><strong>Total:</strong> C$${populatedOrder.total_amount.toFixed(2)}</p>
             </div>
-
             <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
             <ul style="padding-left: 18px;">
               ${itemsHtml}
             </ul>
-
             <p style="margin-top: 20px;">Puedes realizar un nuevo pedido desde la plataforma cuando desees.</p>
-
             <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
           </div>
         `
       };
 
-      // Correo para la cafetería
       const cafeteriaMailOptions = {
         from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
         to: cafeteriaEmail,
@@ -594,7 +604,6 @@ export const cancelUnconfirmedOrders = async () => {
             <h2 style="color: #e74c3c;">Orden Cancelada Automáticamente</h2>
             <p>Hola <strong>${populatedOrder.cafeteria_id.name}</strong>,</p>
             <p>La orden con código <strong>${populatedOrder.confirmation_code}</strong> ha sido cancelada automáticamente porque no fue confirmada a tiempo.</p>
-
             <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
               <p><strong>Motivo:</strong> No confirmada dentro de los 10 minutos</p>
               <p><strong>Cliente:</strong> ${populatedOrder.user_id?.full_name || 'Usuario no disponible'}</p>
@@ -602,18 +611,15 @@ export const cancelUnconfirmedOrders = async () => {
               <p><strong>Código del pedido:</strong> ${populatedOrder.confirmation_code}</p>
               <p><strong>Total:</strong> C$${populatedOrder.total_amount.toFixed(2)}</p>
             </div>
-
             <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
             <ul style="padding-left: 18px;">
               ${itemsHtml}
             </ul>
-
             <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
           </div>
         `
       };
 
-      // Enviar correos
       await Promise.all([
         transporter.sendMail(userMailOptions),
         transporter.sendMail(cafeteriaMailOptions)
@@ -633,7 +639,7 @@ export const cancelUnconfirmedOrders = async () => {
   }
 };
 
-// Nuevo: Actualizar confirmación de orden (accepted/rejected)
+// Actualizar confirmación de orden
 export const updateOrderConfirmation = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -642,7 +648,6 @@ export const updateOrderConfirmation = async (req, res) => {
     const { order_id } = req.params;
     const { order_confirmation, reject_reason } = req.body;
 
-    // Validaciones
     if (!mongoose.Types.ObjectId.isValid(order_id)) {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -667,7 +672,6 @@ export const updateOrderConfirmation = async (req, res) => {
       });
     }
 
-    // Obtener la orden
     const order = await orderModel.findById(order_id).session(session);
     if (!order) {
       await session.abortTransaction();
@@ -677,7 +681,6 @@ export const updateOrderConfirmation = async (req, res) => {
       });
     }
 
-    // Verificar si ya está confirmada
     if (order.order_confirmation !== null) {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -686,7 +689,6 @@ export const updateOrderConfirmation = async (req, res) => {
       });
     }
 
-    // Verificar si ya pasó el tiempo (aunque el cron lo maneja, por seguridad)
     const timeSinceCreation = Date.now() - order.created_at.getTime();
     if (timeSinceCreation > 10 * 60 * 1000) {
       await session.abortTransaction();
@@ -698,7 +700,6 @@ export const updateOrderConfirmation = async (req, res) => {
 
     let updatedOrder;
     if (order_confirmation === 'accepted') {
-      // Aceptar: cambiar status a preparing
       updatedOrder = await orderModel.findByIdAndUpdate(
         order_id,
         {
@@ -713,7 +714,6 @@ export const updateOrderConfirmation = async (req, res) => {
       .populate('items.food_id', 'name price')
       .lean();
 
-      // Enviar email al usuario de aceptación
       const itemsHtml = updatedOrder.items.map(item => `
         <li style="margin-bottom: 10px;">
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
@@ -731,20 +731,16 @@ export const updateOrderConfirmation = async (req, res) => {
             <h2 style="color: #2ecc71;">¡Tu pedido ha sido aceptado!</h2>
             <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
             <p>Nos complace informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> ha sido aceptado y se está preparando.</p>
-
             <div style="background-color: #d4f7e1; padding: 15px; border-radius: 6px; margin: 15px 0;">
               <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
               <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
               <p><strong>Hora de recogida:</strong> ${new Date(updatedOrder.pickup_time).toLocaleString()}</p>
             </div>
-
             <h3 style="color: #27ae60;">📝 Detalles del pedido:</h3>
             <ul style="padding-left: 18px;">
               ${itemsHtml}
             </ul>
-
             <p style="margin-top: 20px;">¡Gracias por usar FASTY! Esperamos verte pronto.</p>
-
             <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
           </div>
         `
@@ -752,8 +748,7 @@ export const updateOrderConfirmation = async (req, res) => {
 
       await transporter.sendMail(userMailOptions);
 
-    } else { // rejected
-      // Rechazar: cancelar orden, devolver inventario
+    } else {
       for (const item of order.items) {
         await foodModel.findByIdAndUpdate(
           item.food_id,
@@ -777,7 +772,6 @@ export const updateOrderConfirmation = async (req, res) => {
       .populate('items.food_id', 'name price')
       .lean();
 
-      // Enviar email al usuario de rechazo
       const itemsHtml = updatedOrder.items.map(item => `
         <li style="margin-bottom: 10px;">
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
@@ -795,20 +789,16 @@ export const updateOrderConfirmation = async (req, res) => {
             <h2 style="color: #e74c3c;">Tu pedido ha sido rechazado</h2>
             <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
             <p>Lamentamos informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> ha sido rechazado.</p>
-
             <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
               <p><strong>Motivo:</strong> ${reject_reason}</p>
               <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
               <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
             </div>
-
             <h3 style="color: #d63031;">📝 Detalles del pedido rechazado:</h3>
             <ul style="padding-left: 18px;">
               ${itemsHtml}
             </ul>
-
             <p style="margin-top: 20px;">Puedes realizar un nuevo pedido desde la plataforma cuando desees.</p>
-
             <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
           </div>
         `
@@ -838,7 +828,7 @@ export const updateOrderConfirmation = async (req, res) => {
   }
 };
 
-// cancelar la orden 
+// Cancelar la orden
 export const cancelOrder = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -847,7 +837,6 @@ export const cancelOrder = async (req, res) => {
     const { order_id } = req.params;
     const { cancel_reason } = req.body;
 
-    // Validar ObjectId
     if (!mongoose.Types.ObjectId.isValid(order_id)) {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -856,7 +845,6 @@ export const cancelOrder = async (req, res) => {
       });
     }
 
-    // Validar motivo de cancelación
     if (!cancel_reason?.trim()) {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -865,7 +853,6 @@ export const cancelOrder = async (req, res) => {
       });
     }
 
-    // Obtener la orden
     const order = await orderModel.findById(order_id).session(session);
     if (!order) {
       await session.abortTransaction();
@@ -875,7 +862,6 @@ export const cancelOrder = async (req, res) => {
       });
     }
 
-    // Verificar si la orden ya está cancelada o completada
     if (order.status === 'cancelled') {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -883,15 +869,14 @@ export const cancelOrder = async (req, res) => {
         message: "La orden ya está cancelada" 
       });
     }
-    if (order.status === 'completed') {
+    if (order.status === 'completed' || order.status === 'delivered') {
       await session.abortTransaction();
       return res.status(400).json({ 
         success: false, 
-        message: "No se puede cancelar una orden completada" 
+        message: "No se puede cancelar una orden completada o entregada" 
       });
     }
 
-    // Obtener la cafetería y el propietario
     const cafeteria = await cafeteriaModel.findById(order.cafeteria_id).session(session);
     if (!cafeteria) {
       await session.abortTransaction();
@@ -904,7 +889,6 @@ export const cancelOrder = async (req, res) => {
     }
     const cafeteriaEmail = owner.email;
 
-    // Actualizar inventario (devolver cantidades)
     for (const item of order.items) {
       await foodModel.findByIdAndUpdate(
         item.food_id,
@@ -913,7 +897,6 @@ export const cancelOrder = async (req, res) => {
       );
     }
 
-    // Actualizar orden
     const updatedOrder = await orderModel.findByIdAndUpdate(
       order_id,
       {
@@ -938,7 +921,6 @@ export const cancelOrder = async (req, res) => {
 
     await session.commitTransaction();
 
-    // Formatear ítems para los correos
     const itemsHtml = updatedOrder.items.map(item => `
       <li style="margin-bottom: 10px;">
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
@@ -947,9 +929,8 @@ export const cancelOrder = async (req, res) => {
       </li>
     `).join('');
 
-    // Correo para el usuario
     const userMailOptions = {
-      from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
+      from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
       to: updatedOrder.user_id.email,
       subject: `❌ Pedido cancelado - Código ${updatedOrder.confirmation_code}`,
       html: `
@@ -957,28 +938,23 @@ export const cancelOrder = async (req, res) => {
           <h2 style="color: #e74c3c;">Haz cancelado tu pedido</h2>
           <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
           <p>Se te notifica que haz cancelado tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> La orden fue cancelada exitosamente.</p>
-
           <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
             <p><strong>Motivo:</strong> ${cancel_reason}</p>
             <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
             <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
           </div>
-
           <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
           <ul style="padding-left: 18px;">
             ${itemsHtml}
           </ul>
-
           <p style="margin-top: 20px;">Puedes realizar un nuevo pedido desde la plataforma cuando desees.</p>
-
           <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
         </div>
       `
     };
 
-    // Correo para la cafetería
     const cafeteriaMailOptions = {
-      from: `"FASTY - Notificaciones" <${process.env.EMAIL_FROM}>`,
+      from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
       to: cafeteriaEmail,
       subject: `❌ Orden cancelada - Código ${updatedOrder.confirmation_code}`,
       html: `
@@ -986,7 +962,6 @@ export const cancelOrder = async (req, res) => {
           <h2 style="color: #e74c3c;">Orden Cancelada</h2>
           <p>Hola <strong>${cafeteria.name}</strong>,</p>
           <p>La orden con código <strong>${updatedOrder.confirmation_code}</strong> ha sido cancelada por el usuario.</p>
-
           <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
             <p><strong>Motivo:</strong> ${cancel_reason}</p>
             <p><strong>Cliente:</strong> ${updatedOrder.user_id?.full_name || 'Usuario no disponible'}</p>
@@ -994,18 +969,15 @@ export const cancelOrder = async (req, res) => {
             <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
             <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
           </div>
-
           <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
           <ul style="padding-left: 18px;">
             ${itemsHtml}
           </ul>
-
           <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
         </div>
       `
     };
 
-    // Enviar ambos correos
     await Promise.all([
       transporter.sendMail(userMailOptions),
       transporter.sendMail(cafeteriaMailOptions)
