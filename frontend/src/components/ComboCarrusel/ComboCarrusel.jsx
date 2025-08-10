@@ -2,17 +2,23 @@ import React, { useContext } from 'react';
 import { StoreContext } from '../../context/StoreContext';
 import './ComboCarrusel.css';
 
-const ComboCarrusel = ({ cafeteriaId }) => {
+const ComboCarrusel = ({ cafeteriaId, isCafeteriaOpen }) => {
   const { food_list, addToCart, removeFromCart, cartItems, userRole } = useContext(StoreContext);
 
-  // Filter combos for the specific cafeteria
   const combos = food_list.filter(
     (item) => item.category === 'Combo' && item.cafeteria_id === cafeteriaId
   );
 
+  const isCafeteriaClosed = !isCafeteriaOpen;
+
   return (
     <div className="discount-combo-carousel-container">
       <h3 className="carousel-combo-title">COMBOS</h3>
+      {isCafeteriaClosed && (
+        <div className="cafeteria-closed-message">
+          <p>El cafetín está cerrado. No se pueden añadir elementos al carrito.</p>
+        </div>
+      )}
       {combos.length > 0 ? (
         <div className="carousel-combo-items">
           {combos.map((item) => {
@@ -27,8 +33,14 @@ const ComboCarrusel = ({ cafeteriaId }) => {
                 ? item.price * (1 - item.discount_percentage / 100)
                 : item.price;
 
+            // Deshabilitar si cafetín cerrado o item no disponible
+            const isDisabled = isCafeteriaClosed || !item.is_available;
+
             return (
-              <div key={item._id} className="carousel-combo-item">
+              <div
+                key={item._id}
+                className={`carousel-combo-item ${isDisabled ? 'disabled-item' : ''}`}
+              >
                 <div className="food-combo-image-container">
                   <img
                     src={item.image || '/path/to/default-image.png'}
@@ -47,6 +59,9 @@ const ComboCarrusel = ({ cafeteriaId }) => {
                   {cartItems[item._id] > 0 && (
                     <span className="quantity-combo-counter">{cartItems[item._id]}</span>
                   )}
+                  {isCafeteriaClosed && (
+                    <span className="closed-badge">Cafetín Cerrado</span>
+                  )}
                 </div>
                 <div className="food-combo-info">
                   <p className="food-combo-name">{item.name}</p>
@@ -54,12 +69,12 @@ const ComboCarrusel = ({ cafeteriaId }) => {
                   <div className="price-combo-container" translate="no">
                     {item.is_discount_available && item.discount_percentage > 0 && (
                       <span className="original-combo-price">
-                        <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                        <span className="currency-symbol">&#67;&#36;</span>
                         {item.price.toFixed(2)}
                       </span>
                     )}
                     <span className="current-combo-price">
-                      <span className="currency-symbol" translate="no">&#67;&#36;</span>
+                      <span className="currency-symbol">&#67;&#36;</span>
                       {price.toFixed(2)}
                     </span>
                   </div>
@@ -68,7 +83,18 @@ const ComboCarrusel = ({ cafeteriaId }) => {
                   <button
                     className="cart-combo-button add-combo-button"
                     onClick={() => addToCart(item._id, item.cafeteria_id)}
-                    disabled={!item.is_available}
+                    disabled={isDisabled}
+                    title={
+                      isCafeteriaClosed
+                        ? "Este cafetín está cerrado actualmente."
+                        : !item.is_available
+                        ? "Este producto no está disponible."
+                        : "Agregar al carrito"
+                    }
+                    style={{
+                      cursor: isDisabled ? 'not-allowed' : 'pointer',
+                      opacity: isDisabled ? 0.5 : 1
+                    }}
                   >
                     +
                   </button>

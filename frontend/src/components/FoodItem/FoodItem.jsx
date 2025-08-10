@@ -14,7 +14,7 @@ const FoodItem = ({
   cafeteria_id,
   discount,
   preparation_time,
-  isCafeteriaOpen // ✅ ahora el nombre coincide con FoodDisplay
+  isCafeteriaOpen // ahora el nombre coincide con FoodDisplay
 }) => {
   const { cartItems, addToCart, removeFromCart, food_list, orderItems } = useContext(StoreContext);
   const { auth } = useContext(AuthContext);
@@ -32,7 +32,7 @@ const FoodItem = ({
   const appliesToUser = auth.isAuthenticated && userRole && discount?.targets?.includes(userRole);
   const showDiscount = hasDiscount && (appliesToUser || !auth.isAuthenticated);
 
-  // 🔹 Deshabilitar si: otro cafetín, no disponible, sin stock o cafetín cerrado
+  // Deshabilitar si: otro cafetín, no disponible, sin stock o cafetín cerrado
   const isDisabled = isOtherCafeteria || !isAvailable || remainingQty <= 0 || !isCafeteriaOpen;
 
   return (
