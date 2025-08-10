@@ -356,7 +356,7 @@ const Orders = () => {
                 <select 
                   value={order.status} 
                   onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                  disabled={order.status === 'completed' || order.status === 'delivered' || order.status === 'cancelled'}
+                  disabled={ order.status === 'delivered' || order.status === 'cancelled'}
                 >
                   {statusOptions.map(status => (
                     <option key={status} value={status} translate="yes">
