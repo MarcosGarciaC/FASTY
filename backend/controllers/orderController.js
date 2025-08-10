@@ -297,7 +297,7 @@ export const updateOrderStatus = async (req, res) => {
     }
 
     // Restringir transiciones inválidas
-    if (status === 'delivered' && !['preparing', 'ready'].includes(order.status)) {
+    if (status === 'delivered' && !['preparing', 'ready', 'confirmed', 'completed'].includes(order.status)) {
       await session.abortTransaction();
       return res.status(400).json({ 
         success: false, 
