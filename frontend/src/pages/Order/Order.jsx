@@ -154,7 +154,7 @@ const Order = () => {
       : 'Hora no disponible';
 
     // Determinar si el botón "Marcar como Entregada" debe estar deshabilitado
-    const isDeliveredDisabled = ['cancelled', 'delivered'].includes(order.status) || !order._id;
+    const isDeliveredDisabled = ['cancelled', 'completed', 'delivered'].includes(order.status) || !order._id;
 
     return (
       <div key={order._id} className={`order-card ${order.status}`} translate="no">
