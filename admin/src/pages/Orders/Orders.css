@@ -118,6 +118,52 @@ body {
   gap: 0.75rem;
 }
 
+.actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.actions button {
+  border: none;
+  background: none;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.actions button:hover {
+  opacity: 0.8;
+}
+
+.expand-btn {
+  color: #555;
+  border: 1px solid #ddd !important;
+}
+
+.accept-btn {
+  color: #2e7d32; /* Verde oscuro */
+  border: 1px solid #e8f5e9 !important;
+}
+
+.reject-btn {
+  color: #c62828; /* Rojo oscuro */
+  border: 1px solid #ffebee !important;
+}
+
+.actions button .svg-inline--fa {
+  font-size: 16px;
+}
 .order-number {
   font-size: 0.85rem;
   color: var(--text-secondary);
