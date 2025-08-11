@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import './OrderConfirmation.css';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTimes, faCheck, faUtensils, faClock, faCheckCircle } from '@fortawesome/free-solid-svg-icons';
+import { faTimes, faCheck, faUtensils, faClock, faCheckCircle, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 
 const OrderConfirmation = () => {
   const { state } = useLocation();
@@ -202,6 +202,14 @@ const OrderConfirmation = () => {
           <span>Código: {order.confirmation_code}</span>
         </div>
       </div>
+
+      {order.status === 'cancelled' && (
+        <div className="cancel-warning">
+          <FontAwesomeIcon icon={faExclamationTriangle} className="warning-icon" />
+          <h3>Orden Cancelada</h3>
+          <p><strong>Motivo:</strong> {order.cancel_reason || 'No se proporcionó un motivo.'}</p>
+        </div>
+      )}
 
       <div className="order-status-card">
         <div className="status-timeline">
