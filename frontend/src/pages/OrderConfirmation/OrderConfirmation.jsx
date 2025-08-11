@@ -7,32 +7,138 @@ import { faTimes, faCheck, faUtensils, faClock, faCheckCircle } from '@fortaweso
 const OrderConfirmation = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
-  const order = state?.order;
-
+  const [order, setOrder] = useState(null); // Initialize as null to fetch from DB
+  const [isLoading, setIsLoading] = useState(true); // Track loading state
+  const [error, setError] = useState(null); // Track fetch errors
   const [progress, setProgress] = useState(0);
-  const [statusMessage, setStatusMessage] = useState('Valorando');
   const [isCancelDisabled, setIsCancelDisabled] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [orderToCancel, setOrderToCancel] = useState(null);
+  const [firstStepText, setFirstStepText] = useState('Valorando');
+  const [firstIcon, setFirstIcon] = useState(faClock);
 
-  useEffect(() => {
-    if (!order?._id) return;
+  // Extract order ID from state (for initial fetch)
+  const orderId = state?.order?._id;
 
-    const progressInterval = setInterval(() => {
-      setProgress(prev => {
-        const newProgress = prev + 5;
-        if (newProgress >= 20 && newProgress < 100) {
-          setStatusMessage('Preparando');
-        } else if (newProgress >= 100) {
-          setStatusMessage('Retira');
-          clearInterval(progressInterval);
-        }
-        return newProgress > 100 ? 100 : newProgress;
+  // Calculate estimated duration
+  const calculateEstimatedDuration = () => {
+    if (!order?.pickup_time) return '15-20 min'; // Fallback if pickup_time is missing
+
+    const currentTime = new Date();
+    const pickupTime = new Date(order.pickup_time);
+    const timeDiff = (pickupTime - currentTime) / (1000 * 60); // Convert to minutes
+    const estimatedMin = Math.max(Math.round(timeDiff), 0); // Ensure no negative values
+    const estimatedMax = estimatedMin + 5; // Add 5-minute margin
+
+    return `${estimatedMin}-${estimatedMax} min`;
+  };
+
+  // Fetch order details from the database
+  const fetchOrderDetails = async () => {
+    if (!orderId) {
+      setError('No se proporcionó un ID de orden válido.');
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/${orderId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
-    }, 3000);
 
-    return () => clearInterval(progressInterval);
+      if (!response.ok) {
+        throw new Error('Error al obtener los detalles de la orden');
+      }
+
+      const result = await response.json();
+      if (result.success) {
+        setOrder(result.data); // Update order with fetched data
+        setError(null);
+      } else {
+        throw new Error(result.message || 'Error en la respuesta del servidor');
+      }
+    } catch (error) {
+      console.error('Error fetching order details:', error);
+      setError('No se pudieron cargar los detalles de la orden.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Fetch order details on mount and every 5 seconds
+  useEffect(() => {
+    if (!orderId) return;
+
+    fetchOrderDetails(); // Initial fetch
+    const interval = setInterval(fetchOrderDetails, 5000); // Periodic fetch every 5 seconds
+
+    return () => clearInterval(interval); // Cleanup interval on unmount
+  }, [orderId]);
+
+  // Update progress and step texts based on order status
+  useEffect(() => {
+    let progressInterval = null;
+
+    if (order) {
+      if (order.order_confirmation === 'accepted' && order.status === 'preparing') {
+        setFirstStepText('Aceptada');
+        setFirstIcon(faCheck);
+
+        const updateProgress = () => {
+          const startDate = new Date(order.updated_at);
+          const endDate = new Date(order.pickup_time);
+          const now = new Date();
+
+          let newProgress = 20;
+
+          if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+            console.error('Invalid dates');
+            return;
+          }
+
+          const totalMs = endDate.getTime() - startDate.getTime();
+          const elapsedMs = now.getTime() - startDate.getTime();
+
+          if (totalMs > 0 && elapsedMs >= 0) {
+            newProgress = 20 + (80 * (elapsedMs / totalMs));
+            newProgress = Math.min(100, newProgress);
+          }
+
+          setProgress(newProgress);
+        };
+
+        updateProgress(); // Initial update
+        progressInterval = setInterval(updateProgress, 1000);
+      } else if (order.status === 'completed' || order.status === 'delivered') {
+        setProgress(100);
+        setFirstStepText('Aceptada');
+        setFirstIcon(faCheck);
+      } else if (order.status === 'pending') {
+        setProgress(0);
+        setFirstStepText('Valorando');
+        setFirstIcon(faClock);
+      } else if (order.status === 'cancelled') {
+        setProgress(0);
+        if (order.order_confirmation === 'rejected') {
+          setFirstStepText('Rechazada');
+        } else {
+          setFirstStepText('Cancelada');
+        }
+        setFirstIcon(faTimes);
+      } else {
+        setProgress(0);
+        setFirstStepText('Valorando');
+        setFirstIcon(faClock);
+      }
+    }
+
+    return () => {
+      if (progressInterval) clearInterval(progressInterval);
+    };
   }, [order]);
 
   const handleCancelOrder = async (orderId) => {
@@ -69,10 +175,19 @@ const OrderConfirmation = () => {
     }
   };
 
-  if (!order || !order._id) {
+  // Handle loading and error states
+  if (isLoading) {
     return (
       <div className="order-confirmation-container">
-        <p>No se encontraron detalles de la orden.</p>
+        <p>Cargando detalles de la orden...</p>
+      </div>
+    );
+  }
+
+  if (error || !order || !order._id) {
+    return (
+      <div className="order-confirmation-container">
+        <p>{error || 'No se encontraron detalles de la orden.'}</p>
         <button className="primary-button" onClick={() => navigate('/')}>
           Volver al Inicio
         </button>
@@ -97,9 +212,9 @@ const OrderConfirmation = () => {
           <div className="timeline-steps">
             <div className={`timeline-step ${progress >= 20 ? 'active' : ''}`}>
               <div className="step-icon">
-                <FontAwesomeIcon icon={faClock} />
+                <FontAwesomeIcon icon={firstIcon} />
               </div>
-              <span>Valorando</span>
+              <span>{firstStepText}</span>
             </div>
             <div className={`timeline-step ${progress >= 100 ? 'active' : ''}`}>
               <div className="step-icon">
@@ -110,7 +225,7 @@ const OrderConfirmation = () => {
           </div>
         </div>
         <div className="status-message">
-          <p>{statusMessage}</p>
+          <p>{order.status}</p>
         </div>
       </div>
 
@@ -123,7 +238,7 @@ const OrderConfirmation = () => {
           </div>
           <div className="detail-item">
             <span>Duración estimada:</span>
-            <strong>15-20 min</strong>
+            <strong>{calculateEstimatedDuration()}</strong>
           </div>
         </div>
 
