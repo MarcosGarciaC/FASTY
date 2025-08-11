@@ -333,7 +333,7 @@ const Profile = () => {
             <label>Tipo de Entrega</label>
             <select name="delivery_type" value={cafeData.delivery_type} onChange={handleChange} disabled={!isEditing}>
               <option value="local">Local</option>
-              <option value="out">A domicilio</option>
+              <option value="out">Para llevar</option>
               <option value="all">Ambos</option>
             </select>
           </div>
