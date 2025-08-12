@@ -35,7 +35,8 @@ const Profile = () => {
     status: 'active',
     prepTime: 15,
     maxOrders: 20,
-    delivery_type: 'all'
+    delivery_type: 'all',
+    price_packing: 0
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -74,7 +75,8 @@ const Profile = () => {
             status: c.status || 'active',
             prepTime: c.order_preparation_time || 15,
             maxOrders: c.max_orders_per_time || 20,
-            delivery_type: c.delivery_type || 'all'
+            delivery_type: c.delivery_type || 'all',
+            price_packing: c.price_packing || 0
           });
         } else {
           console.error('Failed to fetch cafetin:', data.message);
@@ -88,7 +90,12 @@ const Profile = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setCafeData((prev) => ({ ...prev, [name]: value }));
+    setCafeData((prev) => {
+      if (name === 'delivery_type' && prev.delivery_type !== 'local' && value === 'local' && prev.price_packing > 0) {
+        return { ...prev, [name]: value, price_packing: 0 };
+      }
+      return { ...prev, [name]: value };
+    });
   };
 
   const handleScheduleChange = (day, field, value) => {
@@ -182,6 +189,7 @@ const Profile = () => {
       formData.append('order_preparation_time', cafeData.prepTime);
       formData.append('max_orders_per_time', cafeData.maxOrders);
       formData.append('delivery_type', cafeData.delivery_type);
+      formData.append('price_packing', cafeData.price_packing);
       if (selectedImageFile) {
         formData.append('logo', selectedImageFile);
       }
@@ -269,7 +277,7 @@ const Profile = () => {
   return (
     <div className="profile-container">
       <div className="profile-header">
-        <h2>Perfil del Café</h2>
+        <h2>Perfil del Cafétin</h2>
         {!isEditing ? (
           <button className="edit-button" onClick={() => setIsEditing(true)}>Editar Perfil</button>
         ) : (
@@ -307,7 +315,7 @@ const Profile = () => {
 
         <div className="form-grid">
           <div className="form-group">
-            <label>Nombre del Café</label>
+            <label>Nombre del Cafétin</label>
             <input type="text" name="name" value={cafeData.name} onChange={handleChange} disabled={!isEditing} />
           </div>
           <div className="form-group">
@@ -336,6 +344,18 @@ const Profile = () => {
               <option value="out">Para llevar</option>
               <option value="all">Ambos</option>
             </select>
+          </div>
+          <div className="form-group">
+            <label>Precio por Empaque (C$)</label>
+            <input
+              type="number"
+              name="price_packing"
+              value={cafeData.price_packing}
+              onChange={handleChange}
+              disabled={!isEditing || cafeData.delivery_type === 'local'}
+              min="0"
+              step="0.01"
+            />
           </div>
           <div className="form-group">
             <label>Tiempo de Preparación (minutos)</label>

@@ -11,9 +11,11 @@ const StoreContextProvider = (props) => {
   const [food_list, setFoodList] = useState([]);
   const [cafetinList, setCafetinList] = useState([]);
   const [orderItems, setOrderItems] = useState([]);
-  const [userRole, setUserRole] = useState(null); // Add userRole state
+  const [userRole, setUserRole] = useState(null);
+  const [currentCafeteria, setCurrentCafeteria] = useState(() => localStorage.getItem('currentCafeteria') || null);
+  const [pricePacking, setPricePacking] = useState(0);
 
-  // Set user role from localStorage
+  // Load initial data and cafeteria details
   useEffect(() => {
     async function loadData() {
       await fetchFoodList();
@@ -24,10 +26,41 @@ const StoreContextProvider = (props) => {
       const user = localStorage.getItem("user")
         ? JSON.parse(localStorage.getItem("user"))
         : null;
-      setUserRole(user?.role || null); // Set userRole
+      setUserRole(user?.role || null);
+
+      // Fetch current cafeteria details if set
+      if (currentCafeteria) {
+        await fetchCafeteriaDetails(currentCafeteria);
+      }
     }
     loadData();
   }, []);
+
+  // Update cafeteria details when currentCafeteria changes
+  useEffect(() => {
+    if (currentCafeteria) {
+      fetchCafeteriaDetails(currentCafeteria);
+      localStorage.setItem('currentCafeteria', currentCafeteria);
+    } else {
+      setPricePacking(0);
+      localStorage.removeItem('currentCafeteria');
+    }
+  }, [currentCafeteria]);
+
+  const fetchCafeteriaDetails = async (cafeteriaId) => {
+    try {
+      const res = await axios.get(`${url}/api/cafetin/${cafeteriaId}`);
+      if (res.data.success && res.data.data) {
+        setPricePacking(res.data.data.price_packing || 0);
+      } else {
+        console.error('Failed to fetch cafeteria details:', res.data.message);
+        setPricePacking(0);
+      }
+    } catch (err) {
+      console.error('Error fetching cafeteria details:', err);
+      setPricePacking(0);
+    }
+  };
 
   const addToCart = (food_id, cafeteria_id) => {
     const foodInfo = food_list.find((item) => item._id === food_id);
@@ -46,6 +79,11 @@ const StoreContextProvider = (props) => {
       ...prev,
       [food_id]: quantityInCart + 1,
     }));
+
+    // Update currentCafeteria if this is the first item
+    if (Object.keys(cartItems).length === 0) {
+      setCurrentCafeteria(cafeteria_id);
+    }
 
     setOrderItems((prev) => {
       const existing = prev.find((item) => item.food_id === food_id);
@@ -67,6 +105,10 @@ const StoreContextProvider = (props) => {
       if (newQuantity <= 0) {
         const newCart = { ...prev };
         delete newCart[food_id];
+        // Reset cafeteria if cart becomes empty
+        if (Object.keys(newCart).length === 0) {
+          setCurrentCafeteria(null);
+        }
         return newCart;
       }
       return { ...prev, [food_id]: newQuantity };
@@ -91,15 +133,19 @@ const StoreContextProvider = (props) => {
   const clearCart = () => {
     setCartItems({});
     setOrderItems([]);
+    setCurrentCafeteria(null);
+    setPricePacking(0);
   };
 
   const getTotalCartAmount = () => {
     let totalAmount = 0;
+    const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
+
     for (const item in cartItems) {
       if (cartItems[item] > 0) {
         let itemInfo = food_list.find((product) => product._id === item);
         if (itemInfo) {
-          const price =
+          const basePrice =
             itemInfo.is_discount_available &&
             typeof itemInfo.discount_percentage === "number" &&
             itemInfo.discount_percentage > 0 &&
@@ -109,7 +155,10 @@ const StoreContextProvider = (props) => {
             itemInfo.public_discount_goal.includes(userRole)
               ? itemInfo.price * (1 - itemInfo.discount_percentage / 100)
               : itemInfo.price;
-          totalAmount += price * cartItems[item];
+
+          // Add packing cost if applicable
+          const packingCost = applicableCategories.includes(itemInfo.category) ? pricePacking * cartItems[item] : 0;
+          totalAmount += (basePrice + (packingCost / cartItems[item])) * cartItems[item];
         }
       }
     }
@@ -143,7 +192,9 @@ const StoreContextProvider = (props) => {
     setToken,
     cafetinList,
     orderItems,
-    userRole, // Add userRole to context
+    userRole,
+    currentCafeteria,
+    pricePacking,
   };
 
   return (

@@ -8,7 +8,7 @@ import 'flatpickr/dist/themes/material_blue.css';
 const API_URL = import.meta.env.VITE_API_BASE_URL;
 
 const Cart = () => {
-  const { cartItems, food_list, removeFromCart, getTotalCartAmount, addToCart } = useContext(StoreContext);
+  const { cartItems, food_list, removeFromCart, getTotalCartAmount, addToCart, pricePacking } = useContext(StoreContext);
   const navigate = useNavigate();
 
   // Estado para manejar la cafetería actual
@@ -256,10 +256,26 @@ const Cart = () => {
     }
   };
 
-  const subtotal = getTotalCartAmount();
+  const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
+  const packingCost = deliveryType === 'out' ? food_list.reduce((sum, item) => {
+    if (cartItems[item._id] > 0 && applicableCategories.includes(item.category)) {
+      return sum + pricePacking * cartItems[item._id];
+    }
+    return sum;
+  }, 0) : 0;
+
+  const baseSubtotal = food_list.reduce((sum, item) => {
+    if (cartItems[item._id] > 0) {
+      const finalPrice = getDiscountedPrice(item);
+      return sum + finalPrice * cartItems[item._id];
+    }
+    return sum;
+  }, 0);
+
+  const subtotal = baseSubtotal;
   const deliveryFee = deliveryType === 'out' ? 0 : 0; // Add delivery fee for takeaway
   const preorderFee = 0;
-  const total = subtotal + deliveryFee + (subtotal > 0 ? preorderFee : 0);
+  const total = subtotal + packingCost + deliveryFee + (subtotal > 0 ? preorderFee : 0);
 
   return (
     <div className='cart'>
@@ -386,18 +402,16 @@ const Cart = () => {
                 <p>Subtotal</p>
                 <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{subtotal.toFixed(2)}</p>
               </div>
+              {deliveryType==="out" && (
               <div className="cart-total-details">
-                {/* <p>Tarifa de entrega</p>
-                <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{deliveryFee.toFixed(2)}</p> */}
+                <p>Costo por Empaque</p>
+                <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{packingCost.toFixed(2)}</p>
               </div>
-              <div className="cart-total-details">
-                {/* <p>Tarifa de preorden</p>
-                <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{preorderFee.toFixed(2)}</p> */}
-              </div>
+              )}
               <hr />
               <div className="cart-total-details" translate="no">
                 <b>Total</b>
-                <b><span className="currency-symbol" translate="no">&#67;&#36;</span>{(subtotal === 0 ? 0 : total).toFixed(2)}</b>
+                <b><span className="currency-symbol" translate="no">&#67;&#36;</span>{total.toFixed(2)}</b>
               </div>
             </div>
           </div>
