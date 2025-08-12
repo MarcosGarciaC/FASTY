@@ -211,4 +211,40 @@ const getCafetinByOwner = async (req, res) => {
   }
 };
 
-export { addCafetin, listCafetin, getCafetin, updateCafetin, removeCafetin, getCafetinByOwner };
+
+// Update price_packing for a cafetin
+const updatePricePacking = async (req, res) => {
+  try {
+    const { id } = req.params; // ID del cafetín
+    const { price_packing } = req.body; // Nuevo valor de price_packing
+
+    // Validar que price_packing sea un número y mayor o igual a 0
+    if (typeof price_packing !== 'number' || price_packing < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "El precio por empaque debe ser un número mayor o igual a 0",
+      });
+    }
+
+    const updatedCafetin = await cafetinModel.findByIdAndUpdate(
+      id,
+      { price_packing },
+      { new: true, runValidators: true } // runValidators asegura que se respeten las validaciones del esquema
+    );
+
+    if (!updatedCafetin) {
+      return res.status(404).json({ success: false, message: "Cafetín no encontrado" });
+    }
+
+    res.json({
+      success: true,
+      message: "Precio por empaque actualizado exitosamente",
+      data: updatedCafetin,
+    });
+  } catch (error) {
+    console.error("Update Price Packing Error:", error);
+    res.status(500).json({ success: false, message: "Error al actualizar el precio por empaque" });
+  }
+};
+
+export { addCafetin, listCafetin, getCafetin, updateCafetin, removeCafetin, getCafetinByOwner, updatePricePacking };
