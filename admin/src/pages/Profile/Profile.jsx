@@ -377,7 +377,7 @@ const Profile = () => {
               {isEditingSchedule ? 'Ocultar Horarios' : 'Editar Horarios'}
             </button>
 
-            {isEditingSchedule && (
+            {isEditingSchedule && ( 
               <div className="schedule-grid">
                 {daysOfWeek.map(({ key, label }) => (
                   <div key={key} className="schedule-group">

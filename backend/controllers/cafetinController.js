@@ -57,7 +57,8 @@ const addCafetin = async (req, res) => {
       contact_phone: req.body.contact_phone,
       max_orders_per_time: req.body.max_orders_per_time,
       order_preparation_time: req.body.order_preparation_time,
-      delivery_type: req.body.delivery_type || 'all' // Add delivery_type with default value
+      delivery_type: req.body.delivery_type || 'all', // Add delivery_type with default value
+      price_packing: req.body.price_packing || 0
     });
 
     await cafetin.save();
