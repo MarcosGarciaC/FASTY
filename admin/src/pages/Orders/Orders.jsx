@@ -11,7 +11,6 @@ const Orders = () => {
   const [cancelReason, setCancelReason] = useState("");
   const [orderToCancel, setOrderToCancel] = useState(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
-  const [rejectReason, setRejectReason] = useState("");
   const [orderToReject, setOrderToReject] = useState(null);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [expandedOrders, setExpandedOrders] = useState(new Set());
@@ -19,7 +18,6 @@ const Orders = () => {
 
   const statusOptions = ['pending', 'delivered', 'completed', 'cancelled'];
 
-  // Función para obtener el nombre del rol
   const getRoleName = (role) => {
     switch(role) {
       case 'student': return 'Estudiante';
@@ -29,12 +27,10 @@ const Orders = () => {
     }
   };
 
-  // Función para obtener el nombre del tipo de orden
   const getOrderTypeName = (orderType) => {
     return orderType === 'local' ? 'En local' : orderType === 'out' ? 'Para llevar' : 'No especificado';
   };
 
-  // Función para obtener el texto del estado
   const getStatusText = (status) => {
     switch(status) {
       case 'pending': return 'Pendiente';
@@ -45,7 +41,6 @@ const Orders = () => {
     }
   };
 
-  // Efecto para cargar órdenes
   useEffect(() => {
     let intervalId;
 
@@ -83,7 +78,6 @@ const Orders = () => {
     };
   }, [cafeteriaId]);
 
-  // Función para actualizar estado de la orden
   const updateOrderStatus = async (orderId, newStatus, reason = "") => {
     try {
       const body = { status: newStatus };
@@ -121,11 +115,17 @@ const Orders = () => {
     }
   };
 
-  // Función para actualizar confirmación de la orden
-  const updateOrderConfirmation = async (orderId, confirmation, reason = "") => {
+  const updateOrderConfirmation = async (orderId, confirmation) => {
     try {
-      const body = { order_confirmation: confirmation };
-      if (reason) body.reject_reason = reason;
+      const body = { 
+        order_confirmation: confirmation,
+        // Establecer automáticamente "Orden cancelada" cuando se rechaza
+        ...(confirmation === 'rejected' && { 
+          reject_reason: "Orden cancelada",
+          status: 'cancelled',
+          cancel_reason: "Orden cancelada"
+        })
+      };
 
       const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/${orderId}/confirmation`, {
         method: "PATCH",
@@ -141,7 +141,7 @@ const Orders = () => {
               ...order, 
               order_confirmation: confirmation,
               status: confirmation === 'accepted' ? 'preparing' : 'cancelled',
-              cancel_reason: confirmation === 'rejected' ? reason : order.cancel_reason,
+              cancel_reason: confirmation === 'rejected' ? "Orden cancelada" : order.cancel_reason,
               updated: true 
             } : order
           )
@@ -160,7 +160,6 @@ const Orders = () => {
     }
   };
 
-  // Función para manejar cambio de estado
   const handleStatusChange = async (orderId, newStatus) => {
     if (newStatus === 'cancelled') {
       setOrderToCancel(orderId);
@@ -171,7 +170,6 @@ const Orders = () => {
     await updateOrderStatus(orderId, newStatus);
   };
 
-  // Función para cancelar orden
   const handleCancelOrder = async () => {
     if (cancelReason.trim() === "") {
       alert("Por favor ingrese una razón para cancelar la orden");
@@ -184,20 +182,12 @@ const Orders = () => {
     setOrderToCancel(null);
   };
 
-  // Función para rechazar orden
   const handleRejectOrder = async () => {
-    if (rejectReason.trim() === "") {
-      alert("Por favor ingrese una razón para rechazar la orden");
-      return;
-    }
-
-    await updateOrderConfirmation(orderToReject, 'rejected', rejectReason);
+    await updateOrderConfirmation(orderToReject, 'rejected');
     setShowRejectModal(false);
-    setRejectReason("");
     setOrderToReject(null);
   };
 
-  // Función para calcular tiempo restante
   const getTimeRemaining = (pickupTime) => {
     const now = new Date();
     const pickup = new Date(pickupTime);
@@ -212,18 +202,11 @@ const Orders = () => {
     return `${hours > 0 ? hours + "h " : ""}${remMins}min`;
   };
 
-  // Función para renderizar cada orden
   const renderOrder = (order) => {
     const createdAtRaw = order.created_at || '';
     const pickupTimeRaw = order.pickup_time || '';
     const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
     const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
-
-    if (!createdAtRaw || !pickupTimeRaw) {
-      console.error('Warning: created_at or pickup_time are missing or empty:', order);
-    } else if (!createdAt || !pickupTime || isNaN(createdAt) || isNaN(pickupTime)) {
-      console.error('Error parsing dates:', { createdAt, pickupTime });
-    }
 
     const createdAtStr = createdAt && !isNaN(createdAt) 
       ? createdAt.toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica' }) 
@@ -375,7 +358,6 @@ const Orders = () => {
   if (loading) return <div className="loading" translate="yes">Cargando órdenes...</div>;
   if (!cafeteriaId) return <div className="error" translate="yes">No se encontró el ID de la cafetería</div>;
 
-  // Filtrar órdenes según búsqueda
   const filteredOrders = orders.filter(order => {
     const search = searchTerm.toLowerCase();
     return (
@@ -386,7 +368,6 @@ const Orders = () => {
     );
   });
 
-  // Clasificar órdenes
   const pendingOrders = filteredOrders.filter(order => order.status !== 'completed' && order.status !== 'delivered' && order.status !== 'cancelled');
   const completedOrders = filteredOrders.filter(order => order.status === 'completed' || order.status === 'delivered');
   const cancelledOrders = filteredOrders.filter(order => order.status === 'cancelled');
@@ -434,20 +415,11 @@ const Orders = () => {
         <div className="reject-modal-overlay">
           <div className="reject-modal">
             <h3 translate="yes">Rechazar Orden</h3>
-            <p translate="yes">Por favor ingrese la razón de rechazo:</p>
-            <textarea
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="Ej: Cafetería cerrada, inventario insuficiente..."
-              rows={3}
-              className="reject-reason-input"
-              translate="yes"
-            />
+            <p translate="yes">¿Estás seguro que deseas rechazar esta orden?</p>
             <div className="modal-actions">
               <button 
                 onClick={() => {
                   setShowRejectModal(false);
-                  setRejectReason("");
                   setOrderToReject(null);
                 }}
                 className="cancel-btn"
@@ -460,7 +432,7 @@ const Orders = () => {
                 className="confirm-btn"
                 translate="yes"
               >
-                <FontAwesomeIcon icon={faCheck} /> Confirmar
+                <FontAwesomeIcon icon={faCheck} /> Confirmar Rechazo
               </button>
             </div>
           </div>
