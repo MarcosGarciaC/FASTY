@@ -107,7 +107,7 @@ const StoreContextProvider = (props) => {
         delete newCart[food_id];
         // Reset cafeteria if cart becomes empty
         if (Object.keys(newCart).length === 0) {
-          setCurrentCafeteria(null);
+          setCurrentCafeteria(null); 
         }
         return newCart;
       }
