@@ -20,12 +20,12 @@
 
 .explore-buss__list {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 50px;
+  flex-direction: column; 
+  gap: 20px; 
+  align-items: center; 
   text-align: center;
   margin: 20px 0px;
-  overflow-x: scroll;
+  justify-content: center; 
 }
 
 .explore-buss__list.with-details {
@@ -152,19 +152,31 @@
   background-color: #dc3545;
 }
 
+
+.explore-buss-list__items {
+  display: flex;
+  flex-direction: row; 
+  align-items: center; 
+  gap: 15px; 
+  cursor: pointer;
+  min-width: 250px; 
+  justify-content: flex-start;
+}
+
 .explore-buss-list__items img {
   width: 7.5vw;
-  min-width: 80px;
-  cursor: pointer;
+  height: 7.5vw;
+  min-width: 60px;
+  max-width: 80px;
   border-radius: 50%;
+  object-fit: cover;
   transition: 0.2s;
 }
 
 .explore-buss-list__items p {
-  margin-top: 10px;
+  margin: 0; 
   color: #747474;
   font-size: max(1.4vw, 10px);
-  cursor: pointer;
 }
 
 .explore-buss-list__items .active {
@@ -174,12 +186,13 @@
 
 @media (max-width: 1050px) {
   .explore-buss-list__items p {
-    margin-top: 10px;
     font-size: max(5vw, 20px);
   }
   .explore-buss-list__items img {
     width: 13vw;
+    height: 13vw;
     min-width: 100px;
+    max-width: 120px;
   }
 }
 
@@ -237,10 +250,18 @@
   }
 
   .explore-buss__list {
-    justify-content: space-between;
+    flex-direction: column; 
+    align-items: center;
   }
 
   .explore-buss__list.with-details {
     justify-content: center;
+  }
+
+  .explore-buss-list__items img {
+    width: 15vw;
+    height: 15vw;
+    min-width: 50px;
+    max-width: 70px;
   }
 }
