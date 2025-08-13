@@ -8,6 +8,7 @@ const PlaceOrder = () => {
   const { getTotalCartAmount, orderItems, food_list, url, clearCart } = useContext(StoreContext);
   const preorderFee = 0; // Tarifa fija de pre-orden
   const deliveryFee = localStorage.getItem('deliveryType') === 'out' ? 0 : 0; // Delivery fee based on deliveryType
+  const orderType = localStorage.getItem('deliveryType');
   const navigate = useNavigate();
 
   const [rating] = useState(Number(localStorage.getItem('orderRating') || 0));
@@ -98,7 +99,7 @@ const PlaceOrder = () => {
         total_amount: getTotalCartAmount() + (getTotalCartAmount() > 0 ? (preorderFee + deliveryFee) : 0),
         pickup_time: new Date(pickupTime) || new Date(Date.now() + 30 * 60 * 1000),
         payment_method: formData.paymentMethod,
-        order_type: deliveryType,
+        order_type: orderType,
         confirmation_code: newConfirmationCode,
         rating,
         feedback,

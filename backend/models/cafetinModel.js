@@ -101,8 +101,8 @@ const cafetinSchema = new Schema({
     default: 'all',
     required: true
   },
-
   
+  price_packing: { type: Number, required: true, min: 0 },
 
   created_at: { type: Date, default: Date.now },
   updated_at: { type: Date, default: Date.now }

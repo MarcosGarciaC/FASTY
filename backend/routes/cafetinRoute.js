@@ -1,5 +1,5 @@
 import express from "express";
-import { addCafetin, listCafetin, removeCafetin, updateCafetin, getCafetinByOwner, getCafetin } from "../controllers/cafetinController.js";
+import { addCafetin, listCafetin, removeCafetin, updateCafetin, getCafetinByOwner, getCafetin, updatePricePacking } from "../controllers/cafetinController.js";
 import multer from 'multer';
 
 // Use memory storage instead of disk storage
@@ -16,5 +16,6 @@ cafetinRouter.post("/remove", removeCafetin);
 cafetinRouter.put("/update/:id", upload.single("logo"), updateCafetin);
 cafetinRouter.get("/by-owner/:owner_id", getCafetinByOwner);
 cafetinRouter.get("/:id", getCafetin); // Added route for fetching cafeteria by ID
+cafetinRouter.put('/cafetin/:id/price-packing', updatePricePacking);
 
 export default cafetinRouter;

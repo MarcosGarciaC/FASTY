@@ -107,6 +107,7 @@ export const createOrder = async (req, res) => {
       total_amount: req.body.total_amount,
       pickup_time: req.body.pickup_time,
       payment_method: req.body.payment_method,
+      order_type: req.body.order_type,
       confirmation_code: req.body.confirmation_code,
       rating: req.body.rating,
       feedback: req.body.feedback
@@ -414,7 +415,7 @@ export const updateOrderStatus = async (req, res) => {
     }
 
     // Enviar notificación si se completó
-    if (status === 'completed') {
+   /* if (status === 'completed') {
       const now = new Date();
       const pickupTime = new Date(updatedOrder.pickup_time);
       const isReadyNow = pickupTime <= now;
@@ -444,7 +445,7 @@ export const updateOrderStatus = async (req, res) => {
       };
 
       await transporter.sendMail(mailOptions);
-    }
+    }*/
 
     res.json({
       success: true,
