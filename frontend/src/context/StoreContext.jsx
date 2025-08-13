@@ -161,7 +161,7 @@ const StoreContextProvider = (props) => {
         const packingCost = deliveryType === 'out' && applicableCategories.includes(itemInfo.category)
           ? pricePacking * cartItems[item]
           : 0;
-        totalAmount += (basePrice) * cartItems[item] + packingCost;
+        totalAmount += (basePrice * cartItems[item]) + packingCost;
       }
     }
   }
