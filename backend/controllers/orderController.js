@@ -107,6 +107,7 @@ export const createOrder = async (req, res) => {
       total_amount: req.body.total_amount,
       pickup_time: req.body.pickup_time,
       payment_method: req.body.payment_method,
+      order_type: req.body.order_type,
       confirmation_code: req.body.confirmation_code,
       rating: req.body.rating,
       feedback: req.body.feedback
