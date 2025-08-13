@@ -138,32 +138,35 @@ const StoreContextProvider = (props) => {
   };
 
   const getTotalCartAmount = () => {
-    let totalAmount = 0;
-    const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
+  let totalAmount = 0;
+  const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
+  const deliveryType = localStorage.getItem('deliveryType') || 'in'; // Default a 'in' si no está definido
 
-    for (const item in cartItems) {
-      if (cartItems[item] > 0) {
-        let itemInfo = food_list.find((product) => product._id === item);
-        if (itemInfo) {
-          const basePrice =
-            itemInfo.is_discount_available &&
-            typeof itemInfo.discount_percentage === "number" &&
-            itemInfo.discount_percentage > 0 &&
-            itemInfo.discount_percentage <= 100 &&
-            Array.isArray(itemInfo.public_discount_goal) &&
-            userRole &&
-            itemInfo.public_discount_goal.includes(userRole)
-              ? itemInfo.price * (1 - itemInfo.discount_percentage / 100)
-              : itemInfo.price;
+  for (const item in cartItems) {
+    if (cartItems[item] > 0) {
+      let itemInfo = food_list.find((product) => product._id === item);
+      if (itemInfo) {
+        const basePrice =
+          itemInfo.is_discount_available &&
+          typeof itemInfo.discount_percentage === "number" &&
+          itemInfo.discount_percentage > 0 &&
+          itemInfo.discount_percentage <= 100 &&
+          Array.isArray(itemInfo.public_discount_goal) &&
+          userRole &&
+          itemInfo.public_discount_goal.includes(userRole)
+            ? itemInfo.price * (1 - itemInfo.discount_percentage / 100)
+            : itemInfo.price;
 
-          // Add packing cost if applicable
-          const packingCost = applicableCategories.includes(itemInfo.category) ? pricePacking * cartItems[item] : 0;
-          totalAmount += (basePrice + (packingCost / cartItems[item])) * cartItems[item];
-        }
+        // Add packing cost only if deliveryType is 'out' and category applies
+        const packingCost = deliveryType === 'out' && applicableCategories.includes(itemInfo.category)
+          ? pricePacking * cartItems[item]
+          : 0;
+        totalAmount += (basePrice + packingCost) * cartItems[item];
       }
     }
-    return totalAmount;
-  };
+  }
+  return totalAmount;
+};
 
   const fetchFoodList = async () => {
     const response = await axios.get(`${url}/api/food/list`);

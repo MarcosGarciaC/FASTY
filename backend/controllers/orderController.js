@@ -414,7 +414,7 @@ export const updateOrderStatus = async (req, res) => {
     }
 
     // Enviar notificación si se completó
-    if (status === 'completed') {
+   /* if (status === 'completed') {
       const now = new Date();
       const pickupTime = new Date(updatedOrder.pickup_time);
       const isReadyNow = pickupTime <= now;
@@ -444,7 +444,7 @@ export const updateOrderStatus = async (req, res) => {
       };
 
       await transporter.sendMail(mailOptions);
-    }
+    }*/
 
     res.json({
       success: true,
