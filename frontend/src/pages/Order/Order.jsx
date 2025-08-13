@@ -36,6 +36,8 @@ const Order = () => {
   const [orderToCancel, setOrderToCancel] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
   const [notification, setNotification] = useState(null);
+  // Estado para manejar la expansión de cada orden
+  const [expandedOrders, setExpandedOrders] = useState({});
 
   const user_id = localStorage.getItem('user_id');
   const navigate = useNavigate();
@@ -58,7 +60,9 @@ const Order = () => {
       const response = await axios.post(`${url}/api/order/user`, { user_id });
 
       if (response.data.success) {
-        setOrders(response.data.data);
+        // Ordenar las órdenes por created_at en orden descendente antes de establecerlas
+        const sortedOrders = response.data.data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        setOrders(sortedOrders);
       } else {
         setError('No se pudieron obtener las órdenes');
       }
@@ -147,100 +151,129 @@ const Order = () => {
     }
 
     const createdAtStr = createdAt && !isNaN(createdAt) 
-      ? createdAt.toLocaleDateString('es-NI', { timeZone: 'America/Managua' }) 
+      ? createdAt.toLocaleString('es-NI', { 
+          timeZone: 'America/Managua', 
+          day: '2-digit', 
+          month: '2-digit', 
+          year: 'numeric', 
+          hour: '2-digit', 
+          minute: '2-digit', 
+          hour12: true 
+        })
       : 'Fecha no disponible';
     const pickupTimeStr = pickupTime && !isNaN(pickupTime) 
-      ? pickupTime.toLocaleTimeString('es-NI', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Managua' }) 
+      ? pickupTime.toLocaleString('es-NI', { 
+          timeZone: 'America/Managua', 
+          hour: '2-digit', 
+          minute: '2-digit', 
+          hour12: true 
+        })
       : 'Hora no disponible';
 
-    // Determinar si el botón "Marcar como Entregada" debe estar deshabilitado
     const isDeliveredDisabled = ['cancelled', 'delivered'].includes(order.status) || !order._id;
+
+    const isExpanded = expandedOrders[order._id] || false;
+    const toggleExpand = () => {
+      setExpandedOrders(prev => ({
+        ...prev,
+        [order._id]: !prev[order._id]
+      }));
+    };
 
     return (
       <div key={order._id} className={`order-card ${order.status}`} translate="no">
-        <div className="order-card-header">
+        <div 
+          className="order-card-header" 
+          onClick={toggleExpand}
+          style={{ cursor: 'pointer' }}
+        >
           <div>
             <h3>Orden #{order.confirmation_code}</h3>
             <p className="order-date">
               {createdAtStr} - {pickupTimeStr}
             </p>
           </div>
-          <span className="order-status">
+          <span 
+            className="order-status"
+            data-arrow={isExpanded ? '▲' : '▼'}
+          >
             {getStatusText(order.status)}
           </span>
         </div>
         
-        <div className="order-card-body">
-          <div className="order-info-row">
-            <p><strong>Cafetería:</strong> {order.cafeteria_id?.name || 'Desconocida'}</p>
-            <p><strong>Rol:</strong> <span className={`user-role ${order.user_id?.role || 'unknown'}`}>
-              <FontAwesomeIcon icon={faUserTag} /> {getRoleName(order.user_id?.role)}
-            </span></p>
-          </div>
-
-          <div className="order-items">
-            <h4>Items:</h4>
-            <ul>
-              {order.items.map((item, index) => {
-                const food = item.food_id || {};
-                const isDiscountApplicable = food.is_discount_available && 
-                  food.public_discount_goal?.includes(order.user_id?.role);
-                const basePrice = food.price || 0;
-                const itemPrice = isDiscountApplicable
-                  ? basePrice * (1 - (food.discount_percentage || 0) / 100)
-                  : basePrice;
-                const totalItemPrice = (itemPrice * item.quantity).toFixed(2);
-
-                return (
-                  <li key={index} translate="no">
-                    <span>{food.name || 'Item desconocido'} (x{item.quantity})</span>
-                    <span><span className="currency-symbol" translate="no">&#67;&#36;</span>{totalItemPrice}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {order.feedback && (
-            <p className="order-feedback">
-              <strong>Notas:</strong> {order.feedback}
-            </p>
-          )}
-
-          {order.status === 'cancelled' && (
-            <div className="order-cancel-reason" translate="no">
-              <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
-              <div>
-                <strong>Motivo de cancelación:</strong>
-                <p>{order.cancel_reason || 'No especificado por el vendedor'}</p>
-              </div>
+        {isExpanded && (
+          <div className={`order-card-body ${isExpanded ? 'active' : ''}`}>
+            <div className="order-info-row">
+              <p><strong>Cafetería:</strong> {order.cafeteria_id?.name || 'Desconocida'}</p>
+              <p><strong>Rol:</strong> <span className={`user-role ${order.user_id?.role || 'unknown'}`}>
+                <FontAwesomeIcon icon={faUserTag} /> {getRoleName(order.user_id?.role)}
+              </span></p>
             </div>
-          )}
 
-          <div className="order-total" translate="no">
-            <button
-              className="cancel-order-button"
-              onClick={() => handleCancelOrder(order._id)}
-              disabled={isCancelDisabled || order.status !== 'pending' || !order._id}
-            >
-              Cancelar Orden
-            </button>
-            {order.status === 'delivered' ? (
-              <span className="delivered-indicator">
-                <FontAwesomeIcon icon={faCheckCircle} /> Recibido
-              </span>
-            ) : (
-              <button
-                className="delivered-order-button"
-                onClick={() => handleMarkAsDelivered(order._id)}
-                disabled={isDeliveredDisabled}
-              >
-                <FontAwesomeIcon icon={faCheckCircle} /> Marcar como Entregada
-              </button>
+            <div className="order-items">
+              <h4>Items:</h4>
+              <ul>
+                {order.items.map((item, index) => {
+                  const food = item.food_id || {};
+                  const isDiscountApplicable = food.is_discount_available && 
+                    food.public_discount_goal?.includes(order.user_id?.role);
+                  const basePrice = food.price || 0;
+                  const itemPrice = isDiscountApplicable
+                    ? basePrice * (1 - (food.discount_percentage || 0) / 100)
+                    : basePrice;
+                  const totalItemPrice = (itemPrice * item.quantity).toFixed(2);
+
+                  return (
+                    <li key={index} translate="no">
+                      <span>{food.name || 'Item desconocido'} (x{item.quantity})</span>
+                      <span><span className="currency-symbol" translate="no">&#67;&#36;</span>{totalItemPrice}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {order.feedback && (
+              <p className="order-feedback">
+                <strong>Notas:</strong> {order.feedback}
+              </p>
             )}
-            <strong>Total:</strong> <span className="currency-symbol" translate="no">&#67;&#36;</span>{order.total_amount.toFixed(2)}
+
+            {order.status === 'cancelled' && (
+              <div className="order-cancel-reason" translate="no">
+                <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
+                <div>
+                  <strong>Motivo de cancelación:</strong>
+                  <p>{order.cancel_reason || 'No especificado por el vendedor'}</p>
+                </div>
+              </div>
+            )}
+
+            <div className="order-total" translate="no">
+              <button
+                className="cancel-order-button"
+                onClick={() => handleCancelOrder(order._id)}
+                disabled={isCancelDisabled || order.status !== 'pending' || !order._id}
+              >
+                Cancelar Orden
+              </button>
+              {order.status === 'delivered' ? (
+                <span className="delivered-indicator">
+                  <FontAwesomeIcon icon={faCheckCircle} /> Recibido
+                </span>
+              ) : (
+                <button
+                  className="delivered-order-button"
+                  onClick={() => handleMarkAsDelivered(order._id)}
+                  disabled={isDeliveredDisabled}
+                >
+                  <FontAwesomeIcon icon={faCheckCircle} /> Marcar como Entregada
+                </button>
+              )}
+              <strong>Total:</strong> <span className="currency-symbol" translate="no">&#67;&#36;</span>{order.total_amount.toFixed(2)}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     );
   };
@@ -306,11 +339,7 @@ const Order = () => {
     });
 
     Object.keys(grouped).forEach(date => {
-      grouped[date].sort((a, b) => {
-        const timeA = a.pickup_time ? new Date(a.pickup_time) : new Date(0);
-        const timeB = b.pickup_time ? new Date(b.pickup_time) : new Date(0);
-        return timeA - timeB;
-      });
+      grouped[date].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     });
 
     return grouped;
@@ -393,7 +422,7 @@ const Order = () => {
           ) : (
             Object.keys(groupedOrders)
               .filter(date => date !== today)
-              .sort((a, b) => new Date(b) - new Date(a))
+              .sort((a, b) => new Date(b) - new Date(a)) 
               .map(date => (
                 <div key={date} className="order-section">
                   <h4>{date}</h4>
@@ -422,7 +451,7 @@ const Order = () => {
             <p className="order-empty">No tienes órdenes canceladas.</p>
           ) : (
             <div className="order-list">
-              {cancelledOrders.map(renderOrderCard)}
+              {cancelledOrders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).map(renderOrderCard)}
             </div>
           )}
         </div>

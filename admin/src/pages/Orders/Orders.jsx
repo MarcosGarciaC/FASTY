@@ -59,6 +59,7 @@ const Orders = () => {
             }
             return order;
           });
+          updatedOrders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
           setOrders(updatedOrders);
         }
       } catch (error) {
@@ -99,14 +100,14 @@ const Orders = () => {
               cancel_reason: reason,
               updated: true 
             } : order
-          )
+          ).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         );
 
         setTimeout(() => {
           setOrders(prev =>
             prev.map(order =>
               order._id === orderId ? { ...order, updated: false } : order
-            )
+            ).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
           );
         }, 1500);
       }
@@ -119,7 +120,6 @@ const Orders = () => {
     try {
       const body = { 
         order_confirmation: confirmation,
-        // Establecer automáticamente "Orden cancelada" cuando se rechaza
         ...(confirmation === 'rejected' && { 
           reject_reason: "Orden cancelada",
           status: 'cancelled',
@@ -144,14 +144,14 @@ const Orders = () => {
               cancel_reason: confirmation === 'rejected' ? "Orden cancelada" : order.cancel_reason,
               updated: true 
             } : order
-          )
+          ).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         );
 
         setTimeout(() => {
           setOrders(prev =>
             prev.map(order =>
               order._id === orderId ? { ...order, updated: false } : order
-            )
+            ).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
           );
         }, 1500);
       }
@@ -203,171 +203,299 @@ const Orders = () => {
   };
 
   const renderOrder = (order) => {
-  const createdAtRaw = order.created_at || '';
-  const pickupTimeRaw = order.pickup_time || '';
-  const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
-  const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
+    const createdAtRaw = order.created_at || '';
+    const pickupTimeRaw = order.pickup_time || '';
+    const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
+    const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
 
-  const createdAtStr = createdAt && !isNaN(createdAt) 
-    ? createdAt.toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica' }) 
-    : 'Fecha no disponible';
-  const pickupTimeStr = pickupTime && !isNaN(pickupTime) 
-    ? pickupTime.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Costa_Rica' }) 
-    : 'Hora no disponible';
+    const createdAtStr = createdAt && !isNaN(createdAt) 
+      ? createdAt.toLocaleString('es-CR', { 
+          timeZone: 'America/Costa_Rica', 
+          day: '2-digit', 
+          month: '2-digit', 
+          year: 'numeric', 
+          hour: '2-digit', 
+          minute: '2-digit', 
+          hour12: true 
+        })
+      : 'Fecha no disponible';
+    const pickupTimeStr = pickupTime && !isNaN(pickupTime) 
+      ? pickupTime.toLocaleString('es-CR', { 
+          timeZone: 'America/Costa_Rica', 
+          hour: '2-digit', 
+          minute: '2-digit', 
+          hour12: true 
+        })
+      : 'Hora no disponible';
 
-  const isAwaitingConfirmation = order.order_confirmation === null && order.status === 'pending';
-  const isExpanded = expandedOrders.has(order._id);
+    const isAwaitingConfirmation = order.order_confirmation === null && order.status === 'pending';
+    const isCompletedOrDelivered = order.status === 'completed' || order.status === 'delivered';
+    const isExpanded = expandedOrders.has(order._id);
 
-  if (isAwaitingConfirmation) {
-    return (
-      <div key={order._id} className={`order-item awaiting-confirmation ${order.updated ? 'updated' : ''}`}>
-        <div className="order-header">
-          <div className="order-meta">
-            <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
-            <span className="order-time">{pickupTimeStr}</span>
+    if (isAwaitingConfirmation) {
+      return (
+        <div key={order._id} className={`order-item awaiting-confirmation ${order.updated ? 'updated' : ''}`}>
+          <div className="order-header">
+            <div className="order-meta">
+              <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
+              <span className="order-time">{pickupTimeStr}</span>
+            </div>
+            <div className="actions">
+              <button 
+                className="expand-btn"
+                onClick={() => {
+                  const newExpanded = new Set(expandedOrders);
+                  if (isExpanded) {
+                    newExpanded.delete(order._id);
+                  } else {
+                    newExpanded.add(order._id);
+                  }
+                  setExpandedOrders(newExpanded);
+                }}
+              >
+                <FontAwesomeIcon icon={isExpanded ? faChevronUp : faChevronDown} />
+              </button>
+              <button 
+                className="accept-btn"
+                onClick={() => updateOrderConfirmation(order._id, 'accepted')}
+                translate="yes"
+              >
+                <FontAwesomeIcon icon={faCheckCircle} /> Aceptar
+              </button>
+              <button 
+                className="reject-btn"
+                onClick={() => {
+                  setOrderToReject(order._id);
+                  setShowRejectModal(true);
+                }}
+                translate="yes"
+              >
+                <FontAwesomeIcon icon={faTimesCircle} /> Rechazar
+              </button>
+            </div>
           </div>
-          <div className="actions">
-            <button 
-              className="expand-btn"
-              onClick={() => {
-                const newExpanded = new Set(expandedOrders);
-                if (isExpanded) {
-                  newExpanded.delete(order._id);
-                } else {
-                  newExpanded.add(order._id);
-                }
-                setExpandedOrders(newExpanded);
-              }}
-            >
-              <FontAwesomeIcon icon={isExpanded ? faChevronUp : faChevronDown} />
-            </button>
-            <button 
-              className="accept-btn"
-              onClick={() => updateOrderConfirmation(order._id, 'accepted')}
-              translate="yes"
-            >
-              <FontAwesomeIcon icon={faCheckCircle} /> Aceptar
-            </button>
-            <button 
-              className="reject-btn"
-              onClick={() => {
-                setOrderToReject(order._id);
-                setShowRejectModal(true);
-              }}
-              translate="yes"
-            >
-              <FontAwesomeIcon icon={faTimesCircle} /> Rechazar
-            </button>
-          </div>
+          {isExpanded && (
+            <div className="order-details active">
+              <div className="order-items">
+                {order.items.map((item, idx) => (
+                  <div key={idx} className="order-item-row">
+                    <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
+                    <span translate="no">
+                      <span className="currency-symbol" translate="no">C$</span>
+                      {(item.price * item.quantity).toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-        {isExpanded && (
-          <div className="order-details">
-            <div className="order-items">
-              {order.items.map((item, idx) => (
-                <div key={idx} className="order-item-row">
-                  <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
-                  <span translate="no">
-                    <span className="currency-symbol" translate="no">C$</span>
-                    {(item.price * item.quantity).toFixed(2)}
+      );
+    } else if (isCompletedOrDelivered) {
+      return (
+        <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
+          <div className="order-header">
+            <div className="order-meta">
+              <span className="order-number" translate="no">#{order.confirmation_code}</span>
+              <div className="order-time">
+                <span translate="yes">{createdAtStr}</span>
+              </div>
+            </div>
+            <div className="actions">
+              <button 
+                className="expand-btn"
+                onClick={() => {
+                  const newExpanded = new Set(expandedOrders);
+                  if (isExpanded) {
+                    newExpanded.delete(order._id);
+                  } else {
+                    newExpanded.add(order._id);
+                  }
+                  setExpandedOrders(newExpanded);
+                }}
+              >
+                <FontAwesomeIcon icon={isExpanded ? faChevronUp : faChevronDown} />
+              </button>
+              <div className="order-status">
+                <select 
+                  value={order.status} 
+                  onChange={(e) => handleStatusChange(order._id, e.target.value)}
+                  disabled={order.status === 'delivered' || order.status === 'cancelled'}
+                >
+                  {statusOptions.map(status => (
+                    <option key={status} value={status} translate="yes">
+                      {getStatusText(status)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+          {isExpanded && (
+            <div className="order-details active">
+              <div className="order-meta">
+                <div className="customer-info">
+                  <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
+                  {order.user_id?.role ? (
+                    <span className={`customer-role ${order.user_id.role}`}>
+                      <FontAwesomeIcon icon={faUserTag} size="xs" />
+                      <span translate="yes">{getRoleName(order.user_id.role)}</span>
+                    </span>
+                  ) : (
+                    <span className="customer-role unknown">
+                      <FontAwesomeIcon icon={faUserTag} size="xs" />
+                      <span translate="yes">Cliente</span>
+                    </span>
+                  )}
+                  <span className="order-type">
+                    <FontAwesomeIcon icon={faInfoCircle} size="xs" />
+                    <span translate="yes">{getOrderTypeName(order.order_type)}</span>
                   </span>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  } else {
-    // Calculamos el subtotal de los ítems
-    const subtotal = order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    // La tarifa de empaque es la diferencia entre el total y el subtotal (solo si es para llevar)
-    const packingFee = order.order_type === 'out' ? order.total_amount - subtotal : 0;
-
-    return (
-      <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
-        <div className="order-header">
-          <div className="order-meta">
-            <span className="order-number" translate="no">#{order.confirmation_code}</span>
-            <div className="customer-info">
-              <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
-              {order.user_id?.role ? (
-                <span className={`customer-role ${order.user_id.role}`}>
-                  <FontAwesomeIcon icon={faUserTag} size="xs" />
-                  <span translate="yes">{getRoleName(order.user_id.role)}</span>
-                </span>
-              ) : (
-                <span className="customer-role unknown">
-                  <FontAwesomeIcon icon={faUserTag} size="xs" />
-                  <span translate="yes">Cliente</span>
-                </span>
-              )}
-              <span className="order-type">
-                <FontAwesomeIcon icon={faInfoCircle} size="xs" />
-                <span translate="yes">{getOrderTypeName(order.order_type)}</span>
-              </span>
-            </div>
-            {order.status === 'cancelled' && (
-              <div className="cancel-reason">
-                <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
-                <strong translate="yes">Motivo de cancelación:</strong> <span>{order.cancel_reason || 'No especificado'}</span>
+                {order.status === 'cancelled' && (
+                  <div className="cancel-reason">
+                    <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
+                    <strong translate="yes">Motivo de cancelación:</strong> <span>{order.cancel_reason || 'No especificado'}</span>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          <div className="order-time">
-            <span translate="yes">{createdAtStr}</span>
-            <span translate="yes">{pickupTimeStr}</span>
-            <span className="time-remaining" translate="yes">{getTimeRemaining(order.pickup_time)}</span>
-          </div>
-        </div>
-
-        <div className="order-details">
-          <div className="order-items">
-            {order.items.map((item, idx) => (
-              <div key={idx} className="order-item-row">
-                <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
-                <span translate="no">
-                  <span className="currency-symbol" translate="no">C$</span>
-                  {(item.price * item.quantity).toFixed(2)}
-                </span>
-              </div>
-            ))}
-            {order.order_type === 'out' && packingFee > 0 && (
-              <div className="order-item-row">
-                <span style={{fontFamily: 'Arial,sans-serif'}} translate="yes">Costo por empaque</span>
-                <span translate="no">
-                  <span className="currency-symbol" translate="no">C$</span>
-                  {packingFee.toFixed(2)}
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="order-footer">
-            <div className="order-total" translate="yes">
-              Total: <span translate="no">
-                <span className="currency-symbol" translate="no">C$</span>
-                {order.total_amount.toFixed(2)}
-              </span>
-            </div>
-            <div className="order-status">
-              <select 
-                value={order.status} 
-                onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                disabled={ order.status === 'delivered' || order.status === 'cancelled'}
-              >
-                {statusOptions.map(status => (
-                  <option key={status} value={status} translate="yes">
-                    {getStatusText(status)}
-                  </option>
+              <div className="order-items">
+                {order.items.map((item, idx) => (
+                  <div key={idx} className="order-item-row">
+                    <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
+                    <span translate="no">
+                      <span className="currency-symbol" translate="no">C$</span>
+                      {(item.price * item.quantity).toFixed(2)}
+                    </span>
+                  </div>
                 ))}
-              </select>
+                {order.order_type === 'out' && (
+                  <div className="order-item-row">
+                    <span style={{fontFamily: 'Arial,sans-serif'}} translate="yes">Costo por empaque</span>
+                    <span translate="no">
+                      <span className="currency-symbol" translate="no">C$</span>
+                      {((order.total_amount - order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0)) || 0).toFixed(2)}
+                    </span>
+                  </div>
+                )}
+              </div>
+              <div className="order-footer">
+                <div className="order-total" translate="yes">
+                  Total: <span translate="no">
+                    <span className="currency-symbol" translate="no">C$</span>
+                    {order.total_amount.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    } else {
+      const subtotal = order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      const packingFee = order.order_type === 'out' ? order.total_amount - subtotal : 0;
+
+      return (
+        <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
+          <div className="order-header">
+            <div className="order-meta">
+              <span className="order-number" translate="no">#{order.confirmation_code}</span>
+              <div className="customer-info">
+                <span className="order-customer">{order.user_id?.full_name || 'Cliente'}</span>
+                {order.user_id?.role ? (
+                  <span className={`customer-role ${order.user_id.role}`}>
+                    <FontAwesomeIcon icon={faUserTag} size="xs" />
+                    <span translate="yes">{getRoleName(order.user_id.role)}</span>
+                  </span>
+                ) : (
+                  <span className="customer-role unknown">
+                    <FontAwesomeIcon icon={faUserTag} size="xs" />
+                    <span translate="yes">Cliente</span>
+                  </span>
+                )}
+                <span className="order-type">
+                  <FontAwesomeIcon icon={faInfoCircle} size="xs" />
+                  <span translate="yes">{getOrderTypeName(order.order_type)}</span>
+                </span>
+              </div>
+              {order.status === 'cancelled' && (
+                <div className="cancel-reason">
+                  <FontAwesomeIcon icon={faInfoCircle} className="cancel-icon" />
+                  <strong translate="yes">Motivo de cancelación:</strong> <span>{order.cancel_reason || 'No especificado'}</span>
+                </div>
+              )}
+            </div>
+            <div className="order-time">
+              <span translate="yes">{createdAtStr}</span>
+              <span translate="yes">{pickupTimeStr}</span>
+              <span className="time-remaining" translate="yes">{getTimeRemaining(order.pickup_time)}</span>
+            </div>
+            <div className="actions">
+              <button 
+                className="expand-btn"
+                onClick={() => {
+                  const newExpanded = new Set(expandedOrders);
+                  if (isExpanded) {
+                    newExpanded.delete(order._id);
+                  } else {
+                    newExpanded.add(order._id);
+                  }
+                  setExpandedOrders(newExpanded);
+                }}
+              >
+                <FontAwesomeIcon icon={isExpanded ? faChevronUp : faChevronDown} />
+              </button>
+              <div className="order-status">
+                <select 
+                  value={order.status} 
+                  onChange={(e) => handleStatusChange(order._id, e.target.value)}
+                  disabled={order.status === 'delivered' || order.status === 'cancelled'}
+                >
+                  {statusOptions.map(status => (
+                    <option key={status} value={status} translate="yes">
+                      {getStatusText(status)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
+          {isExpanded && (
+            <div className="order-details active">
+              <div className="order-items">
+                {order.items.map((item, idx) => (
+                  <div key={idx} className="order-item-row">
+                    <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
+                    <span translate="no">
+                      <span className="currency-symbol" translate="no">C$</span>
+                      {(item.price * item.quantity).toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+                {order.order_type === 'out' && packingFee > 0 && (
+                  <div className="order-item-row">
+                    <span style={{fontFamily: 'Arial,sans-serif'}} translate="yes">Costo por empaque</span>
+                    <span translate="no">
+                      <span className="currency-symbol" translate="no">C$</span>
+                      {packingFee.toFixed(2)}
+                    </span>
+                  </div>
+                )}
+              </div>
+              <div className="order-footer">
+                <div className="order-total" translate="yes">
+                  Total: <span translate="no">
+                    <span className="currency-symbol" translate="no">C$</span>
+                    {order.total_amount.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
-    );
-  }
-};
+      );
+    }
+  };
 
   if (loading) return <div className="loading" translate="yes">Cargando órdenes...</div>;
   if (!cafeteriaId) return <div className="error" translate="yes">No se encontró el ID de la cafetería</div>;
@@ -519,4 +647,4 @@ const Orders = () => {
   );
 };
 
-export default Orders; 
+export default Orders;

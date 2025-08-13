@@ -39,7 +39,7 @@ body {
   border-radius: 1rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   animation: fadeIn 0.5s ease-in-out;
-  position: relative; /* For positioning notifications */
+  position: relative; 
 }
 
 .order-container h2 {
@@ -146,9 +146,8 @@ body {
   border-bottom: 1px solid var(--border-color);
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 1rem;
+  align-items: center;
+  cursor: pointer;
 }
 
 .order-card-header h3 {
@@ -170,6 +169,15 @@ body {
   font-size: 0.9rem;
   font-weight: 500;
   color: white;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem; 
+}
+
+.order-status::after {
+  content: attr(data-arrow);
+  font-size: 0.9rem;
+  transition: transform 0.3s ease;
 }
 
 .order-card.pending .order-status {
@@ -199,6 +207,11 @@ body {
 
 .order-card-body {
   padding: 1.5rem;
+  display: none; 
+}
+
+.order-card-body.active {
+  display: block;
 }
 
 .order-info-row {
@@ -591,6 +604,7 @@ body {
 
   .order-card-header {
     flex-direction: column;
+    align-items: flex-start;
     gap: 0.75rem;
   }
 
