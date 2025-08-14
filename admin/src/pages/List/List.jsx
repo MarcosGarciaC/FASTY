@@ -212,6 +212,8 @@ const List = ({ url }) => {
                         <option value="Ensalada" translate="yes">Ensalada</option>
                         <option value="Reposteria" translate="yes">Reposteria</option>
                         <option value="Combo" translate="yes">Combo</option>
+                        <option value="Otros" translate="yes">Otros</option>
+
                       </select>
                     </div>
                     <div className="form-group">
