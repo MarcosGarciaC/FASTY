@@ -18,37 +18,39 @@ const LoginPopUp = ({ setShowLogin }) => {
     password: "",
     full_name: "",
     phone: "",
-    role: "student" // Default role
+    role: "student"
   });
 
-  // controles UI
+  // Controles UI
   const [showPhone, setShowPhone] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
-  const [showPassword, setShowPassword] = useState(false); // mostrar/ocultar texto de contraseña
+
+  // Nuevo: campo contraseña en Sign Up
+  const [showSignUpPasswordField, setShowSignUpPasswordField] = useState(false);
+
+  // Nuevo: visibilidad de texto de contraseña (icono de ojo)
+  const [passwordVisible, setPasswordVisible] = useState(false);
+
   const [emailError, setEmailError] = useState(false);
 
-  // handler de inputs (mejorado para email)
   const onChangeHandler = (event) => {
     const { name, value } = event.target;
     setData(prevData => ({ ...prevData, [name]: value }));
 
-    // Validación del correo (se actualiza inmediatamente usando la cadena actual)
     if (name === "email") {
       const emailRegex = /^[a-zA-Z0-9._%+-]+@(gmail\.com|std\.uni\.edu\.ni)$/;
       const isInvalid = !emailRegex.test(value);
       setEmailError(isInvalid);
 
-      // en Sign Up abrimos el campo contraseña solo si email válido y no vacío
       if (currState === "Sign Up") {
         if (value.trim().length > 0 && !isInvalid) {
-          setShowPassword(true);
+          setShowSignUpPasswordField(true);
         } else {
-          setShowPassword(false);
+          setShowSignUpPasswordField(false);
         }
       }
     }
 
-    // lógica progresiva para Sign Up
     if (currState === "Sign Up") {
       if (name === "full_name" && value.trim().length > 0) {
         setShowPhone(true);
@@ -118,7 +120,6 @@ const LoginPopUp = ({ setShowLogin }) => {
   };
 
   useEffect(() => {
-    // reset al cambiar entre Login / Sign Up
     setData({
       email: "",
       password: "",
@@ -128,8 +129,9 @@ const LoginPopUp = ({ setShowLogin }) => {
     });
     setShowPhone(false);
     setShowEmail(false);
-    setShowPassword(false);
+    setShowSignUpPasswordField(false);
     setEmailError(false);
+    setPasswordVisible(false);
   }, [currState]);
 
   return (
@@ -150,7 +152,6 @@ const LoginPopUp = ({ setShowLogin }) => {
         <img src={assets.fasty_logo} alt="Fasty Logo" className='logo' />
 
         <div className='login-popup-inputs'>
-
           {currState === "Sign Up" && (
             <>
               <input
@@ -204,27 +205,27 @@ const LoginPopUp = ({ setShowLogin }) => {
                 </>
               )}
 
-              {showPassword && (
-               <div className="password-container">
-                <input
-                 type={showPassword ? "text" : "password"}
-                  name="password"
-                  onChange={onChangeHandler}
-                  value={data.password}
-                  placeholder="Contraseña"
-                  required
-                  className={`input-field ${data.password.trim().length > 0 ? 'filled' : ''}`}
+              {showSignUpPasswordField && (
+                <div className="password-container">
+                  <input
+                    type={passwordVisible ? "text" : "password"}
+                    name="password"
+                    onChange={onChangeHandler}
+                    value={data.password}
+                    placeholder="Contraseña"
+                    required
+                    className={`input-field ${data.password.trim().length > 0 ? 'filled' : ''}`}
                   />
-                <button
-                 type="button"
-                 className="password-toggle"
-                 onClick={() => setShowPassword(prev => !prev)}
-                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                  title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                 >
-            <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
-            </button>
-            </div>
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setPasswordVisible(prev => !prev)}
+                    aria-label={passwordVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    title={passwordVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  >
+                    <FontAwesomeIcon icon={passwordVisible ? faEyeSlash : faEye} />
+                  </button>
+                </div>
               )}
             </>
           )}
@@ -246,7 +247,7 @@ const LoginPopUp = ({ setShowLogin }) => {
 
               <div className="password-container">
                 <input
-                  type={showPassword ? "text" : "password"}
+                  type={passwordVisible ? "text" : "password"}
                   name="password"
                   onChange={onChangeHandler}
                   value={data.password}
@@ -257,11 +258,11 @@ const LoginPopUp = ({ setShowLogin }) => {
                 <button
                   type="button"
                   className="password-toggle"
-                  onClick={() => setShowPassword(prev => !prev)}
-                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                  title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  onClick={() => setPasswordVisible(prev => !prev)}
+                  aria-label={passwordVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  title={passwordVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
                 >
-                  <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                  <FontAwesomeIcon icon={passwordVisible ? faEyeSlash : faEye} />
                 </button>
               </div>
 
