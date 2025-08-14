@@ -349,6 +349,8 @@ const Add = ({ url }) => {
               <option value="Ensalada" translate="yes">Ensalada</option>
               <option value="Reposteria" translate="yes">Repostería</option>
               <option value="Combo" translate="yes">Combo</option>
+              <option value="Otros" translate="yes">Otros</option>
+
             </select>
             {errors.category && <span className="error-message" translate="yes">{errors.category}</span>}
           </div>
