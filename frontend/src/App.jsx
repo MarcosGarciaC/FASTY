@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
-
 import Navbar from './components/Navbar/Navbar';
 import Footer from './components/Footer/Footer';
 import LoginPopUp from './components/LoginPopUp/LoginPopUp';
@@ -24,14 +23,9 @@ const App = () => {
   const [showLogin, setShowLogin] = useState(false);
 
   useEffect(() => {
-    if (showLogin) {
-      document.body.classList.add('login-popup-open');
-    } else {
-      document.body.classList.remove('login-popup-open');
-    }
+    document.body.classList.toggle('login-popup-open', showLogin);
   }, [showLogin]);
 
-  // 🔔 Registro de Service Worker y Push
   useEffect(() => {
     const registerPush = async () => {
       if ("serviceWorker" in navigator && "PushManager" in window) {
@@ -39,13 +33,12 @@ const App = () => {
           const registration = await navigator.serviceWorker.register("/custom-sw.js");
           console.log("✅ SW registrado:", registration);
 
-          // Suscribir al usuario a notificaciones push
+          // Suscripción a Push
           const subscription = await registration.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY),
           });
 
-          // Enviar suscripción al backend
           await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/subscribe`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -54,7 +47,7 @@ const App = () => {
 
           console.log("Usuario suscrito a notificaciones 🚀");
         } catch (err) {
-          console.error("❌ Error registrando push:", err); 
+          console.error("❌ Error registrando push:", err);
         }
       }
     };
@@ -66,8 +59,8 @@ const App = () => {
     <>
       {showLogin && <LoginPopUp setShowLogin={setShowLogin} />}
       <div className="app">
-        <Navbar setShowLogin={setShowLogin} />  
-        <ScrollToTop/>      
+        <Navbar setShowLogin={setShowLogin} />
+        <ScrollToTop />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/cafeteria/:cafeteriaId" element={<CafeteriaDetails />} />
@@ -79,9 +72,9 @@ const App = () => {
           <Route path="/profile-info" element={<ProfileInfo />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/about-us" element={<AboutUs/>} />
-          <Route path="/frequent-questions" element={<FrequentQuestions/>} />
-          <Route path="/terms-of-services" element={<TemsOfService/>} />
+          <Route path="/about-us" element={<AboutUs />} />
+          <Route path="/frequent-questions" element={<FrequentQuestions />} />
+          <Route path="/terms-of-services" element={<TemsOfService />} />
         </Routes>
       </div>
       <Footer />
@@ -89,12 +82,12 @@ const App = () => {
   );
 };
 
-// helper para la clave pública VAPID
+// Helper para clave pública VAPID
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
   const rawData = atob(base64);
-  return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
+  return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
 }
 
 export default App;

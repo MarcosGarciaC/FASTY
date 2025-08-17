@@ -1,42 +1,29 @@
-import { precacheAndRoute } from 'workbox-precaching'
-import { clientsClaim } from 'workbox-core'
+import { precacheAndRoute } from 'workbox-precaching';
+import { clientsClaim } from 'workbox-core';
 
-const url = import.meta.env.VITE_API_BASE_URL;
+const url = self.VITE_API_BASE_URL; // cambiar si usas import.meta.env
 
-self.skipWaiting()
-clientsClaim()
+self.skipWaiting();
+clientsClaim();
 
 // Precaching de los assets generados por Vite
-precacheAndRoute(self.__WB_MANIFEST)
+precacheAndRoute(self.__WB_MANIFEST);
 
-// public/custom-sw.js
-
+// Escucha de notificaciones push
 self.addEventListener("push", (event) => {
   const data = event.data ? event.data.json() : {};
   const title = data.title || "FASTY";
   const options = {
     body: data.body || "Tienes una nueva notificación",
-    icon: "/icons/192x192.png", // cambia según tus assets
+    icon: "/icons/192x192.png",
     badge: "/icons/192x192.png",
     data: data.url || "/"
   };
-
-  event.waitUntil(
-    self.registration.showNotification(title, options)
-  );
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
+// Manejo del click en la notificación
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(
-    clients.openWindow(event.notification.data)
-  );
+  event.waitUntil(clients.openWindow(event.notification.data));
 });
-
-
-await fetch(`${url}/api/subscribe`, {
-  method: "POST",
-  body: JSON.stringify(subscription),
-  headers: { "Content-Type": "application/json" },
-});
-
