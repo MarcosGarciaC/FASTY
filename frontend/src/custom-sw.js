@@ -1,34 +1,33 @@
+// SW básico con soporte para notificaciones push
 self.addEventListener('install', (event) => {
-  console.log('[SW] Instalado');
+  console.log('✅ Service Worker instalado');
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activado');
+  console.log('✅ Service Worker activado');
   self.clients.claim();
 });
 
-// Escucha push notifications
-self.addEventListener('push', (event) => {
-  const data = event.data ? event.data.json() : {};
-  const title = data.title || 'FASTY';
-  const options = {
-    body: data.body || 'Tienes una nueva notificación',
-    icon: '/icons/192x192.png',
-    badge: '/icons/192x192.png',
-    data: data.url || '/'
-  };
-  event.waitUntil(self.registration.showNotification(title, options));
+self.addEventListener('fetch', (event) => {
+  // Puedes agregar caching aquí si quieres
+  // event.respondWith(fetch(event.request));
 });
 
-// Maneja click en notificación
+// Push notifications
+self.addEventListener('push', (event) => {
+  const data = event.data.json();
+  const options = {
+    body: data.body,
+    icon: '/icons/192.png',
+    badge: '/icons/192.png'
+  };
+  event.waitUntil(self.registration.showNotification(data.title, options));
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
-    clients.matchAll({ type: 'window' }).then((clientList) => {
-      if (clients.openWindow) {
-        return clients.openWindow(event.notification.data);
-      }
-    })
+    clients.openWindow('/') // Puedes redirigir a una URL específica
   );
 });

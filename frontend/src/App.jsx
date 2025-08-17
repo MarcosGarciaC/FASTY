@@ -27,33 +27,34 @@ const App = () => {
   }, [showLogin]);
 
   useEffect(() => {
-    const registerPush = async () => {
-      if ("serviceWorker" in navigator && "PushManager" in window) {
-        try {
-          const registration = await navigator.serviceWorker.register("/custom-sw.js");
-          console.log("✅ SW registrado:", registration);
+  const registerPush = async () => {
+    if ('serviceWorker' in navigator && 'PushManager' in window) {
+      try {
+        const registration = await navigator.serviceWorker.register('/custom-sw.js');
+        console.log('✅ SW registrado:', registration);
 
-          // Suscripción a Push
-          const subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY),
-          });
+        // Suscripción a Push
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY),
+        });
 
-          await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/subscribe`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(subscription),
-          });
+        await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(subscription),
+        });
 
-          console.log("Usuario suscrito a notificaciones 🚀");
-        } catch (err) {
-          console.error("❌ Error registrando push:", err);
-        }
+        console.log('🚀 Usuario suscrito a notificaciones');
+      } catch (err) {
+        console.error('❌ Error registrando push:', err);
       }
-    };
+    }
+  };
 
-    registerPush();
-  }, []);
+  registerPush();
+}, []);
+
 
   return (
     <>
