@@ -54,7 +54,7 @@ const App = () => {
 
           console.log("Usuario suscrito a notificaciones 🚀");
         } catch (err) {
-          console.error("❌ Error registrando push:", err);
+          console.error("❌ Error registrando push:", err); 
         }
       }
     };
