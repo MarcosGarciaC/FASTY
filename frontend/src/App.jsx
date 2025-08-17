@@ -30,7 +30,7 @@ const App = () => {
     const registerPush = async () => {
       if ("serviceWorker" in navigator && "PushManager" in window) {
         try {
-          const registration = await navigator.serviceWorker.register("public/custom-sw.js");
+          const registration = await navigator.serviceWorker.register("/custom-sw.js");
           console.log("✅ SW registrado:", registration);
 
           // Suscripción a Push
