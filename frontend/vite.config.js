@@ -11,7 +11,7 @@ export default defineConfig({
       srcDir: 'src',                // Carpeta donde estará el service worker fuente
       filename: 'custom-sw.js',     // Nombre final en dist/
       injectManifest: {
-        swSrc: 'src/custom-sw.js',  // Archivo fuente obligatorio
+        swSrc: './src/custom-sw.js',  // Archivo fuente obligatorio
         swDest: 'custom-sw.js',     // Archivo generado
       },
       manifest: {
