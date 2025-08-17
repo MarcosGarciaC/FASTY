@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',        // donde estará tu custom-sw.js
+      filename: 'custom-sw.js',
       registerType: 'autoUpdate',
       manifest: {
         name: 'FASTY',
@@ -18,7 +21,7 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: 'https://fastynic.com/assets/fasty_logo-BL5_-Dqk.png',
+            src: 'https://fastynic.com/assets/fasty_logo-BL5_-Dqk.png',  // mejor ponerlos en public/
             sizes: '192x192',
             type: 'image/png'
           },
@@ -28,6 +31,10 @@ export default defineConfig({
             type: 'image/png'
           }
         ]
+      },
+      injectManifest: {
+        swSrc: 'src/custom-sw.js',   // 👈 obligatorio para injectManifest
+        swDest: 'custom-sw.js',
       }
     })
   ]
