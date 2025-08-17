@@ -8,11 +8,11 @@ export default defineConfig({
     VitePWA({
       strategies: 'injectManifest',
       registerType: 'autoUpdate',
-      srcDir: 'src',                // Carpeta donde estará el service worker fuente
-      filename: 'custom-sw.js',     // Nombre final en dist/
+      srcDir: 'src',
+      filename: 'custom-sw.js',
       injectManifest: {
-        swSrc: './src/custom-sw.js',  // Archivo fuente obligatorio
-        swDest: 'custom-sw.js',     // Archivo generado
+        swSrc: './src/custom-sw.js',
+        swDest: 'custom-sw.js',
       },
       manifest: {
         name: 'FASTY',
@@ -24,10 +24,10 @@ export default defineConfig({
         scope: '/',
         start_url: '/',
         icons: [
-          { src: 'https://fastynic.com/assets/fasty_logo-BL5_-Dqk.png', sizes: '192x192', type: 'image/png' },
-          { src: 'https://fastynic.com/assets/fasty_logo-BL5_-Dqk.png', sizes: '512x512', type: 'image/png' }
-        ]
-      }
-    })
-  ]
+          { src: '/assets/fasty_logo-BL5_-Dqk.png', sizes: '192x192', type: 'image/png' },
+          { src: '/assets/fasty_logo-BL5_-Dqk.png', sizes: '512x512', type: 'image/png' },
+        ],
+      },
+    }),
+  ],
 });
