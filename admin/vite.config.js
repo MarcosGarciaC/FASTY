@@ -1,7 +1,34 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
 
-// https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      manifest: {
+        name: 'FASTY admin',
+        short_name: 'FASTY adm',
+        description: 'Aplicación para cafetines FASTY',
+        theme_color: '#ffffff',
+        background_color: '#100E09',
+        display: 'standalone',
+        scope: '/',
+        start_url: '/',
+        icons: [
+          {
+            src: 'https://fastynic.com/assets/fasty_logo_white-BL5_-Dqk.png',
+            sizes: '192x192',
+            type: 'image/png'
+          },
+          {
+            src: 'https://fastynic.com/assets/fasty_logo_white-BL5_-Dqk.png',
+            sizes: '512x512',
+            type: 'image/png'
+          }
+        ]
+      }
+    })
+  ]
 })
