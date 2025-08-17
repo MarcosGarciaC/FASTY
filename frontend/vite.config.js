@@ -7,8 +7,6 @@ export default defineConfig({
     react(),
     VitePWA({
       strategies: 'injectManifest',
-      srcDir: 'src',        // donde estará tu custom-sw.js
-      filename: 'custom-sw.js',
       registerType: 'autoUpdate',
       manifest: {
         name: 'FASTY',
@@ -21,20 +19,20 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: 'https://fastynic.com/assets/fasty_logo-BL5_-Dqk.png',  // mejor ponerlos en public/
+            src: '/icons/192x192.png',
             sizes: '192x192',
             type: 'image/png'
           },
           {
-            src: 'https://fastynic.com/assets/fasty_logo-BL5_-Dqk.png',
+            src: '/icons/512x512.png',
             sizes: '512x512',
             type: 'image/png'
           }
         ]
       },
       injectManifest: {
-        swSrc: 'src/custom-sw.js',   // 👈 obligatorio para injectManifest
-        swDest: 'custom-sw.js',
+        swSrc: 'src/custom-sw.js',  // Tu archivo service worker
+        swDest: 'custom-sw.js'      // Nombre final en dist/
       }
     })
   ]
