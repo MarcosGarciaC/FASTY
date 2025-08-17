@@ -18,12 +18,12 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: 'https://fastynic.com/assets/fasty_logo_white-BL5_-Dqk.png',
+            src: 'https://fastynic.com/assets/fasty_logo-BL5_-Dqk.png',
             sizes: '192x192',
             type: 'image/png'
           },
           {
-            src: 'https://fastynic.com/assets/fasty_logo_white-BL5_-Dqk.png',
+            src: 'https://fastynic.com/assets/fasty_logo-BL5_-Dqk.png',
             sizes: '512x512',
             type: 'image/png'
           }
