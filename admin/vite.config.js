@@ -11,7 +11,7 @@ export default defineConfig({
         name: 'FASTY admin',
         short_name: 'FASTY adm',
         description: 'Aplicación para cafetines FASTY',
-        theme_color: '#ffffff',
+        theme_color: '#100E09',
         background_color: '#100E09',
         display: 'standalone',
         scope: '/',
