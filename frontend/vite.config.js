@@ -1,12 +1,18 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import { VitePWA } from 'vite-plugin-pwa'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: 'injectManifest', // Cambia a esta estrategia para SW personalizado
+      srcDir: 'src', // Carpeta donde está sw.js (ajusta si es necesario)
+      filename: 'sw.js', // Nombre de tu archivo SW
       registerType: 'autoUpdate',
+      injectManifest: {
+        swDest: 'dist/sw.js', // Opcional: destino del SW compilado
+      },
       manifest: {
         name: 'FASTY',
         short_name: 'FASTY',
@@ -31,4 +37,4 @@ export default defineConfig({
       }
     })
   ]
-})
+});

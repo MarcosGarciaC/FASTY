@@ -4,8 +4,20 @@ import userModel from '../models/userModel.js';
 import cafeteriaModel from '../models/cafetinModel.js';
 import foodModel from '../models/foodModel.js';
 import nodemailer from 'nodemailer';
+import webpush from 'web-push';
 
-// Configuración de Nodemailer (definida una sola vez)
+// Modelo de Suscripción (asegúrate de que esté definido en server.js o en un archivo de modelos)
+const subscriptionSchema = new mongoose.Schema({
+  endpoint: { type: String, required: true, unique: true },
+  keys: {
+    p256dh: { type: String, required: true },
+    auth: { type: String, required: true }
+  },
+  user_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User' } // Opcional para filtrar por usuario
+}, { timestamps: true });
+const Subscription = mongoose.model('Subscription', subscriptionSchema);
+
+// Configuración de Nodemailer
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
@@ -79,6 +91,25 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
   };
 
   await transporter.sendMail(cafeteriaMailOptions);
+
+  // Enviar notificación push a la cafetería
+  const payload = JSON.stringify({
+    title: `📦 Nueva orden recibida - Código ${order.confirmation_code}`,
+    body: `Nueva orden en ${cafeteria.name} por C$${order.total_amount.toFixed(2)}. Confirma en 10 minutos.`,
+    url: `/cafeteria/${cafeteriaId}/orders`
+  });
+
+  const subscriptions = await Subscription.find({ user_id: owner._id }); // Filtra por owner_id si lo implementaste
+  for (const sub of subscriptions) {
+    try {
+      await webpush.sendNotification(sub.toObject(), payload);
+    } catch (err) {
+      if (err.statusCode === 410 || err.statusCode === 404) {
+        await Subscription.deleteOne({ _id: sub._id });
+        console.log('Suscripción eliminada (expirada):', sub.endpoint);
+      }
+    }
+  }
 };
 
 // Crear nueva orden
@@ -287,7 +318,14 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    // Validar transiciones de estado
+    if (status === 'cancelled' && !cancel_reason?.trim()) {
+      await session.abortTransaction();
+      return res.status(400).json({ 
+        success: false, 
+        message: "Se requiere motivo de cancelación" 
+      });
+    }
+
     const order = await orderModel.findById(order_id).session(session);
     if (!order) {
       await session.abortTransaction();
@@ -297,7 +335,6 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    // Restringir transiciones inválidas
     if (status === 'delivered' && !['preparing', 'ready', 'confirmed', 'completed'].includes(order.status)) {
       await session.abortTransaction();
       return res.status(400).json({ 
@@ -306,15 +343,6 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    if (status === 'cancelled' && !cancel_reason?.trim()) {
-      await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "Se requiere motivo de cancelación" 
-      });
-    }
-
-    // Actualizar orden
     const updatedOrder = await orderModel.findByIdAndUpdate(
       order_id,
       {
@@ -347,7 +375,6 @@ export const updateOrderStatus = async (req, res) => {
 
     await session.commitTransaction();
 
-    // Formatear ítems para los correos
     const itemsHtml = updatedOrder.items.map(item => `
       <li style="margin-bottom: 10px;">
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
@@ -356,14 +383,14 @@ export const updateOrderStatus = async (req, res) => {
       </li>
     `).join('');
 
-    // Enviar notificación si se canceló
+    const subscriptions = await Subscription.find({ user_id: updatedOrder.user_id._id });
     if (status === 'cancelled') {
       const mailOptions = {
         from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
         to: updatedOrder.user_id.email,
         subject: `❌ Pedido cancelado - Código ${updatedOrder.confirmation_code}`,
         html: `
-          <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0  Ascent
+          <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
             <h2 style="color: #e74c3c;">Tu pedido ha sido cancelado</h2>
             <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
             <p>Lamentamos informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> ha sido cancelado.</p>
@@ -382,10 +409,24 @@ export const updateOrderStatus = async (req, res) => {
         `
       };
 
-      transporter.sendMail(mailOptions).catch(console.error);
+      await transporter.sendMail(mailOptions);
+
+      const payload = JSON.stringify({
+        title: `❌ Pedido cancelado - Código ${updatedOrder.confirmation_code}`,
+        body: `Tu pedido en ${updatedOrder.cafeteria_id.name} fue cancelado: ${cancel_reason}`,
+        url: '/orders'
+      });
+
+      await Promise.allSettled(subscriptions.map(sub =>
+        webpush.sendNotification(sub.toObject(), payload).catch(err => {
+          if (err.statusCode === 410 || err.statusCode === 404) {
+            Subscription.deleteOne({ _id: sub._id });
+            console.log('Suscripción eliminada (expirada):', sub.endpoint);
+          }
+        })
+      ));
     }
 
-    // Enviar notificación si se marcó como entregada
     if (status === 'delivered') {
       const mailOptions = {
         from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
@@ -412,10 +453,26 @@ export const updateOrderStatus = async (req, res) => {
       };
 
       await transporter.sendMail(mailOptions);
+
+      const payload = JSON.stringify({
+        title: `📦 Pedido entregado - Código ${updatedOrder.confirmation_code}`,
+        body: `Tu pedido en ${updatedOrder.cafeteria_id.name} ha sido entregado.`,
+        url: '/orders'
+      });
+
+      await Promise.allSettled(subscriptions.map(sub =>
+        webpush.sendNotification(sub.toObject(), payload).catch(err => {
+          if (err.statusCode === 410 || err.statusCode === 404) {
+            Subscription.deleteOne({ _id: sub._id });
+            console.log('Suscripción eliminada (expirada):', sub.endpoint);
+          }
+        })
+      ));
     }
 
-    // Enviar notificación si se completó
-   /* if (status === 'completed') {
+    // Para el estado 'completed' (descomenta si lo necesitas)
+    /*
+    if (status === 'completed') {
       const now = new Date();
       const pickupTime = new Date(updatedOrder.pickup_time);
       const isReadyNow = pickupTime <= now;
@@ -445,7 +502,23 @@ export const updateOrderStatus = async (req, res) => {
       };
 
       await transporter.sendMail(mailOptions);
-    }*/
+
+      const payload = JSON.stringify({
+        title: `✅ Pedido listo - Código ${updatedOrder.confirmation_code}`,
+        body: `Tu pedido en ${updatedOrder.cafeteria_id.name} está listo para recoger.`,
+        url: '/orders'
+      });
+
+      await Promise.allSettled(subscriptions.map(sub =>
+        webpush.sendNotification(sub.toObject(), payload).catch(err => {
+          if (err.statusCode === 410 || err.statusCode === 404) {
+            Subscription.deleteOne({ _id: sub._id });
+            console.log('Suscripción eliminada (expirada):', sub.endpoint);
+          }
+        })
+      ));
+    }
+    */
 
     res.json({
       success: true,
@@ -508,6 +581,115 @@ export const cancelExpiredOrders = async () => {
 
     if (result.modifiedCount > 0) {
       console.log(`Canceladas ${result.modifiedCount} órdenes expiradas`);
+
+      // Obtener órdenes canceladas para enviar notificaciones
+      const cancelledOrders = await orderModel.find({
+        status: 'cancelled',
+        updated_at: { $gte: thresholdTime }
+      })
+      .populate('user_id', 'full_name email role')
+      .populate('cafeteria_id', 'name owner_id')
+      .populate('items.food_id', 'name price')
+      .session(session)
+      .lean();
+
+      for (const order of cancelledOrders) {
+        const owner = await userModel.findById(order.cafeteria_id.owner_id).session(session);
+        const cafeteriaEmail = owner?.email;
+
+        const itemsHtml = order.items.map(item => `
+          <li style="margin-bottom: 10px;">
+            <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
+            Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
+            <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
+          </li>
+        `).join('');
+
+        const userMailOptions = {
+          from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
+          to: order.user_id.email,
+          subject: `❌ Pedido cancelado - Código ${order.confirmation_code}`,
+          html: `
+            <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+              <h2 style="color: #e74c3c;">Tu pedido ha sido cancelado</h2>
+              <p>Hola <strong>${order.user_id.full_name}</strong>,</p>
+              <p>Lamentamos informarte que tu pedido en <strong>${order.cafeteria_id.name}</strong> ha sido cancelado.</p>
+              <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
+                <p><strong>Motivo:</strong> Tiempo de recogida expirado</p>
+                <p><strong>Código del pedido:</strong> ${order.confirmation_code}</p>
+                <p><strong>Total:</strong> C$${order.total_amount.toFixed(2)}</p>
+              </div>
+              <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
+              <ul style="padding-left: 18px;">
+                ${itemsHtml}
+              </ul>
+              <p style="margin-top: 20px;">Puedes realizar un nuevo pedido desde la plataforma cuando desees.</p>
+              <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
+            </div>
+          `
+        };
+
+        const cafeteriaMailOptions = {
+          from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
+          to: cafeteriaEmail,
+          subject: `❌ Orden cancelada - Código ${order.confirmation_code}`,
+          html: `
+            <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+              <h2 style="color: #e74c3c;">Orden Cancelada</h2>
+              <p>Hola <strong>${order.cafeteria_id.name}</strong>,</p>
+              <p>La orden con código <strong>${order.confirmation_code}</strong> ha sido cancelada automáticamente.</p>
+              <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
+                <p><strong>Motivo:</strong> Tiempo de recogida expirado</p>
+                <p><strong>Cliente:</strong> ${order.user_id?.full_name || 'Usuario no disponible'}</p>
+                <p><strong>Rol:</strong> ${getRoleDisplayName(order.user_id?.role) || 'Desconocido'}</p>
+                <p><strong>Código del pedido:</strong> ${order.confirmation_code}</p>
+                <p><strong>Total:</strong> C$${order.total_amount.toFixed(2)}</p>
+              </div>
+              <h3 style="color: #d63031;">📝 Detalles del pedido cancelado:</h3>
+              <ul style="padding-left: 18px;">
+                ${itemsHtml}
+              </ul>
+              <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
+            </div>
+          `
+        };
+
+        const userPayload = JSON.stringify({
+          title: `❌ Pedido cancelado - Código ${order.confirmation_code}`,
+          body: `Tu pedido en ${order.cafeteria_id.name} fue cancelado: Tiempo de recogida expirado.`,
+          url: '/orders'
+        });
+
+        const cafeteriaPayload = JSON.stringify({
+          title: `❌ Orden cancelada - Código ${order.confirmation_code}`,
+          body: `La orden no fue recogida a tiempo.`,
+          url: `/cafeteria/${order.cafeteria_id._id}/orders`
+        });
+
+        const userSubscriptions = await Subscription.find({ user_id: order.user_id._id });
+        const cafeteriaSubscriptions = await Subscription.find({ user_id: owner._id });
+
+        await Promise.allSettled([
+          transporter.sendMail(userMailOptions),
+          transporter.sendMail(cafeteriaMailOptions),
+          ...userSubscriptions.map(sub =>
+            webpush.sendNotification(sub.toObject(), userPayload).catch(err => {
+              if (err.statusCode === 410 || err.statusCode === 404) {
+                Subscription.deleteOne({ _id: sub._id });
+                console.log('Suscripción eliminada (expirada):', sub.endpoint);
+              }
+            })
+          ),
+          ...cafeteriaSubscriptions.map(sub =>
+            webpush.sendNotification(sub.toObject(), cafeteriaPayload).catch(err => {
+              if (err.statusCode === 410 || err.statusCode === 404) {
+                Subscription.deleteOne({ _id: sub._id });
+                console.log('Suscripción eliminada (expirada):', sub.endpoint);
+              }
+            })
+          )
+        ]);
+      }
     }
 
     await session.commitTransaction();
@@ -621,10 +803,41 @@ export const cancelUnconfirmedOrders = async () => {
         `
       };
 
-      await Promise.all([
+      const userPayload = JSON.stringify({
+        title: `❌ Pedido cancelado - Código ${populatedOrder.confirmation_code}`,
+        body: `Tu pedido en ${populatedOrder.cafeteria_id.name} fue cancelado: No confirmado a tiempo.`,
+        url: '/orders'
+      });
+
+      const cafeteriaPayload = JSON.stringify({
+        title: `❌ Orden cancelada - Código ${populatedOrder.confirmation_code}`,
+        body: `La orden no fue confirmada a tiempo.`,
+        url: `/cafeteria/${populatedOrder.cafeteria_id._id}/orders`
+      });
+
+      const userSubscriptions = await Subscription.find({ user_id: populatedOrder.user_id._id });
+      const cafeteriaSubscriptions = await Subscription.find({ user_id: owner._id });
+
+      await Promise.allSettled([
         transporter.sendMail(userMailOptions),
-        transporter.sendMail(cafeteriaMailOptions)
-      ]).catch(console.error);
+        transporter.sendMail(cafeteriaMailOptions),
+        ...userSubscriptions.map(sub =>
+          webpush.sendNotification(sub.toObject(), userPayload).catch(err => {
+            if (err.statusCode === 410 || err.statusCode === 404) {
+              Subscription.deleteOne({ _id: sub._id });
+              console.log('Suscripción eliminada (expirada):', sub.endpoint);
+            }
+          })
+        ),
+        ...cafeteriaSubscriptions.map(sub =>
+          webpush.sendNotification(sub.toObject(), cafeteriaPayload).catch(err => {
+            if (err.statusCode === 410 || err.statusCode === 404) {
+              Subscription.deleteOne({ _id: sub._id });
+              console.log('Suscripción eliminada (expirada):', sub.endpoint);
+            }
+          })
+        )
+      ]);
     }
 
     await session.commitTransaction();
@@ -700,6 +913,7 @@ export const updateOrderConfirmation = async (req, res) => {
     }
 
     let updatedOrder;
+    const userSubscriptions = await Subscription.find({ user_id: order.user_id });
     if (order_confirmation === 'accepted') {
       updatedOrder = await orderModel.findByIdAndUpdate(
         order_id,
@@ -749,6 +963,20 @@ export const updateOrderConfirmation = async (req, res) => {
 
       await transporter.sendMail(userMailOptions);
 
+      const payload = JSON.stringify({
+        title: `✅ Pedido aceptado - Código ${updatedOrder.confirmation_code}`,
+        body: `Tu pedido en ${updatedOrder.cafeteria_id.name} está siendo preparado.`,
+        url: '/orders'
+      });
+
+      await Promise.allSettled(userSubscriptions.map(sub =>
+        webpush.sendNotification(sub.toObject(), payload).catch(err => {
+          if (err.statusCode === 410 || err.statusCode === 404) {
+            Subscription.deleteOne({ _id: sub._id });
+            console.log('Suscripción eliminada (expirada):', sub.endpoint);
+          }
+        })
+      ));
     } else {
       for (const item of order.items) {
         await foodModel.findByIdAndUpdate(
@@ -806,6 +1034,21 @@ export const updateOrderConfirmation = async (req, res) => {
       };
 
       await transporter.sendMail(userMailOptions);
+
+      const payload = JSON.stringify({
+        title: `❌ Pedido rechazado - Código ${updatedOrder.confirmation_code}`,
+        body: `Tu pedido en ${updatedOrder.cafeteria_id.name} fue rechazado: ${reject_reason}`,
+        url: '/orders'
+      });
+
+      await Promise.allSettled(userSubscriptions.map(sub =>
+        webpush.sendNotification(sub.toObject(), payload).catch(err => {
+          if (err.statusCode === 410 || err.statusCode === 404) {
+            Subscription.deleteOne({ _id: sub._id });
+            console.log('Suscripción eliminada (expirada):', sub.endpoint);
+          }
+        })
+      ));
     }
 
     await session.commitTransaction();
@@ -979,9 +1222,40 @@ export const cancelOrder = async (req, res) => {
       `
     };
 
-    await Promise.all([
+    const userPayload = JSON.stringify({
+      title: `❌ Pedido cancelado - Código ${updatedOrder.confirmation_code}`,
+      body: `Tu pedido en ${updatedOrder.cafeteria_id.name} fue cancelado: ${cancel_reason}`,
+      url: '/orders'
+    });
+
+    const cafeteriaPayload = JSON.stringify({
+      title: `❌ Orden cancelada - Código ${updatedOrder.confirmation_code}`,
+      body: `El usuario canceló la orden: ${cancel_reason}`,
+      url: `/cafeteria/${updatedOrder.cafeteria_id._id}/orders`
+    });
+
+    const userSubscriptions = await Subscription.find({ user_id: updatedOrder.user_id._id });
+    const cafeteriaSubscriptions = await Subscription.find({ user_id: owner._id });
+
+    await Promise.allSettled([
       transporter.sendMail(userMailOptions),
-      transporter.sendMail(cafeteriaMailOptions)
+      transporter.sendMail(cafeteriaMailOptions),
+      ...userSubscriptions.map(sub =>
+        webpush.sendNotification(sub.toObject(), userPayload).catch(err => {
+          if (err.statusCode === 410 || err.statusCode === 404) {
+            Subscription.deleteOne({ _id: sub._id });
+            console.log('Suscripción eliminada (expirada):', sub.endpoint);
+          }
+        })
+      ),
+      ...cafeteriaSubscriptions.map(sub =>
+        webpush.sendNotification(sub.toObject(), cafeteriaPayload).catch(err => {
+          if (err.statusCode === 410 || err.statusCode === 404) {
+            Subscription.deleteOne({ _id: sub._id });
+            console.log('Suscripción eliminada (expirada):', sub.endpoint);
+          }
+        })
+      )
     ]);
 
     res.json({
