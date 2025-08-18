@@ -97,7 +97,6 @@ const LoginPopUp = ({ setShowLogin }) => {
 
           alert("Inicio de sesión exitoso");
           setTimeout(() => {
-            window.location.reload();
           }, 100);
 
           setShowLogin(false);
