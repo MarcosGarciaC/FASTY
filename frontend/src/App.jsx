@@ -1,7 +1,7 @@
 // frontend/src/App.jsx
 import React, { useState, useEffect, useContext } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { AuthContext } from './context/AuthContext'; // 👈 Importar el contexto
+import { AuthContext } from './context/AuthContext'; // 👈 Contexto de autenticación
 
 import Navbar from './components/Navbar/Navbar';
 import Footer from './components/Footer/Footer';
@@ -25,10 +25,11 @@ import TemsOfService from './pages/TemsOfService/TemsOfService';
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
 
-  // 👇 Obtener user desde AuthContext
+  // Obtener user desde AuthContext
   const { auth } = useContext(AuthContext);
   const userId = auth?.user?.user_id || auth?.user?.id || null;
 
+  // Manejo del modal login
   useEffect(() => {
     if (showLogin) {
       document.body.classList.add('login-popup-open');
@@ -37,49 +38,54 @@ const App = () => {
     }
   }, [showLogin]);
 
+  // Registrar Service Worker una sola vez
   useEffect(() => {
-    const registerPushNotifications = async () => {
-      if ('serviceWorker' in navigator && 'PushManager' in window) {
-        try {
-          const registration = await navigator.serviceWorker.register('/sw.js');
-          console.log('✅ Service Worker registrado con scope:', registration.scope);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => console.log('✅ Service Worker registrado:', reg.scope))
+        .catch(err => console.error('❌ Error registrando SW:', err));
+    }
+  }, []);
 
-          const permission = await Notification.requestPermission();
-          if (permission !== 'granted') {
-            console.log('❌ Permiso para notificaciones denegado');
-            return;
-          }
+  // Suscribirse a notificaciones cuando userId esté disponible
+  useEffect(() => {
+    const registerPush = async () => {
+      if (!userId || !('PushManager' in window)) return;
 
-          const subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY),
-          });
+      try {
+        const registration = await navigator.serviceWorker.ready;
 
-          // 👉 Ahora enviamos también el user_id al backend
-          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/subscribe`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ subscription, user_id: userId || null }),
-          });
-
-          if (response.ok) {
-            console.log('✅ Suscripción enviada al backend');
-          } else {
-            console.error('❌ Error al enviar suscripción:', response.statusText);
-          }
-        } catch (error) {
-          console.error('❌ Error en el registro de push notifications:', error);
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          console.log('❌ Permiso de notificaciones denegado');
+          return;
         }
-      } else {
-        console.log('❌ Service Worker o PushManager no soportado en este navegador');
+
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY),
+        });
+
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/subscription/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ subscription, user_id: userId }),
+        });
+
+        if (response.ok) {
+          console.log('✅ Suscripción enviada al backend');
+        } else {
+          console.error('❌ Error al enviar suscripción:', response.statusText);
+        }
+      } catch (err) {
+        console.error('❌ Error en push subscription:', err);
       }
     };
 
-    if (userId) {
-      registerPushNotifications();
-    }
+    registerPush();
   }, [userId]);
 
+  // Helper para convertir clave VAPID a Uint8Array
   const urlBase64ToUint8Array = (base64String) => {
     const padding = '='.repeat((4 - base64String.length % 4) % 4);
     const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
