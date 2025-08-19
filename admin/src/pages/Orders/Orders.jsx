@@ -147,12 +147,12 @@ const Orders = () => {
           prev.map(order =>
             order._id === orderId
               ? {
-                  ...order,
-                  order_confirmation: confirmation,
-                  status: confirmation === 'accepted' ? 'preparing' : 'cancelled',
-                  cancel_reason: confirmation === 'rejected' ? "Orden cancelada" : order.cancel_reason,
-                  updated: true,
-                }
+                ...order,
+                order_confirmation: confirmation,
+                status: confirmation === 'accepted' ? 'preparing' : 'cancelled',
+                cancel_reason: confirmation === 'rejected' ? "Orden cancelada" : order.cancel_reason,
+                updated: true,
+              }
               : order
           ).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         );
@@ -220,22 +220,22 @@ const Orders = () => {
 
     const createdAtStr = createdAt && !isNaN(createdAt)
       ? createdAt.toLocaleString('es-CR', {
-          timeZone: 'America/Costa_Rica',
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        })
+        timeZone: 'America/Costa_Rica',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
       : 'Fecha no disponible';
     const pickupTimeStr = pickupTime && !isNaN(pickupTime)
       ? pickupTime.toLocaleString('es-CR', {
-          timeZone: 'America/Costa_Rica',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        })
+        timeZone: 'America/Costa_Rica',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
       : 'Hora no disponible';
 
     const isAwaitingConfirmation = order.order_confirmation === null && order.status === 'pending';
@@ -301,7 +301,11 @@ const Orders = () => {
               {order.feedback && order.feedback.trim() !== '' && (
                 <div className="order-feedback">
                   <FontAwesomeIcon icon={faInfoCircle} size="xs" />
-                  <span translate="yes"><strong style={{ color: '#e74c3c' }}> Descripción de la Orden:</strong> {order.feedback}</span>
+                  <span translate="yes">
+                    <strong style={{ color: '#e74c3c' }}>Descripción de la Orden:</strong>
+                    <br />
+                    {order.feedback}
+                  </span>                
                 </div>
               )}
             </div>
@@ -398,9 +402,13 @@ const Orders = () => {
                 )}
               </div>
               {order.feedback && order.feedback.trim() !== '' && (
-                <div className="order-feedback">
+                              <div className="order-feedback">
                   <FontAwesomeIcon icon={faInfoCircle} size="xs" />
-                  <span translate="yes"><strong style={{ color: '#e74c3c' }}> Descripción de la Orden:</strong> {order.feedback}</span>
+                  <span translate="yes">
+                    <strong style={{ color: '#e74c3c' }}>Descripción de la Orden:</strong>
+                    <br />
+                    {order.feedback}
+                  </span>                
                 </div>
               )}
               <div className="order-footer">
@@ -505,9 +513,13 @@ const Orders = () => {
                 )}
               </div>
               {order.feedback && order.feedback.trim() !== '' && (
-                <div className="order-feedback">
+                              <div className="order-feedback">
                   <FontAwesomeIcon icon={faInfoCircle} size="xs" />
-                  <span translate="yes"><strong style={{ color: '#e74c3c' }}> Descripción de la Orden:</strong> {order.feedback}</span>
+                  <span translate="yes">
+                    <strong style={{ color: '#e74c3c' }}>Descripción de la Orden:</strong>
+                    <br />
+                    {order.feedback}
+                  </span>                
                 </div>
               )}
               <div className="order-footer">

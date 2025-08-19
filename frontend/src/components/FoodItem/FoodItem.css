@@ -1,3 +1,4 @@
+/* Existing styles for food-item */
 .food-item {
   width: 100%;
   max-width: 600px;
@@ -9,6 +10,27 @@
   gap: 15px;
   background: white;
   position: relative;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Hide food items when modal is open, except the one with the modal */
+body.modal-open .food-item {
+  display: none;
+}
+
+body.modal-open .food-item:has(.bastimento-modal-overlay) {
+  display: flex;
+}
+
+/* Disable pointer events and scrolling on the entire body when modal is open */
+body.modal-open {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Re-enable pointer events for the modal overlay and content */
+body.modal-open .bastimento-modal-overlay {
+  pointer-events: auto;
 }
 
 small {
@@ -19,6 +41,7 @@ small {
 
 .food-item:hover {
   transform: translateY(-5px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .food-item-image {
@@ -40,7 +63,7 @@ small {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0px;
+  gap: 8px;
 }
 
 .food-item-name-rating {
@@ -53,7 +76,7 @@ small {
   margin: 0;
   font-size: 1.2rem;
   font-weight: 600;
-  color: black;
+  color: #333;
 }
 
 .food-item-rating {
@@ -71,7 +94,7 @@ small {
   margin: 0;
   color: #666;
   font-size: 0.95rem;
-  line-height: 1.3;
+  line-height: 1.4;
   flex-grow: 1;
 }
 
@@ -134,6 +157,7 @@ small {
   padding: 3px 8px;
   border-radius: 15px;
   height: 25px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .food-item-counter {
@@ -147,7 +171,7 @@ small {
 .food-item-counter i {
   cursor: pointer;
   font-size: 0.9rem;
-  color: black;
+  color: #333;
   background: white;
   padding: 4px;
   transition: all 0.3s ease;
@@ -155,8 +179,8 @@ small {
 
 .add_minus-icons i:hover,
 .food-item-counter i:hover {
-  background: rgb(210, 209, 209);
-  color: Black;
+  background: #e0e0e0;
+  color: #333;
   border-radius: 8px;
 }
 
@@ -164,7 +188,7 @@ small {
   cursor: not-allowed !important;
   opacity: 0.5;
   background: white;
-  color: black;
+  color: #333;
 }
 
 .add_minus-icons .fa-plus.disabled:hover::after {
@@ -173,7 +197,7 @@ small {
   bottom: 100%;
   right: 0;
   transform: translateX(0);
-  background: black;
+  background: #333;
   color: white;
   padding: 6px 10px;
   border-radius: 4px;
@@ -237,11 +261,171 @@ small {
   opacity: 0.9;
 }
 
+.bastimento-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease-in-out;
+  pointer-events: auto;
+}
+
+.bastimento-modal-content {
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  max-width: 450px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  position: relative;
+  animation: slideUp 0.3s ease-in-out;
+  pointer-events: auto;
+}
+
+.bastimento-modal-content h3 {
+  margin: 0 0 12px;
+  font-size: 1.5rem;
+  color: #333;
+  font-weight: 600;
+  text-align: center;
+}
+
+.bastimento-modal-content p {
+  margin: 0 0 20px;
+  font-size: 1rem;
+  color: #666;
+  text-align: center;
+}
+
+.bastimento-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.bastimento-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #f8f8f8;
+  transition: background 0.2s ease, transform 0.2s ease;
+  cursor: pointer;
+}
+
+.bastimento-option:hover {
+  background: #f0f0f0;
+  transform: translateY(-2px);
+}
+
+.bastimento-option input {
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: #f2b529;
+  cursor: pointer;
+}
+
+.bastimento-label {
+  flex: 1;
+  font-size: 1rem;
+  color: #333;
+  font-weight: 500;
+}
+
+.bastimento-price {
+  font-size: 0.95rem;
+  color: #f2b529;
+  font-weight: 500;
+}
+
+.no-bastimentos {
+  font-size: 1rem;
+  color: #666;
+  text-align: center;
+  padding: 20px;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.modal-confirm-button, .modal-cancel-button {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 25px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.modal-confirm-button {
+  background: #f2b529;
+  color: white;
+}
+
+.modal-confirm-button:hover {
+  background: #e0a322;
+}
+
+.modal-confirm-button:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+.modal-cancel-button {
+  background: #f0f0f0;
+  color: #666;
+}
+
+.modal-cancel-button:hover {
+  background: #e0e0e0;
+}
+
+.modal-close-button {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  color: #666;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.modal-close-button:hover {
+  color: #333;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(50px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
 @media (max-width: 768px) {
   .food-item {
     max-width: 100%;
-    padding: 10px;
-    gap: 10px;
+    padding: 12px;
+    gap: 12px;
   }
 
   .food-item-image {
@@ -251,24 +435,16 @@ small {
   }
 
   .food-item-name {
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: #222;
+    font-size: 1.1rem;
   }
 
   .food-item-desc {
     font-size: 0.9rem;
-    color: #666;
-    line-height: 1.2;
-  }
-
-  .food-item-rating {
-    font-size: 0.75rem;
-    padding: 2px 5px;
+    line-height: 1.3;
   }
 
   .food-item-price {
-    font-size: 0.95rem;
+    font-size: 1rem;
   }
 
   .add_minus-icons i,
@@ -280,11 +456,6 @@ small {
   .item-count {
     font-size: 0.8rem;
     min-width: 14px;
-  }
-
-  .add_minus-icons .fa-plus.disabled:hover::after {
-    font-size: 0.7rem;
-    padding: 5px 8px;
   }
 
   .discount-badge {
@@ -299,13 +470,48 @@ small {
     font-size: 0.65rem;
   }
 
-  .discount-badge small {
-    font-size: 0.5rem;
-  }
-
   .show-more-link {
     font-size: 0.8rem;
-    margin-top: 0.00002rem;
-    margin-bottom: 0.4rem;
+  }
+
+  .bastimento-modal-content {
+    padding: 20px;
+    max-width: 95%;
+  }
+
+  .bastimento-modal-content h3 {
+    font-size: 1.3rem;
+  }
+
+  .bastimento-modal-content p {
+    font-size: 0.95rem;
+  }
+
+  .bastimento-option {
+    padding: 10px 12px;
+  }
+
+  .bastimento-label {
+    font-size: 0.95rem;
+  }
+
+  .bastimento-price {
+    font-size: 0.9rem;
+  }
+
+  .modal-buttons {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-confirm-button, .modal-cancel-button {
+    padding: 10px 20px;
+    font-size: 0.95rem;
+  }
+
+  .modal-close-button {
+    top: 12px;
+    right: 12px;
+    font-size: 1.1rem;
   }
 }

@@ -652,3 +652,13 @@ body {
     justify-content: center;
   }
 }
+
+/* ✅ Nuevo bloque para respetar saltos de línea en feedback */
+.order-feedback {
+  white-space: pre-wrap; /* respeta saltos de línea y espacios */
+  word-wrap: break-word; /* ajusta texto largo */
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}

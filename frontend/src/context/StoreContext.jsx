@@ -15,7 +15,6 @@ const StoreContextProvider = (props) => {
   const [currentCafeteria, setCurrentCafeteria] = useState(() => localStorage.getItem('currentCafeteria') || null);
   const [pricePacking, setPricePacking] = useState(0);
 
-  // Load initial data and cafeteria details
   useEffect(() => {
     async function loadData() {
       await fetchFoodList();
@@ -27,8 +26,6 @@ const StoreContextProvider = (props) => {
         ? JSON.parse(localStorage.getItem("user"))
         : null;
       setUserRole(user?.role || null);
-
-      // Fetch current cafeteria details if set
       if (currentCafeteria) {
         await fetchCafeteriaDetails(currentCafeteria);
       }
@@ -36,7 +33,6 @@ const StoreContextProvider = (props) => {
     loadData();
   }, []);
 
-  // Update cafeteria details when currentCafeteria changes
   useEffect(() => {
     if (currentCafeteria) {
       fetchCafeteriaDetails(currentCafeteria);
@@ -53,83 +49,84 @@ const StoreContextProvider = (props) => {
       if (res.data.success && res.data.data) {
         setPricePacking(res.data.data.price_packing || 0);
       } else {
-        console.error('Failed to fetch cafeteria details:', res.data.message);
         setPricePacking(0);
       }
     } catch (err) {
-      console.error('Error fetching cafeteria details:', err);
       setPricePacking(0);
     }
   };
 
- 
-  const addToCart = (food_id, cafeteria_id) => {
+  const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 0) => {
     const foodInfo = food_list.find((item) => item._id === food_id);
     if (!foodInfo?.is_available) {
       alert("Este producto no está disponible.");
       return;
     }
 
-    const quantityInCart = cartItems[food_id] || 0;
-    if (quantityInCart >= foodInfo.daily_quantity) {
+    // validar que no haya mezcla de cafeterías
+    if (currentCafeteria && currentCafeteria !== cafeteria_id) {
+      alert("¡Configuración inválida! Se detectaron productos de múltiples cafeterías.");
+      return;
+    }
+
+    const currentItem = cartItems[food_id];
+    const newQuantity = (currentItem?.quantity || 0) + 1;
+
+    if (newQuantity > foodInfo.daily_quantity) {
       alert("Ya alcanzaste la cantidad máxima disponible para este producto hoy.");
       return;
     }
 
     setCartItems((prev) => ({
       ...prev,
-      [food_id]: quantityInCart + 1,
+      [food_id]: {
+        quantity: newQuantity,
+        bastimento,
+        cafeteria_id,
+        additional_price
+      }
     }));
 
-    // Update currentCafeteria if this is the first item
-    if (Object.keys(cartItems).length === 0) {
-      setCurrentCafeteria(cafeteria_id);
-    }
+    if (!currentCafeteria) setCurrentCafeteria(cafeteria_id);
 
     setOrderItems((prev) => {
-      const existing = prev.find((item) => item.food_id === food_id);
+      const existing = prev.find((item) => item.food_id === food_id && item.bastimento === bastimento);
       if (existing) {
         return prev.map((item) =>
-          item.food_id === food_id
+          item.food_id === food_id && item.bastimento === bastimento
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
       } else {
-        return [...prev, { food_id, quantity: 1, cafeteria_id }];
+        return [...prev, { food_id, quantity: 1, cafeteria_id, bastimento, additional_price }];
       }
     });
   };
 
-  
-  const removeFromCart = (food_id) => {
-    setCartItems((prev) => {
-      const newQuantity = (prev[food_id] || 0) - 1;
-      if (newQuantity <= 0) {
+  const removeFromCart = (food_id, bastimento = null) => {
+    const currentItem = cartItems[food_id];
+    if (!currentItem) return;
+
+    const newQuantity = currentItem.quantity - 1;
+    if (newQuantity <= 0) {
+      setCartItems((prev) => {
         const newCart = { ...prev };
         delete newCart[food_id];
-        // Reset cafeteria if cart becomes empty
-        if (Object.keys(newCart).length === 0) {
-          setCurrentCafeteria(null); 
-        }
+        if (Object.keys(newCart).length === 0) setCurrentCafeteria(null);
         return newCart;
-      }
-      return { ...prev, [food_id]: newQuantity };
-    });
-
-    setOrderItems((prev) => {
-      const existing = prev.find((item) => item.food_id === food_id);
-      if (!existing) return prev;
-
-      if (existing.quantity === 1) {
-        return prev.filter((item) => item.food_id !== food_id);
-      } else {
-        return prev.map((item) =>
-          item.food_id === food_id
-            ? { ...item, quantity: item.quantity - 1 }
-            : item
-        );
-      }
-    });
+      });
+      setOrderItems((prev) => prev.filter((item) => !(item.food_id === food_id && item.bastimento === bastimento)));
+    } else {
+      setCartItems((prev) => ({
+        ...prev,
+        [food_id]: { ...prev[food_id], quantity: newQuantity }
+      }));
+      setOrderItems((prev) => prev.map((item) =>
+        item.food_id === food_id && item.bastimento === bastimento
+          ? { ...item, quantity: item.quantity - 1 }
+          : item
+      ));
+    }
   };
 
   const clearCart = () => {
@@ -140,35 +137,24 @@ const StoreContextProvider = (props) => {
   };
 
   const getTotalCartAmount = () => {
-  let totalAmount = 0;
-  const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
-  const deliveryType = localStorage.getItem('deliveryType') || 'in'; // Default a 'in' si no está definido
+    let totalAmount = 0;
+    const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
+    const deliveryType = localStorage.getItem('deliveryType') || 'in';
 
-  for (const item in cartItems) {
-    if (cartItems[item] > 0) {
-      let itemInfo = food_list.find((product) => product._id === item);
-      if (itemInfo) {
-        const basePrice =
-          itemInfo.is_discount_available &&
-          typeof itemInfo.discount_percentage === "number" &&
-          itemInfo.discount_percentage > 0 &&
-          itemInfo.discount_percentage <= 100 &&
-          Array.isArray(itemInfo.public_discount_goal) &&
-          userRole &&
-          itemInfo.public_discount_goal.includes(userRole)
-            ? itemInfo.price * (1 - itemInfo.discount_percentage / 100)
-            : itemInfo.price;
+    for (const itemId in cartItems) {
+      const entry = cartItems[itemId];
+      const foodInfo = food_list.find((product) => product._id === itemId);
+      if (!foodInfo) continue;
 
-        // Add packing cost only if deliveryType is 'out' and category applies
-        const packingCost = deliveryType === 'out' && applicableCategories.includes(itemInfo.category)
-          ? pricePacking * cartItems[item]
-          : 0;
-        totalAmount += (basePrice * cartItems[item]) + packingCost;
-      }
+      const basePrice = foodInfo.price + (entry.additional_price || 0);
+      const packingCost = deliveryType === 'out' && applicableCategories.includes(foodInfo.category)
+        ? pricePacking * entry.quantity
+        : 0;
+
+      totalAmount += basePrice * entry.quantity + packingCost;
     }
-  }
-  return totalAmount;
-};
+    return totalAmount;
+  };
 
   const fetchFoodList = async () => {
     const response = await axios.get(`${url}/api/food/list`);

@@ -88,7 +88,7 @@ const Cart = () => {
 
   // Verificar consistencia al cargar/modificar el carrito
   useEffect(() => {
-    const itemsInCart = food_list.filter(item => cartItems[item._id] > 0);
+    const itemsInCart = food_list.filter(item => cartItems[item._id]?.quantity > 0);
     
     if (itemsInCart.length === 0) {
       setCurrentCafeteria(null);
@@ -130,7 +130,7 @@ const Cart = () => {
     const maxPreparationTime = food_list.length > 0
       ? Math.max(
           ...food_list
-            .filter((item) => cartItems[item._id] > 0)
+            .filter((item) => cartItems[item._id]?.quantity > 0)
             .map((item) => item.preparation_time || 0),
           15
         )
@@ -145,6 +145,14 @@ const Cart = () => {
   const [feedback, setFeedback] = useState('');
   const [rating, setRating] = useState(0);
   const [validationError, setValidationError] = useState('');
+
+  // Generate bastimento notes
+  const generateBastimentoNotes = () => {
+    const itemsWithBastimento = food_list
+      .filter(item => cartItems[item._id]?.quantity > 0 && cartItems[item._id].bastimento)
+      .map((item, index) => `item ${index + 1}: Bastimento ${cartItems[item._id].bastimento}`);
+    return itemsWithBastimento.length > 0 ? itemsWithBastimento.join('\n') : 'Ningún bastimento seleccionado';
+  };
 
   const getExtraProducts = () => {
     if (!currentCafeteria || !food_list) return [];
@@ -194,7 +202,7 @@ const Cart = () => {
     const maxPreparationTime = food_list.length > 0
       ? Math.max(
           ...food_list
-            .filter((item) => cartItems[item._id] > 0)
+            .filter((item) => cartItems[item._id]?.quantity > 0)
             .map((item) => item.preparation_time || 0),
           15
         )
@@ -209,6 +217,11 @@ const Cart = () => {
   };
 
   const getDiscountedPrice = (item) => {
+    let basePrice = item.price;
+    // Include bastimento price if it exists
+    const bastimentoPrice = cartItems[item._id]?.bastimentoPrice || 0;
+    basePrice += bastimentoPrice;
+
     if (
       item.is_discount_available &&
       typeof item.discount_percentage === 'number' &&
@@ -218,15 +231,25 @@ const Cart = () => {
       userRole &&
       item.public_discount_goal.includes(userRole)
     ) {
-      return item.price * (1 - item.discount_percentage / 100);
+      return basePrice * (1 - item.discount_percentage / 100);
     }
-    return item.price;
+    return basePrice;
   };
 
   const handleProceedToCheckout = () => {
     if (!validatePickupTime(pickupTime)) return;
     
-    localStorage.setItem('orderFeedback', feedback);
+    // Concatenate bastimento notes and user feedback
+    const bastimentoNotes = generateBastimentoNotes();
+    const combinedFeedback = bastimentoNotes === 'Ningún bastimento seleccionado' && feedback === ''
+      ? ''
+      : bastimentoNotes === 'Ningún bastimento seleccionado'
+      ? feedback
+      : feedback
+      ? `${bastimentoNotes}\n\n${feedback}`
+      : bastimentoNotes;
+    
+    localStorage.setItem('orderFeedback', combinedFeedback);
     localStorage.setItem('orderRating', rating.toString());
     localStorage.setItem('pickupTime', pickupTime.toISOString());
     navigate('/order');
@@ -259,16 +282,16 @@ const Cart = () => {
 
   const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
   const packingCost = deliveryType === 'out' ? food_list.reduce((sum, item) => {
-    if (cartItems[item._id] > 0 && applicableCategories.includes(item.category)) {
-      return sum + pricePacking * cartItems[item._id];
+    if (cartItems[item._id]?.quantity > 0 && applicableCategories.includes(item.category)) {
+      return sum + pricePacking * cartItems[item._id].quantity;
     }
     return sum;
   }, 0) : 0;
 
   const baseSubtotal = food_list.reduce((sum, item) => {
-    if (cartItems[item._id] > 0) {
+    if (cartItems[item._id]?.quantity > 0) {
       const finalPrice = getDiscountedPrice(item);
-      return sum + finalPrice * cartItems[item._id];
+      return sum + finalPrice * cartItems[item._id].quantity;
     }
     return sum;
   }, 0);
@@ -315,19 +338,30 @@ const Cart = () => {
           <hr />
           <div className="cart-items-list">
             {food_list.map((item) => {
-              if (cartItems[item._id] > 0) {
+              if (cartItems[item._id]?.quantity > 0) {
                 const finalPrice = getDiscountedPrice(item);
+                const bastimentoName = cartItems[item._id].bastimento;
                 return (
                   <div key={item._id} className='cart-items-item'>
-                    <p className='cart-item-name'>{item.name}</p>
+                    <div className='cart-item-name'>
+                      <p>{item.name}</p>
+                      {bastimentoName && (
+                        <p className='cart-item-bastimento'>
+                          Bastimento: {bastimentoName}
+                          {cartItems[item._id].bastimentoPrice > 0 && (
+                            <span> (+<span className="currency-symbol" translate="no">&#67;&#36;</span>{cartItems[item._id].bastimentoPrice.toFixed(2)})</span>
+                          )}
+                        </p>
+                      )}
+                    </div>
                     <div className="price-container" translate="no">
                       <span className="current-price">
                         <span className="currency-symbol" translate="no">&#67;&#36;</span>{finalPrice.toFixed(2)}
                       </span>
                     </div>
-                    <p className='cart-item-quantity'>{cartItems[item._id]}</p>
+                    <p className='cart-item-quantity'>{cartItems[item._id].quantity}</p>
                     <p className='cart-item-total' translate="no">
-                      <span className="currency-symbol" translate="no">&#67;&#36;</span>{(finalPrice * cartItems[item._id]).toFixed(2)}
+                      <span className="currency-symbol" translate="no">&#67;&#36;</span>{(finalPrice * cartItems[item._id].quantity).toFixed(2)}
                     </p>
                     <p onClick={() => removeFromCart(item._id)} className='cross'>×</p>
                   </div>
@@ -403,11 +437,11 @@ const Cart = () => {
                 <p>Subtotal</p>
                 <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{subtotal.toFixed(2)}</p>
               </div>
-              {deliveryType==="out" && (
-              <div className="cart-total-details">
-                <p>Costo por Empaque</p>
-                <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{packingCost.toFixed(2)}</p>
-              </div>
+              {deliveryType === "out" && (
+                <div className="cart-total-details">
+                  <p>Costo por Empaque</p>
+                  <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{packingCost.toFixed(2)}</p>
+                </div>
               )}
               <hr />
               <div className="cart-total-details" translate="no">
@@ -471,12 +505,14 @@ const Cart = () => {
               </div>
 
               <div className="feedback">
-                <label htmlFor="feedback">Notas para el producto (opcional):</label>
+                <label>Bastimentos Seleccionados:</label>
+                <div className="bastimento-notes">{generateBastimentoNotes()}</div>
+                <label htmlFor="feedback">Notas Adicionales (opcional):</label>
                 <textarea
                   id="feedback"
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
-                  placeholder="Escribe tus notas especiales para el producto..."
+                  placeholder="Escribe tus notas adicionales para el producto..."
                   rows="3"
                 />
               </div>
