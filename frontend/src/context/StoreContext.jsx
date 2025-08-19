@@ -63,13 +63,13 @@ const StoreContextProvider = (props) => {
       return;
     }
 
-    // validar que no haya mezcla de cafeterías
     if (currentCafeteria && currentCafeteria !== cafeteria_id) {
       alert("¡Configuración inválida! Se detectaron productos de múltiples cafeterías.");
       return;
     }
 
-    const currentItem = cartItems[food_id];
+    const key = `${food_id}:${bastimento || 'none'}`;
+    const currentItem = cartItems[key];
     const newQuantity = (currentItem?.quantity || 0) + 1;
 
     if (newQuantity > foodInfo.daily_quantity) {
@@ -79,7 +79,8 @@ const StoreContextProvider = (props) => {
 
     setCartItems((prev) => ({
       ...prev,
-      [food_id]: {
+      [key]: {
+        food_id,
         quantity: newQuantity,
         bastimento,
         cafeteria_id,
@@ -104,14 +105,15 @@ const StoreContextProvider = (props) => {
   };
 
   const removeFromCart = (food_id, bastimento = null) => {
-    const currentItem = cartItems[food_id];
+    const key = `${food_id}:${bastimento || 'none'}`;
+    const currentItem = cartItems[key];
     if (!currentItem) return;
 
     const newQuantity = currentItem.quantity - 1;
     if (newQuantity <= 0) {
       setCartItems((prev) => {
         const newCart = { ...prev };
-        delete newCart[food_id];
+        delete newCart[key];
         if (Object.keys(newCart).length === 0) setCurrentCafeteria(null);
         return newCart;
       });
@@ -119,7 +121,7 @@ const StoreContextProvider = (props) => {
     } else {
       setCartItems((prev) => ({
         ...prev,
-        [food_id]: { ...prev[food_id], quantity: newQuantity }
+        [key]: { ...prev[key], quantity: newQuantity }
       }));
       setOrderItems((prev) => prev.map((item) =>
         item.food_id === food_id && item.bastimento === bastimento
@@ -141,9 +143,9 @@ const StoreContextProvider = (props) => {
     const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
     const deliveryType = localStorage.getItem('deliveryType') || 'in';
 
-    for (const itemId in cartItems) {
-      const entry = cartItems[itemId];
-      const foodInfo = food_list.find((product) => product._id === itemId);
+    for (const key in cartItems) {
+      const entry = cartItems[key];
+      const foodInfo = food_list.find((product) => product._id === entry.food_id);
       if (!foodInfo) continue;
 
       const basePrice = foodInfo.price + (entry.additional_price || 0);
