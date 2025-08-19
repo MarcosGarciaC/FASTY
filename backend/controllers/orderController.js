@@ -904,15 +904,6 @@ export const updateOrderConfirmation = async (req, res) => {
       });
     }
 
-    const timeSinceCreation = Date.now() - order.created_at.getTime();
-    if (timeSinceCreation > 10 * 60 * 1000) {
-      await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "El tiempo para confirmar ha expirado" 
-      });
-    }
-
     let updatedOrder;
     const userSubscriptions = await Subscription.find({ user_id: order.user_id });
     if (order_confirmation === 'accepted') {
