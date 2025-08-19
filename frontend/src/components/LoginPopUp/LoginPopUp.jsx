@@ -13,6 +13,7 @@ const LoginPopUp = ({ setShowLogin }) => {
   const navigate = useNavigate();
 
   const [currState, setCurrState] = useState("Login");
+  const [isLoading, setIsLoading] = useState(false); // Nuevo estado para controlar la carga
   const [data, setData] = useState({
     email: "",
     password: "",
@@ -69,6 +70,8 @@ const LoginPopUp = ({ setShowLogin }) => {
       return;
     }
 
+    setIsLoading(true); // Activar estado de carga
+
     let newUrl = url;
     if (currState === "Login") {
       newUrl += "/api/user/login";
@@ -103,14 +106,26 @@ const LoginPopUp = ({ setShowLogin }) => {
           setShowLogin(false);
         } else {
           alert("✅ Registro exitoso. Revisa tu correo para confirmar tu cuenta antes de iniciar sesión.");
-          setCurrState("Login");
+          setShowLogin(false);
+          navigate('/verify-user');
         }
       } else {
-        alert(response.data.message);
+        // Verificar si el mensaje indica que el usuario no está verificado
+        if (response.data.message === "Debes confirmar tu correo para iniciar sesión") {
+          alert("Por favor, verifica tu correo electrónico para activar tu cuenta.");
+          setTimeout(() => {
+            setShowLogin(false);
+            navigate('/verify-user');
+          }, 1000);
+        } else {
+          alert(response.data.message);
+        }
       }
     } catch (error) {
       alert("Error al iniciar sesión o registrarse.");
       console.error(error);
+    } finally {
+      setIsLoading(false); // Desactivar estado de carga
     }
   };
 
@@ -278,8 +293,8 @@ const LoginPopUp = ({ setShowLogin }) => {
           )}
         </div>
 
-        <button type="submit" className="login-button">
-          {currState === "Sign Up" ? "Regístrarse" : "Iniciar sesión"}
+        <button type="submit" className="login-button" disabled={isLoading}>
+          {isLoading ? "Cargando..." : currState === "Sign Up" ? "Regístrarse" : "Iniciar sesión"}
         </button>
 
         <p className="signup-prompt">
