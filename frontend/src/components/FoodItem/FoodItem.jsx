@@ -31,8 +31,14 @@ const FoodItem = ({
 
   const foodInfo = food_list.find(item => item._id === id);
   const isAvailable = foodInfo?.is_available;
-  const remainingQty = foodInfo?.daily_quantity - (cartItems[id]?.quantity || 0);
   const bastimentos = foodInfo?.bastimentos || [];
+
+  // 🔹 Cantidad total de este producto en el carrito (sumando todos los bastimentos)
+  const totalQuantity = Object.keys(cartItems)
+    .filter(key => key.startsWith(id + ":"))
+    .reduce((sum, key) => sum + (cartItems[key]?.quantity || 0), 0);
+
+  const remainingQty = foodInfo?.daily_quantity - totalQuantity;
 
   const hasDiscount = discount && discount.amount && discount.targets;
   const userRole = auth?.user?.role;
@@ -146,7 +152,7 @@ const FoodItem = ({
           <p className='no-image'>No image available</p>
         )}
         <div className='add_minus-icons'>
-          {!cartItems[id] ? (
+          {totalQuantity === 0 ? (
             <i
               className={`fa-solid fa-plus ${isDisabled ? 'disabled' : ''}`}
               onClick={handleAdd}
@@ -168,8 +174,11 @@ const FoodItem = ({
             ></i>
           ) : (
             <div className='food-item-counter'>
-              <i className="fa-solid fa-minus" onClick={() => removeFromCart(id)}></i>
-              <p className='item-count'>{cartItems[id]?.quantity || 0}</p>
+              <i
+                className="fa-solid fa-minus"
+                onClick={() => removeFromCart(id)}
+              ></i>
+              <p className='item-count'>{totalQuantity}</p>
               <i
                 className={`fa-solid fa-plus ${isDisabled ? 'disabled' : ''}`}
                 onClick={handleAdd}
