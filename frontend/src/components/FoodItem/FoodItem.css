@@ -168,7 +168,7 @@ small {
 }
 
 .add_minus-icons .fa-plus.disabled:hover::after {
-  content: "Item no disponible por el momento";
+  content: "No agregable";
   position: absolute;
   bottom: 100%;
   right: 0;
