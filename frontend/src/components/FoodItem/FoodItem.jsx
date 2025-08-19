@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useRef, useEffect } from 'react';
 import './FoodItem.css';
 import "https://kit.fontawesome.com/ce8be9cf0b.js";
 import { StoreContext } from '../../context/StoreContext';
@@ -19,6 +19,8 @@ const FoodItem = ({
   const { cartItems, addToCart, removeFromCart, food_list, orderItems } = useContext(StoreContext);
   const { auth } = useContext(AuthContext);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showToggleButton, setShowToggleButton] = useState(false);
+  const descriptionRef = useRef(null);
 
   const currentCafeteriaId = orderItems.length > 0 ? orderItems[0].cafeteria_id : null;
   const isOtherCafeteria = currentCafeteriaId && currentCafeteriaId !== cafeteria_id;
@@ -34,6 +36,70 @@ const FoodItem = ({
 
   // Deshabilitar si: otro cafetín, no disponible, sin stock o cafetín cerrado
   const isDisabled = isOtherCafeteria || !isAvailable || remainingQty <= 0 || !isCafeteriaOpen;
+
+  
+  useEffect(() => {
+  const checkOverflow = () => {
+    if (descriptionRef.current && description) {
+      const element = descriptionRef.current;
+      
+      const temp = document.createElement('div');
+      temp.style.cssText = getComputedStyle(element).cssText;
+      temp.style.height = 'auto';
+      temp.style.maxHeight = 'none';
+      temp.style.webkitLineClamp = 'unset';
+      temp.style.overflow = 'visible';
+      temp.style.display = 'block';
+      temp.style.position = 'absolute';
+      temp.style.visibility = 'hidden';
+      temp.style.width = element.offsetWidth + 'px';
+      temp.textContent = description;
+      
+      document.body.appendChild(temp);
+      const fullHeight = temp.offsetHeight;
+      document.body.removeChild(temp);
+      
+      const originalStyle = {
+        webkitLineClamp: element.style.webkitLineClamp,
+        overflow: element.style.overflow,
+        display: element.style.display
+      };
+      
+      element.style.display = '-webkit-box';
+      element.style.webkitLineClamp = '2';
+      element.style.overflow = 'hidden';
+      
+      const truncatedHeight = element.offsetHeight;
+      
+      if (isExpanded) {
+        element.style.webkitLineClamp = originalStyle.webkitLineClamp || 'unset';
+        element.style.overflow = originalStyle.overflow || 'visible';
+        element.style.display = originalStyle.display || 'block';
+      }
+      
+      const computedStyle = getComputedStyle(element);
+      const lineHeight = parseFloat(computedStyle.lineHeight) || parseFloat(computedStyle.fontSize) * 1.4;
+      const heightDifference = fullHeight - truncatedHeight;
+      const minimumDifference = lineHeight; // Requiere al menos una línea completa de diferencia
+
+      // Mostrar el botón si hay suficiente diferencia o si está expandido
+      setShowToggleButton(heightDifference > minimumDifference || isExpanded);
+    }
+  };
+
+    const timeoutId = setTimeout(checkOverflow, 10);
+    
+    const handleResize = () => {
+      setTimeout(checkOverflow, 100);
+    };
+    
+    window.addEventListener('resize', handleResize);
+    
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [description, isExpanded]);
 
   return (
     <div className='food-item'>
@@ -94,10 +160,13 @@ const FoodItem = ({
             )}
           </h3>
         </div>
-        <p className={`food-item-desc ${!isExpanded ? 'food-item-desc-truncated' : ''}`}>
+        <p 
+          ref={descriptionRef}
+          className={`food-item-desc ${!isExpanded ? 'food-item-desc-truncated' : ''}`}
+        >
           {description}
         </p>
-        {description.length > 100 && (
+        {showToggleButton && (
           <button
             className="show-more-link"
             onClick={() => setIsExpanded(!isExpanded)}

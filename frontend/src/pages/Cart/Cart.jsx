@@ -152,7 +152,8 @@ const Cart = () => {
     return food_list.filter(item => {
       const isSameCafeteria = item.cafeteria_id === currentCafeteria;
       const isAvailable = item.is_available === true;
-      return isSameCafeteria && isAvailable;
+      const isValidCategory = item.category === "Bebida" || item.category === "Otros";
+      return isSameCafeteria && isAvailable && isValidCategory;
     });
   };
 

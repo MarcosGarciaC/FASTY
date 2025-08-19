@@ -62,6 +62,7 @@ const StoreContextProvider = (props) => {
     }
   };
 
+ 
   const addToCart = (food_id, cafeteria_id) => {
     const foodInfo = food_list.find((item) => item._id === food_id);
     if (!foodInfo?.is_available) {
@@ -99,6 +100,7 @@ const StoreContextProvider = (props) => {
     });
   };
 
+  
   const removeFromCart = (food_id) => {
     setCartItems((prev) => {
       const newQuantity = (prev[food_id] || 0) - 1;
