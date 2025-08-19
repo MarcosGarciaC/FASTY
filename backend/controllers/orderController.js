@@ -85,6 +85,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
           ${itemsHtml}
         </ul>
         <p style="margin-top: 20px;">Por favor, confirma esta orden (acepta o rechaza) en los próximos 10 minutos para evitar cancelación automática.</p>
+        <p style="margin-top: 20px;">Gestiona esta orden desde tu panel de administración: <a href="https://adminslot.netlify.app/login" style="color: #0984e3; text-decoration: underline;">Inicia sesión aquí</a></p>
         <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este mensaje fue enviado automáticamente por FASTY.</p>
       </div>
     `
