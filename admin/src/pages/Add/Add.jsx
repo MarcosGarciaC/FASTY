@@ -22,7 +22,8 @@ const Add = ({ url }) => {
     daily_quantity: '',
     cafeteria_id: '',
     is_menu_of_the_day: false,
-    available_days: []
+    available_days: [],
+    bastimentos: [{ name: '', additional_price: '' }],
   });
   const [errors, setErrors] = useState({});
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -75,7 +76,6 @@ const Add = ({ url }) => {
       const ctx = canvas.getContext('2d');
       const { width, height, x, y } = croppedAreaPixels;
 
-      // Ensure square output
       const size = Math.min(width, height);
       canvas.width = size;
       canvas.height = size;
@@ -137,7 +137,7 @@ const Add = ({ url }) => {
       newErrors.price = 'Price must be a positive number';
     }
 
-    const validCategories = ['Desayuno','Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo', 'Otros'];
+    const validCategories = ['Desayuno', 'Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo', 'Otros'];
     if (!validCategories.includes(data.category)) {
       newErrors.category = 'Invalid category selected';
     }
@@ -168,24 +168,67 @@ const Add = ({ url }) => {
       newErrors.available_days = 'Select at least one day for menu of the day';
     }
 
+    // Validate bastimentos
+    data.bastimentos.forEach((bastimento, index) => {
+      if (bastimento.name.trim()) {
+        if (bastimento.name.length < 2 || bastimento.name.length > 50) {
+          newErrors[`bastimento_name_${index}`] = 'Bastimento name must be between 2 and 50 characters';
+        }
+        const additionalPrice = Number(bastimento.additional_price);
+        if (bastimento.additional_price && (isNaN(additionalPrice) || additionalPrice < 0)) {
+          newErrors[`bastimento_price_${index}`] = 'Additional price must be a positive number';
+        }
+      }
+    });
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const onChangeHandler = (event) => {
+  const onChangeHandler = (event, index) => {
     const { name, value, type, checked } = event.target;
     if (name === 'available_days') {
       const days = data.available_days.includes(value)
         ? data.available_days.filter(day => day !== value)
         : [...data.available_days, value];
       setData((prev) => ({ ...prev, available_days: days }));
+    } else if (name.startsWith('bastimento_')) {
+      const [, field, idx] = name.split('_');
+      const newBastimentos = [...data.bastimentos];
+      newBastimentos[index] = {
+        ...newBastimentos[index],
+        [field]: value,
+      };
+      setData((prev) => ({ ...prev, bastimentos: newBastimentos }));
+      setErrors((prev) => ({ ...prev, [`bastimento_${field}_${index}`]: '' }));
+      // Add new bastimento field if the last one has a name
+      if (index === data.bastimentos.length - 1 && newBastimentos[index].name.trim()) {
+        setData((prev) => ({
+          ...prev,
+          bastimentos: [...newBastimentos, { name: '', additional_price: '' }],
+        }));
+      }
     } else {
       setData((prev) => ({
         ...prev,
         [name]: type === 'checkbox' ? checked : value,
       }));
+      setErrors((prev) => ({ ...prev, [name]: '' }));
     }
-    setErrors((prev) => ({ ...prev, [name]: '' }));
+  };
+
+  const removeBastimento = (index) => {
+    if (data.bastimentos.length > 1) {
+      const newBastimentos = data.bastimentos.filter((_, i) => i !== index);
+      setData((prev) => ({ ...prev, bastimentos: newBastimentos }));
+      // Clear errors for removed bastimento
+      setErrors((prev) => {
+        const newErrors = { ...prev };
+        delete newErrors[`bastimento_name_${index}`];
+        delete newErrors[`bastimento_price_${index}`];
+        return newErrors;
+      });
+    }
   };
 
   const onImageChange = (e) => {
@@ -217,6 +260,14 @@ const Add = ({ url }) => {
     formData.append('cafeteria_id', data.cafeteria_id);
     formData.append('is_menu_of_the_day', data.is_menu_of_the_day);
     formData.append('available_days', data.is_menu_of_the_day ? data.available_days.join(',') : '');
+    // Only include non-empty bastimentos
+    const validBastimentos = data.bastimentos
+      .filter((b) => b.name.trim())
+      .map((b) => ({
+        name: b.name,
+        additional_price: Number(b.additional_price) || 0,
+      }));
+    formData.append('bastimentos', JSON.stringify(validBastimentos));
 
     if (croppedImage) {
       formData.append('image', croppedImage);
@@ -237,6 +288,7 @@ const Add = ({ url }) => {
           cafeteria_id: data.cafeteria_id,
           is_menu_of_the_day: false,
           available_days: [],
+          bastimentos: [{ name: '', additional_price: '' }],
         });
         setImage(null);
         setCroppedImage(null);
@@ -337,28 +389,27 @@ const Add = ({ url }) => {
         <div className="form-row">
           <div className="form-group">
             <label className="form-label" translate="yes">Categoría</label>
-            <select 
-              onChange={onChangeHandler} 
-              value={data.category} 
+            <select
+              onChange={onChangeHandler}
+              value={data.category}
               name="category"
               className={`form-select ${errors.category ? 'input-error' : ''}`}
             >
-              <option value="Desayuno" translate='yes'>Desayuno</option>
+              <option value="Desayuno" translate="yes">Desayuno</option>
               <option value="Almuerzo" translate="yes">Almuerzo</option>
               <option value="Bebida" translate="yes">Bebida</option>
               <option value="Ensalada" translate="yes">Ensalada</option>
               <option value="Reposteria" translate="yes">Repostería</option>
               <option value="Combo" translate="yes">Combo</option>
               <option value="Otros" translate="yes">Otros</option>
-
             </select>
             {errors.category && <span className="error-message" translate="yes">{errors.category}</span>}
           </div>
           <div className="form-group">
-            <label className="form-label" translate="yes">Precio</label>
+            <label className="form-label" translate="yes">Precio <span className="currency-symbol" translate="no">C$</span>
+              </label>
             <div className="price-input-container" translate="no">
-              <span className="currency-symbol" translate="no">C$</span>
-              <input
+             <input
                 onChange={onChangeHandler}
                 value={data.price}
                 type="number"
@@ -384,6 +435,58 @@ const Add = ({ url }) => {
             translate="yes"
           />
           {errors.ingredients && <span className="error-message" translate="yes">{errors.ingredients}</span>}
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" translate="yes">Bastimentos (opcional)</label>
+          {data.bastimentos.map((bastimento, index) => (
+            <div key={index} className="bastimento-group">
+              Nombre
+              <div className="form-row">
+                <div className="form-group">
+                  <input
+                    onChange={(e) => onChangeHandler(e, index)}
+                    value={bastimento.name}
+                    type="text"
+                    name={`bastimento_name_${index}`}
+                    placeholder="e.g. Salsa adicional"
+                    className={`form-input ${errors[`bastimento_name_${index}`] ? 'input-error' : ''}`}
+                    translate="yes"
+                  />
+                  {errors[`bastimento_name_${index}`] && (
+                    <span className="error-message" translate="yes">{errors[`bastimento_name_${index}`]}</span>
+                  )}
+                </div>
+                {/*<div className="form-group">
+                  <div className="price-input-container" translate="no">
+                    Precio <span className="currency-symbol" translate="no">C$</span>
+                    <input
+                      onChange={(e) => onChangeHandler(e, index)}
+                      value={bastimento.additional_price}
+                      type="number"
+                      name={`bastimento_price_${index}`}
+                      placeholder="e.g. 5"
+                      step="0.01"
+                      className={`form-input ${errors[`bastimento_price_${index}`] ? 'input-error' : ''}`}
+                    />
+                  </div>
+                  {errors[`bastimento_price_${index}`] && (
+                    <span className="error-message" translate="yes">{errors[`bastimento_price_${index}`]}</span>
+                  )}
+                </div>*/}
+              </div>
+              {data.bastimentos.length > 1 && (
+                <button
+                  type="button"
+                  className="remove-bastimento-btn"
+                  onClick={() => removeBastimento(index)}
+                  translate="yes"
+                >
+                  <i className="fas fa-trash"></i>
+                </button>
+              )}
+            </div>
+          ))}
         </div>
 
         <div className="form-row">
@@ -457,8 +560,8 @@ const Add = ({ url }) => {
             <label className="form-label" translate="yes">Días disponibles</label>
             <div className={`days-selection ${isMobile ? 'mobile-view' : ''}`}>
               {['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'].map((day) => (
-                <label 
-                  key={day} 
+                <label
+                  key={day}
                   className={`day-option ${data.available_days.includes(day) ? 'selected' : ''}`}
                   title={day}
                 >
