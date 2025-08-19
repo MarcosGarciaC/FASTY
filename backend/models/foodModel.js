@@ -33,6 +33,14 @@ const foodSchema = new Schema({
     type: [String],
     enum: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
     default: []
+  },
+  bastimentos: {
+    type: [{
+      name: { type: String, required: true },
+      is_available: { type: Boolean, default: true },
+      additional_price: { type: Number, default: 0, min: 0 }
+    }],
+    default: []
   }
 });
 

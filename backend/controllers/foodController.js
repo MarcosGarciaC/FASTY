@@ -59,6 +59,16 @@ const addFood = async (req, res) => {
           : [];
     }
 
+    // Procesar bastimentos
+    let bastimentos = [];
+    if (req.body.bastimentos) {
+      bastimentos = Array.isArray(req.body.bastimentos)
+        ? req.body.bastimentos
+        : typeof req.body.bastimentos === 'string'
+          ? JSON.parse(req.body.bastimentos)
+          : [];
+    }
+
     const food = new foodModel({
       name: req.body.name,
       description: req.body.description,
@@ -74,7 +84,8 @@ const addFood = async (req, res) => {
       public_discount_goal: req.body.public_discount_goal,
       image: imageUrl,
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
-      available_days: availableDays, // Usar el array procesado
+      available_days: availableDays,
+      bastimentos: bastimentos
     });
 
     await food.save();
@@ -153,7 +164,8 @@ const updateFood = async (req, res) => {
         ? req.body.available_days
         : typeof req.body.available_days === 'string'
           ? req.body.available_days.split(',').map(day => day.trim())
-          : []
+          : [],
+      bastimentos: req.body.bastimentos ? JSON.parse(req.body.bastimentos) : []
     };
 
     if (req.file) {
