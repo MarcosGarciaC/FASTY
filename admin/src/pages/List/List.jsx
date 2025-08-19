@@ -9,6 +9,7 @@ const List = ({ url }) => {
   const [formData, setFormData] = useState({});
   const [imageFile, setImageFile] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [errors, setErrors] = useState({});
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const userType = localStorage.getItem("userType");
 
@@ -65,24 +66,99 @@ const List = ({ url }) => {
       ingredients: food.ingredients.join(", "),
       is_available: food.is_available,
       is_menu_of_the_day: food.is_menu_of_the_day,
-      available_days: Array.isArray(food.available_days) ? food.available_days : []
+      available_days: Array.isArray(food.available_days) ? food.available_days : [],
+      bastimentos: food.bastimentos.length > 0 ? food.bastimentos : [{ name: '', additional_price: '' }],
     });
     setImageFile(null);
+    setErrors({});
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setFormData({});
     setImageFile(null);
+    setErrors({});
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.name.trim()) {
+      newErrors.name = 'Name is required';
+    } else if (formData.name.length < 3 || formData.name.length > 100) {
+      newErrors.name = 'Name must be between 3 and 100 characters';
+    }
+
+    if (formData.description.length > 500) {
+      newErrors.description = 'Description must be less than 500 characters';
+    }
+
+    const price = Number(formData.price);
+    if (!formData.price) {
+      newErrors.price = 'Price is required';
+    } else if (isNaN(price) || price <= 0) {
+      newErrors.price = 'Price must be a positive number';
+    }
+
+    const validCategories = ['Desayuno', 'Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo', 'Otros'];
+    if (!validCategories.includes(formData.category)) {
+      newErrors.category = 'Invalid category selected';
+    }
+
+    if (formData.ingredients.length > 300) {
+      newErrors.ingredients = 'Ingredients must be less than 300 characters';
+    }
+
+    const prepTime = Number(formData.preparation_time);
+    if (!formData.preparation_time) {
+      newErrors.preparation_time = 'Preparation time is required';
+    } else if (isNaN(prepTime) || prepTime <= 0 || prepTime > 120) {
+      newErrors.preparation_time = 'Preparation time must be between 1 and 120 minutes';
+    }
+
+    const quantity = Number(formData.daily_quantity);
+    if (!formData.daily_quantity) {
+      newErrors.daily_quantity = 'Daily quantity is required';
+    } else if (isNaN(quantity) || quantity <= 0 || quantity > 1000) {
+      newErrors.daily_quantity = 'Daily quantity must be between 1 and 1000';
+    }
+
+    if (formData.is_menu_of_the_day && formData.available_days.length === 0) {
+      newErrors.available_days = 'Select at least one day for menu of the day';
+    }
+
+    // Validate bastimentos
+    formData.bastimentos.forEach((bastimento, index) => {
+      if (bastimento.name.trim()) {
+        if (bastimento.name.length < 2 || bastimento.name.length > 50) {
+          newErrors[`bastimento_name_${index}`] = 'Bastimento name must be between 2 and 50 characters';
+        }
+      }
+    });
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
   const saveEdit = async () => {
+    if (!validateForm()) {
+      toast.error('Please fix the errors in the form', { toastId: 'form_validation_error' });
+      return;
+    }
+
     try {
       const fd = new FormData();
       fd.append("id", formData._id);
       ["name", "category", "price", "description", "is_available", "preparation_time", "daily_quantity", "is_menu_of_the_day"].forEach(key => fd.append(key, formData[key]));
       fd.append("ingredients", JSON.stringify(formData.ingredients.split(",").map(s => s.trim())));
-      fd.append("available_days", formData.available_days.join(","));
+      fd.append("available_days", formData.is_menu_of_the_day ? formData.available_days.join(",") : "");
+      const validBastimentos = formData.bastimentos
+        .filter((b) => b.name.trim())
+        .map((b) => ({
+          name: b.name,
+          additional_price: Number(b.additional_price) || 0,
+        }));
+      fd.append("bastimentos", JSON.stringify(validBastimentos));
       if (imageFile) fd.append("image", imageFile);
 
       const res = await axios.put(`${url}/api/food/update`, fd, {
@@ -117,7 +193,7 @@ const List = ({ url }) => {
     }
   };
 
-  const handleChange = (e, key) => {
+  const handleChange = (e, key, index) => {
     const { value, type, checked } = e.target;
     if (key === 'price' && value < 0) {
       toast.error("El precio no puede ser negativo", { toastId: 'negative_price_error' });
@@ -130,11 +206,40 @@ const List = ({ url }) => {
         ...prev,
         available_days: selectedDays
       }));
+    } else if (key.startsWith('bastimento_name_')) {
+      const bastimentoIndex = index;
+      const newBastimentos = [...formData.bastimentos];
+      newBastimentos[bastimentoIndex] = {
+        ...newBastimentos[bastimentoIndex],
+        name: value,
+      };
+      setFormData(prev => ({ ...prev, bastimentos: newBastimentos }));
+      setErrors(prev => ({ ...prev, [`bastimento_name_${bastimentoIndex}`]: '' }));
+      // Add new bastimento field if the last one has a name
+      if (bastimentoIndex === formData.bastimentos.length - 1 && newBastimentos[bastimentoIndex].name.trim()) {
+        setFormData(prev => ({
+          ...prev,
+          bastimentos: [...newBastimentos, { name: '', additional_price: '' }],
+        }));
+      }
     } else {
       setFormData(prev => ({
         ...prev,
         [key]: type === 'checkbox' ? checked : value
       }));
+      setErrors(prev => ({ ...prev, [key]: '' }));
+    }
+  };
+
+  const removeBastimento = (index) => {
+    if (formData.bastimentos.length > 1) {
+      const newBastimentos = formData.bastimentos.filter((_, i) => i !== index);
+      setFormData(prev => ({ ...prev, bastimentos: newBastimentos }));
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[`bastimento_name_${index}`];
+        return newErrors;
+      });
     }
   };
 
@@ -197,7 +302,9 @@ const List = ({ url }) => {
                         value={formData.name}
                         onChange={(e) => handleChange(e, 'name')}
                         disabled={userType === 'employee'}
+                        className={`form-input ${errors.name ? 'input-error' : ''}`}
                       />
+                      {errors.name && <span className="error-message" translate="yes">{errors.name}</span>}
                     </div>
                     <div className="form-group">
                       <label translate="yes">Categoría</label>
@@ -205,16 +312,17 @@ const List = ({ url }) => {
                         value={formData.category}
                         onChange={(e) => handleChange(e, 'category')}
                         disabled={userType === 'employee'}
+                        className={`form-select ${errors.category ? 'input-error' : ''}`}
                       >
-                        <option value="Desayuno" translate='yes'>Desayuno</option>
+                        <option value="Desayuno" translate="yes">Desayuno</option>
                         <option value="Almuerzo" translate="yes">Almuerzo</option>
                         <option value="Bebida" translate="yes">Bebida</option>
                         <option value="Ensalada" translate="yes">Ensalada</option>
                         <option value="Reposteria" translate="yes">Reposteria</option>
                         <option value="Combo" translate="yes">Combo</option>
                         <option value="Otros" translate="yes">Otros</option>
-
                       </select>
+                      {errors.category && <span className="error-message" translate="yes">{errors.category}</span>}
                     </div>
                     <div className="form-group">
                       <label translate="yes">Precio</label>
@@ -226,22 +334,28 @@ const List = ({ url }) => {
                           onChange={(e) => handleChange(e, 'price')}
                           step="0.01"
                           disabled={userType === 'employee'}
+                          className={`form-input ${errors.price ? 'input-error' : ''}`}
                         />
                       </div>
+                      {errors.price && <span className="error-message" translate="yes">{errors.price}</span>}
                     </div>
                     <div className="form-group">
                       <label translate="yes">Descripción</label>
                       <textarea
                         value={formData.description}
                         onChange={(e) => handleChange(e, 'description')}
+                        className={`form-textarea ${errors.description ? 'input-error' : ''}`}
                       />
+                      {errors.description && <span className="error-message" translate="yes">{errors.description}</span>}
                     </div>
                     <div className="form-group">
                       <label translate="yes">Ingredientes</label>
                       <textarea
                         value={formData.ingredients}
                         onChange={(e) => handleChange(e, 'ingredients')}
+                        className={`form-textarea ${errors.ingredients ? 'input-error' : ''}`}
                       />
+                      {errors.ingredients && <span className="error-message" translate="yes">{errors.ingredients}</span>}
                     </div>
                     <div className="form-group">
                       <label translate="yes">Tiempo de preparación</label>
@@ -249,7 +363,9 @@ const List = ({ url }) => {
                         type="number"
                         value={formData.preparation_time}
                         onChange={(e) => handleChange(e, 'preparation_time')}
+                        className={`form-input ${errors.preparation_time ? 'input-error' : ''}`}
                       />
+                      {errors.preparation_time && <span className="error-message" translate="yes">{errors.preparation_time}</span>}
                     </div>
                     <div className="form-group">
                       <label translate="yes">Cantidad diaria</label>
@@ -257,7 +373,54 @@ const List = ({ url }) => {
                         type="number"
                         value={formData.daily_quantity}
                         onChange={(e) => handleChange(e, 'daily_quantity')}
+                        className={`form-input ${errors.daily_quantity ? 'input-error' : ''}`}
                       />
+                      {errors.daily_quantity && <span className="error-message" translate="yes">{errors.daily_quantity}</span>}
+                    </div>
+                    <div className="form-group">
+                      <label translate="yes">Bastimentos (opcional)</label>
+                      {formData.bastimentos.map((bastimento, index) => (
+                        <div key={index} className="bastimento-group">
+                          <div className="form-row">
+                            <div className="form-group">
+                              <input
+                                value={bastimento.name}
+                                onChange={(e) => handleChange(e, `bastimento_name_${index}`, index)}
+                                type="text"
+                                name={`bastimento_name_${index}`}
+                                placeholder="e.g. Salsa adicional"
+                                className={`form-input ${errors[`bastimento_name_${index}`] ? 'input-error' : ''}`}
+                                translate="yes"
+                              />
+                              {errors[`bastimento_name_${index}`] && (
+                                <span className="error-message" translate="yes">{errors[`bastimento_name_${index}`]}</span>
+                              )}
+                            </div>
+                            {/*<div className="form-group">
+                              <div className="price-input-container" translate="no">
+                                <span className="currency-symbol" translate="no">C$</span>
+                                <input
+                                  value={bastimento.additional_price}
+                                  type="number"
+                                  step="0.01"
+                                  className="form-input"
+                                  disabled
+                                />
+                              </div>
+                            </div>*/}
+                          </div>
+                          {formData.bastimentos.length > 1 && (
+                            <button
+                              type="button"
+                              className="remove-bastimento-btn"
+                              onClick={() => removeBastimento(index)}
+                              translate="yes"
+                            >
+                              <i className="fas fa-trash"></i>
+                            </button>
+                          )}
+                        </div>
+                      ))}
                     </div>
                     <div className="form-group toggle-group">
                       <label className="toggle-label">
@@ -314,6 +477,7 @@ const List = ({ url }) => {
                             </label>
                           ))}
                         </div>
+                        {errors.available_days && <span className="error-message" translate="yes">{errors.available_days}</span>}
                       </div>
                     )}
                     <div className="form-actions">
@@ -344,6 +508,7 @@ const List = ({ url }) => {
                       <p><span translate="yes">Disponible:</span> <span translate="yes">{food.is_available ? 'Sí' : 'No'}</span></p>
                       <p><span translate="yes">Menú del día:</span> <span translate="yes">{food.is_menu_of_the_day ? 'Sí' : 'No'}</span></p>
                       <p><span translate="yes">Días disponibles:</span> <span translate="yes">{food.available_days.length > 0 ? food.available_days.join(", ") : 'N/A'}</span></p>
+                      <p><span translate="yes">Bastimentos:</span> {food.bastimentos.length > 0 ? food.bastimentos.map(b => `${b.name} (C$${b.additional_price.toFixed(2)})`).join(", ") : <span translate="yes">N/A</span>}</p>
                     </div>
                     <div className="form-actions">
                       <button onClick={() => startEdit(food)} className="edit-btn" translate="yes">Editar</button>
