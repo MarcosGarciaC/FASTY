@@ -14,12 +14,13 @@ const Orders = () => {
   const [orderToReject, setOrderToReject] = useState(null);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [expandedOrders, setExpandedOrders] = useState(new Set());
+  const [refresh, setRefresh] = useState(0);
   const cafeteriaId = localStorage.getItem("cafeteria_id");
 
   const statusOptions = ['pending', 'delivered', 'completed', 'cancelled'];
 
   const getRoleName = (role) => {
-    switch(role) {
+    switch (role) {
       case 'student': return 'Estudiante';
       case 'professor': return 'Profesor';
       case 'admin_worker': return 'Personal Admin';
@@ -32,7 +33,7 @@ const Orders = () => {
   };
 
   const getStatusText = (status) => {
-    switch(status) {
+    switch (status) {
       case 'pending': return 'Pendiente';
       case 'delivered': return 'Entregado';
       case 'completed': return 'Completada';
@@ -45,11 +46,20 @@ const Orders = () => {
     let intervalId;
 
     const fetchOrders = async () => {
+      if (!cafeteriaId) {
+        console.error('No se encontró cafeteriaId en localStorage');
+        setLoading(false);
+        return;
+      }
+
       try {
         const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/cafeteria/${cafeteriaId}`);
+        if (!res.ok) throw new Error(`Error en la API: ${res.status}`);
         const data = await res.json();
         if (data.success) {
+          console.log('Respuesta completa de la API:', data.data);
           const updatedOrders = data.data.map(order => {
+            console.log('Orden antes de procesar:', order);
             if (order.status !== 'completed' && order.status !== 'delivered' && order.status !== 'cancelled') {
               const pickupTime = new Date(order.pickup_time);
               const now = new Date();
@@ -58,26 +68,25 @@ const Orders = () => {
               }
             }
             return order;
-          });
-          updatedOrders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+          }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
           setOrders(updatedOrders);
+        } else {
+          console.warn('Respuesta de la API sin éxito:', data.message);
         }
       } catch (error) {
-        console.error("Error fetching orders:", error);
+        console.error('Error fetching orders:', error.message);
       } finally {
         setLoading(false);
       }
     };
 
-    if (cafeteriaId) {
-      fetchOrders();
-      intervalId = setInterval(fetchOrders, 5000);
-    }
+    fetchOrders();
+    intervalId = setInterval(fetchOrders, 5000);
 
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
-  }, [cafeteriaId]);
+  }, [cafeteriaId, refresh]);
 
   const updateOrderStatus = async (orderId, newStatus, reason = "") => {
     try {
@@ -87,19 +96,17 @@ const Orders = () => {
       const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/${orderId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
       });
 
+      if (!res.ok) throw new Error(`Error al actualizar estado: ${res.status}`);
       const result = await res.json();
       if (result.success) {
         setOrders(prev =>
           prev.map(order =>
-            order._id === orderId ? { 
-              ...order, 
-              status: newStatus, 
-              cancel_reason: reason,
-              updated: true 
-            } : order
+            order._id === orderId
+              ? { ...order, status: newStatus, cancel_reason: reason, updated: true }
+              : order
           ).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         );
 
@@ -112,38 +119,41 @@ const Orders = () => {
         }, 1500);
       }
     } catch (error) {
-      console.error("Error updating status:", error);
+      console.error("Error updating status:", error.message);
     }
   };
 
   const updateOrderConfirmation = async (orderId, confirmation) => {
     try {
-      const body = { 
+      const body = {
         order_confirmation: confirmation,
-        ...(confirmation === 'rejected' && { 
+        ...(confirmation === 'rejected' && {
           reject_reason: "Orden cancelada",
           status: 'cancelled',
-          cancel_reason: "Orden cancelada"
-        })
+          cancel_reason: "Orden cancelada",
+        }),
       };
 
       const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/order/${orderId}/confirmation`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
       });
 
+      if (!res.ok) throw new Error(`Error al actualizar confirmación: ${res.status}`);
       const result = await res.json();
       if (result.success) {
         setOrders(prev =>
           prev.map(order =>
-            order._id === orderId ? { 
-              ...order, 
-              order_confirmation: confirmation,
-              status: confirmation === 'accepted' ? 'preparing' : 'cancelled',
-              cancel_reason: confirmation === 'rejected' ? "Orden cancelada" : order.cancel_reason,
-              updated: true 
-            } : order
+            order._id === orderId
+              ? {
+                  ...order,
+                  order_confirmation: confirmation,
+                  status: confirmation === 'accepted' ? 'preparing' : 'cancelled',
+                  cancel_reason: confirmation === 'rejected' ? "Orden cancelada" : order.cancel_reason,
+                  updated: true,
+                }
+              : order
           ).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         );
 
@@ -156,7 +166,7 @@ const Orders = () => {
         }, 1500);
       }
     } catch (error) {
-      console.error("Error updating confirmation:", error);
+      console.error("Error updating confirmation:", error.message);
     }
   };
 
@@ -166,7 +176,6 @@ const Orders = () => {
       setShowCancelModal(true);
       return;
     }
-
     await updateOrderStatus(orderId, newStatus);
   };
 
@@ -175,7 +184,6 @@ const Orders = () => {
       alert("Por favor ingrese una razón para cancelar la orden");
       return;
     }
-
     await updateOrderStatus(orderToCancel, 'cancelled', cancelReason);
     setShowCancelModal(false);
     setCancelReason("");
@@ -203,34 +211,38 @@ const Orders = () => {
   };
 
   const renderOrder = (order) => {
+    if (!order) return null;
+
     const createdAtRaw = order.created_at || '';
     const pickupTimeRaw = order.pickup_time || '';
     const createdAt = createdAtRaw ? new Date(createdAtRaw) : null;
     const pickupTime = pickupTimeRaw ? new Date(pickupTimeRaw) : null;
 
-    const createdAtStr = createdAt && !isNaN(createdAt) 
-      ? createdAt.toLocaleString('es-CR', { 
-          timeZone: 'America/Costa_Rica', 
-          day: '2-digit', 
-          month: '2-digit', 
-          year: 'numeric', 
-          hour: '2-digit', 
-          minute: '2-digit', 
-          hour12: true 
+    const createdAtStr = createdAt && !isNaN(createdAt)
+      ? createdAt.toLocaleString('es-CR', {
+          timeZone: 'America/Costa_Rica',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
         })
       : 'Fecha no disponible';
-    const pickupTimeStr = pickupTime && !isNaN(pickupTime) 
-      ? pickupTime.toLocaleString('es-CR', { 
-          timeZone: 'America/Costa_Rica', 
-          hour: '2-digit', 
-          minute: '2-digit', 
-          hour12: true 
+    const pickupTimeStr = pickupTime && !isNaN(pickupTime)
+      ? pickupTime.toLocaleString('es-CR', {
+          timeZone: 'America/Costa_Rica',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
         })
       : 'Hora no disponible';
 
     const isAwaitingConfirmation = order.order_confirmation === null && order.status === 'pending';
     const isCompletedOrDelivered = order.status === 'completed' || order.status === 'delivered';
     const isExpanded = expandedOrders.has(order._id);
+    const subtotal = order.items?.reduce((sum, item) => sum + (item.price * (item.quantity || 0)), 0) || 0;
+    const packingFee = order.order_type === 'out' ? (order.total_amount - subtotal) || 0 : 0;
 
     if (isAwaitingConfirmation) {
       return (
@@ -241,28 +253,25 @@ const Orders = () => {
               <span className="order-time">{pickupTimeStr}</span>
             </div>
             <div className="actions">
-              <button 
+              <button
                 className="expand-btn"
                 onClick={() => {
                   const newExpanded = new Set(expandedOrders);
-                  if (isExpanded) {
-                    newExpanded.delete(order._id);
-                  } else {
-                    newExpanded.add(order._id);
-                  }
+                  if (isExpanded) newExpanded.delete(order._id);
+                  else newExpanded.add(order._id);
                   setExpandedOrders(newExpanded);
                 }}
               >
                 <FontAwesomeIcon icon={isExpanded ? faChevronUp : faChevronDown} />
               </button>
-              <button 
+              <button
                 className="accept-btn"
                 onClick={() => updateOrderConfirmation(order._id, 'accepted')}
                 translate="yes"
               >
                 <FontAwesomeIcon icon={faCheckCircle} /> Aceptar
               </button>
-              <button 
+              <button
                 className="reject-btn"
                 onClick={() => {
                   setOrderToReject(order._id);
@@ -274,19 +283,27 @@ const Orders = () => {
               </button>
             </div>
           </div>
-          {isExpanded && (
+          {isExpanded && order.items && (
             <div className="order-details active">
               <div className="order-items">
                 {order.items.map((item, idx) => (
                   <div key={idx} className="order-item-row">
-                    <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
+                    <div className="item-details">
+                      <span>{item.food_id?.name || 'Producto'} × {item.quantity || 0}</span>
+                    </div>
                     <span translate="no">
                       <span className="currency-symbol" translate="no">C$</span>
-                      {(item.price * item.quantity).toFixed(2)}
+                      {(item.price * (item.quantity || 0)).toFixed(2)}
                     </span>
                   </div>
                 ))}
               </div>
+              {order.feedback && order.feedback.trim() !== '' && (
+                <div className="order-feedback">
+                  <FontAwesomeIcon icon={faInfoCircle} size="xs" />
+                  <span translate="yes"><strong style={{ color: '#e74c3c' }}> Descripción de la Orden:</strong> {order.feedback}</span>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -302,23 +319,20 @@ const Orders = () => {
               </div>
             </div>
             <div className="actions">
-              <button 
+              <button
                 className="expand-btn"
                 onClick={() => {
                   const newExpanded = new Set(expandedOrders);
-                  if (isExpanded) {
-                    newExpanded.delete(order._id);
-                  } else {
-                    newExpanded.add(order._id);
-                  }
+                  if (isExpanded) newExpanded.delete(order._id);
+                  else newExpanded.add(order._id);
                   setExpandedOrders(newExpanded);
                 }}
               >
                 <FontAwesomeIcon icon={isExpanded ? faChevronUp : faChevronDown} />
               </button>
               <div className="order-status">
-                <select 
-                  value={order.status} 
+                <select
+                  value={order.status}
                   onChange={(e) => handleStatusChange(order._id, e.target.value)}
                   disabled={order.status === 'delivered' || order.status === 'cancelled'}
                 >
@@ -331,7 +345,7 @@ const Orders = () => {
               </div>
             </div>
           </div>
-          {isExpanded && (
+          {isExpanded && order.items && (
             <div className="order-details active">
               <div className="order-meta">
                 <div className="customer-info">
@@ -362,23 +376,33 @@ const Orders = () => {
               <div className="order-items">
                 {order.items.map((item, idx) => (
                   <div key={idx} className="order-item-row">
-                    <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
+                    <div className="item-details">
+                      <span>{item.food_id?.name || 'Producto'} × {item.quantity || 0}</span>
+                    </div>
                     <span translate="no">
                       <span className="currency-symbol" translate="no">C$</span>
-                      {(item.price * item.quantity).toFixed(2)}
+                      {(item.price * (item.quantity || 0)).toFixed(2)}
                     </span>
                   </div>
                 ))}
                 {order.order_type === 'out' && (
                   <div className="order-item-row">
-                    <span style={{fontFamily: 'Arial,sans-serif'}} translate="yes">Costo por empaque</span>
+                    <span style={{ fontFamily: 'Arial, sans-serif' }} translate="yes">
+                      Costo por empaque
+                    </span>
                     <span translate="no">
                       <span className="currency-symbol" translate="no">C$</span>
-                      {((order.total_amount - order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0)) || 0).toFixed(2)}
+                      {((order.total_amount - subtotal) || 0).toFixed(2)}
                     </span>
                   </div>
                 )}
               </div>
+              {order.feedback && order.feedback.trim() !== '' && (
+                <div className="order-feedback">
+                  <FontAwesomeIcon icon={faInfoCircle} size="xs" />
+                  <span translate="yes"><strong style={{ color: '#e74c3c' }}> Descripción de la Orden:</strong> {order.feedback}</span>
+                </div>
+              )}
               <div className="order-footer">
                 <div className="order-total" translate="yes">
                   Total: <span translate="no">
@@ -392,9 +416,6 @@ const Orders = () => {
         </div>
       );
     } else {
-      const subtotal = order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-      const packingFee = order.order_type === 'out' ? order.total_amount - subtotal : 0;
-
       return (
         <div key={order._id} className={`order-item ${order.status} ${order.updated ? 'updated' : ''}`}>
           <div className="order-header">
@@ -431,23 +452,20 @@ const Orders = () => {
               <span className="time-remaining" translate="yes">{getTimeRemaining(order.pickup_time)}</span>
             </div>
             <div className="actions">
-              <button 
+              <button
                 className="expand-btn"
                 onClick={() => {
                   const newExpanded = new Set(expandedOrders);
-                  if (isExpanded) {
-                    newExpanded.delete(order._id);
-                  } else {
-                    newExpanded.add(order._id);
-                  }
+                  if (isExpanded) newExpanded.delete(order._id);
+                  else newExpanded.add(order._id);
                   setExpandedOrders(newExpanded);
                 }}
               >
                 <FontAwesomeIcon icon={isExpanded ? faChevronUp : faChevronDown} />
               </button>
               <div className="order-status">
-                <select 
-                  value={order.status} 
+                <select
+                  value={order.status}
                   onChange={(e) => handleStatusChange(order._id, e.target.value)}
                   disabled={order.status === 'delivered' || order.status === 'cancelled'}
                 >
@@ -460,21 +478,25 @@ const Orders = () => {
               </div>
             </div>
           </div>
-          {isExpanded && (
+          {isExpanded && order.items && (
             <div className="order-details active">
               <div className="order-items">
                 {order.items.map((item, idx) => (
                   <div key={idx} className="order-item-row">
-                    <span>{item.food_id?.name || 'Producto'} × {item.quantity}</span>
+                    <div className="item-details">
+                      <span>{item.food_id?.name || 'Producto'} × {item.quantity || 0}</span>
+                    </div>
                     <span translate="no">
                       <span className="currency-symbol" translate="no">C$</span>
-                      {(item.price * item.quantity).toFixed(2)}
+                      {(item.price * (item.quantity || 0)).toFixed(2)}
                     </span>
                   </div>
                 ))}
                 {order.order_type === 'out' && packingFee > 0 && (
                   <div className="order-item-row">
-                    <span style={{fontFamily: 'Arial,sans-serif'}} translate="yes">Costo por empaque</span>
+                    <span style={{ fontFamily: 'Arial, sans-serif' }} translate="yes">
+                      Costo por empaque
+                    </span>
                     <span translate="no">
                       <span className="currency-symbol" translate="no">C$</span>
                       {packingFee.toFixed(2)}
@@ -482,6 +504,12 @@ const Orders = () => {
                   </div>
                 )}
               </div>
+              {order.feedback && order.feedback.trim() !== '' && (
+                <div className="order-feedback">
+                  <FontAwesomeIcon icon={faInfoCircle} size="xs" />
+                  <span translate="yes"><strong style={{ color: '#e74c3c' }}> Descripción de la Orden:</strong> {order.feedback}</span>
+                </div>
+              )}
               <div className="order-footer">
                 <div className="order-total" translate="yes">
                   Total: <span translate="no">
@@ -498,7 +526,7 @@ const Orders = () => {
   };
 
   if (loading) return <div className="loading" translate="yes">Cargando órdenes...</div>;
-  if (!cafeteriaId) return <div className="error" translate="yes">No se encontró el ID de la cafetería</div>;
+  if (!cafeteriaId) return <div className="error" translate="yes">No se encontró el ID de la cafetería. Verifica localStorage.</div>;
 
   const filteredOrders = orders.filter(order => {
     const search = searchTerm.toLowerCase();
@@ -530,7 +558,7 @@ const Orders = () => {
               translate="yes"
             />
             <div className="modal-actions">
-              <button 
+              <button
                 onClick={() => {
                   setShowCancelModal(false);
                   setCancelReason("");
@@ -541,7 +569,7 @@ const Orders = () => {
               >
                 <FontAwesomeIcon icon={faTimes} /> Cancelar
               </button>
-              <button 
+              <button
                 onClick={handleCancelOrder}
                 className="confirm-btn"
                 translate="yes"
@@ -559,7 +587,7 @@ const Orders = () => {
             <h3 translate="yes">Rechazar Orden</h3>
             <p translate="yes">¿Estás seguro que deseas rechazar esta orden?</p>
             <div className="modal-actions">
-              <button 
+              <button
                 onClick={() => {
                   setShowRejectModal(false);
                   setOrderToReject(null);
@@ -569,7 +597,7 @@ const Orders = () => {
               >
                 <FontAwesomeIcon icon={faTimes} /> Cancelar
               </button>
-              <button 
+              <button
                 onClick={handleRejectOrder}
                 className="confirm-btn"
                 translate="yes"
@@ -595,13 +623,16 @@ const Orders = () => {
               translate="yes"
             />
           </div>
-          <button 
-            className="toggle-cancelled-btn" 
+          <button
+            className="toggle-cancelled-btn"
             onClick={() => setShowCancelled(!showCancelled)}
             translate="yes"
           >
             <FontAwesomeIcon icon={faTrash} className="toggle-icon" />
             {showCancelled ? 'Mostrar Activos' : 'Mostrar Cancelados'} ({cancelledOrders.length})
+          </button>
+          <button onClick={() => setRefresh(prev => prev + 1)} className="refresh-btn" translate="yes">
+            Recargar
           </button>
           <div className="refresh-info" translate="yes">Actualizando cada 5 segundos</div>
         </div>

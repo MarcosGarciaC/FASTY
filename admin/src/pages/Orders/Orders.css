@@ -590,6 +590,37 @@ body {
   gap: 1.25rem;
 }
 
+.special-instructions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-top: 0.3rem;
+  padding-left: 1rem;
+}
+
+.special-instructions svg {
+  color: var(--primary-accent);
+}
+
+.refresh-btn {
+  padding: 0.75rem 1.25rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--primary-accent);
+  background-color: var(--bg-primary);
+  border: 1px solid var(--primary-accent);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.refresh-btn:hover {
+  background-color: var(--primary-accent);
+  color: white;
+}
+
 @media (max-width: 768px) {
   .orders-container {
     padding: 1rem;
