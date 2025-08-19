@@ -1,15 +1,19 @@
 import React, { useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { StoreContext } from '../../context/StoreContext';
 import FoodDisplay from '../../components/FoodDisplay/FoodDisplay';
 import './CafeteriaDetails.css';
 
 const CafeteriaDetails = () => {
-  const { cafetinList, clearCart, orderItems } = useContext(StoreContext);
+  const { cafetinList, clearCart, orderItems, cartItems } = useContext(StoreContext);
   const { cafeteriaId } = useParams();
   const navigate = useNavigate();
 
   const cafeteria = cafetinList.find(item => item._id === cafeteriaId);
+
+  // Check if there are any items in the cart
+  const hasItemsInCart = Object.keys(cartItems).length > 0;
 
   if (!cafeteria) {
     return (
@@ -38,7 +42,7 @@ const CafeteriaDetails = () => {
     const dayOfWeek = now.toLocaleDateString('en-US', {
       weekday: 'long',
       timeZone: 'America/Managua',
-    }).toLowerCase(); // 'monday', 'tuesday', etc.
+    }).toLowerCase();
 
     const todaySchedule = cafeteria.opening_hours[dayOfWeek];
 
@@ -122,6 +126,15 @@ const CafeteriaDetails = () => {
       <div className="cafeteria-details__menu">
         <FoodDisplay cafeteriaId={cafeteriaId} />
       </div>
+
+      {/* Cart Footer */}
+      {hasItemsInCart && (
+        <div className="cafeteria-details__cart-footer">
+          <Link to="/cart" className="cafeteria-details__cart-button">
+            Tienes artículos en el carrito
+          </Link>
+        </div>
+      )}
     </div>
   );
 };

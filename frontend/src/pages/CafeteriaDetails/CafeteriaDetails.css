@@ -1,5 +1,3 @@
-/* CafeteriaDetails.css */
-
 .cafeteria-details {
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   color: #333;
@@ -144,6 +142,36 @@
   background: #ff5252;
 }
 
+/* Cart Footer */
+.cafeteria-details__cart-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  padding: 10px 20px;
+  border-top: 1px solid #e0e0e0;
+  text-align: center;
+  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+}
+
+.cafeteria-details__cart-button {
+  display: inline-block;
+  background-color: #503a36;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 5px;
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background-color 0.3s;
+}
+
+.cafeteria-details__cart-button:hover {
+  background-color: #654641;
+}
+
 /* Animations */
 @keyframes fadeInRight {
   from {
@@ -194,6 +222,11 @@
     padding: 6px 10px;
     font-size: 0.8rem;
   }
+  
+  .cafeteria-details__cart-button {
+    padding: 8px 15px;
+    font-size: 14px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -212,5 +245,10 @@
   
   .cafeteria-details__location {
     font-size: 0.8rem;
+  }
+  
+  .cafeteria-details__cart-button {
+    padding: 8px 12px;
+    font-size: 13px;
   }
 }
