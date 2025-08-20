@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './Orders.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash, faSearch, faTimes, faCheck, faUserTag, faInfoCircle, faCheckCircle, faTimesCircle, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
@@ -16,6 +16,7 @@ const Orders = () => {
   const [expandedOrders, setExpandedOrders] = useState(new Set());
   const [refresh, setRefresh] = useState(0);
   const cafeteriaId = localStorage.getItem("cafeteria_id");
+  const prevOrdersRef = useRef([]);
 
   const statusOptions = ['pending', 'delivered', 'completed', 'cancelled'];
 
@@ -69,7 +70,26 @@ const Orders = () => {
             }
             return order;
           }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+          if (prevOrdersRef.current.length > 0) {
+            const newOrders = updatedOrders.filter(
+              o => !prevOrdersRef.current.some(p => p._id === o._id) &&
+              o.status !== 'completed' &&
+              o.status !== 'delivered' &&
+              o.status !== 'cancelled'
+            );
+            if (newOrders.length > 0) {
+              const audio = new Audio('/alarm.mp3'); // Asegúrate de agregar un archivo de sonido 'alarm.mp3' en la carpeta public
+              audio.play().catch(error => console.error('Error al reproducir el sonido:', error));
+              setTimeout(() => {
+                audio.pause();
+                audio.currentTime = 0;
+              }, 3000);
+            }
+          }
+
           setOrders(updatedOrders);
+          prevOrdersRef.current = [...updatedOrders];
         } else {
           console.warn('Respuesta de la API sin éxito:', data.message);
         }
@@ -402,7 +422,7 @@ const Orders = () => {
                 )}
               </div>
               {order.feedback && order.feedback.trim() !== '' && (
-                              <div className="order-feedback">
+                <div className="order-feedback">
                   <FontAwesomeIcon icon={faInfoCircle} size="xs" />
                   <span translate="yes">
                     <strong style={{ color: '#e74c3c' }}>Descripción de la Orden:</strong>
@@ -513,7 +533,7 @@ const Orders = () => {
                 )}
               </div>
               {order.feedback && order.feedback.trim() !== '' && (
-                              <div className="order-feedback">
+                <div className="order-feedback">
                   <FontAwesomeIcon icon={faInfoCircle} size="xs" />
                   <span translate="yes">
                     <strong style={{ color: '#e74c3c' }}>Descripción de la Orden:</strong>
