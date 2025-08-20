@@ -1,6 +1,6 @@
 .header {
   height: 30vw;
-  margin: 10px auto;
+  margin: 60px 60px;
   background: #e93312;
   background-size: contain;
   position: relative;
@@ -8,6 +8,7 @@
   justify-content: center;
   align-items: center;
   text-align: center;
+  border-radius: 100px;
 }
 
 .header-contents {
@@ -83,9 +84,14 @@
   .header-contents{
     max-width: 55%;
   }
+  
   .header-contents p{
-    display: none;
+   
+    font-size: 3.5vw;
+    margin-bottom: 10px;
+   /* display: none;*/
   }
+  
   .header-contents button{
     padding: 2vw 4vw;
   }
