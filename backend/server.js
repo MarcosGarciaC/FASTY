@@ -6,7 +6,7 @@ import userRouter from "./routes/userRoute.js";
 import orderRouter from "./routes/orderRoute.js";
 import cafetinRouter from "./routes/cafetinRoute.js";
 import collaboratorRouter from "./routes/collaboratorRoute.js";
-import subscriptionRoute from "./routes/subscriptionRoute.js"; // 👈 Importamos las rutas de suscripción
+import deviceTokenRouter from "./routes/deviceTokenRouter.js"
 import dotenv from "dotenv";
 import path from "path";
 
@@ -27,8 +27,7 @@ app.use("/api/user", userRouter);
 app.use("/api/cafetin", cafetinRouter);
 app.use("/api/order", orderRouter);
 app.use("/api/collaborators", collaboratorRouter);
-app.use("/api/subscription", subscriptionRoute); // 👈 aquí montamos las rutas de suscripción
-
+app.use("/api/suscription", deviceTokenRouter)
 // Ruta base
 app.get("/", (req, res) => {
   res.send("API Working");

@@ -2,6 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import './Orders.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash, faSearch, faTimes, faCheck, faUserTag, faInfoCircle, faCheckCircle, faTimesCircle, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { registerPlugin } from '@capacitor/core';
+
+// Registrar el plugin de alarma
+const Alarm = registerPlugin('Alarm');
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
@@ -19,6 +23,46 @@ const Orders = () => {
   const prevOrdersRef = useRef([]);
 
   const statusOptions = ['pending', 'delivered', 'completed', 'cancelled'];
+
+  // Función para iniciar el servicio de alarma
+  const startAlarmService = async () => {
+    try {
+      const result = await Alarm.startAlarmService();
+      console.log('Servicio de alarma iniciado:', result);
+    } catch (error) {
+      console.error('Error al iniciar servicio de alarma:', error);
+    }
+  };
+
+  // Función para detener el servicio de alarma
+  const stopAlarmService = async () => {
+    try {
+      const result = await Alarm.stopAlarmService();
+      console.log('Servicio de alarma detenido:', result);
+    } catch (error) {
+      console.error('Error al detener servicio de alarma:', error);
+    }
+  };
+
+  // Función para reproducir la alarma
+  const playAlarm = async () => {
+    try {
+      const result = await Alarm.playAlarm();
+      console.log('Alarma reproducida:', result);
+    } catch (error) {
+      console.error('Error al reproducir alarma:', error);
+    }
+  };
+
+  // Función para detener la alarma
+  const stopAlarm = async () => {
+    try {
+      const result = await Alarm.stopAlarm();
+      console.log('Alarma detenida:', result);
+    } catch (error) {
+      console.error('Error al detener alarma:', error);
+    }
+  };
 
   const getRoleName = (role) => {
     switch (role) {
@@ -46,6 +90,9 @@ const Orders = () => {
   useEffect(() => {
     let intervalId;
 
+    // Iniciar el servicio de alarma al cargar el componente
+    startAlarmService();
+
     const fetchOrders = async () => {
       if (!cafeteriaId) {
         console.error('No se encontró cafeteriaId en localStorage');
@@ -58,9 +105,7 @@ const Orders = () => {
         if (!res.ok) throw new Error(`Error en la API: ${res.status}`);
         const data = await res.json();
         if (data.success) {
-          console.log('Respuesta completa de la API:', data.data);
           const updatedOrders = data.data.map(order => {
-            console.log('Orden antes de procesar:', order);
             if (order.status !== 'completed' && order.status !== 'delivered' && order.status !== 'cancelled') {
               const pickupTime = new Date(order.pickup_time);
               const now = new Date();
@@ -71,6 +116,7 @@ const Orders = () => {
             return order;
           }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
+          // Detectar nuevas órdenes
           if (prevOrdersRef.current.length > 0) {
             const newOrders = updatedOrders.filter(
               o => !prevOrdersRef.current.some(p => p._id === o._id) &&
@@ -78,13 +124,20 @@ const Orders = () => {
               o.status !== 'delivered' &&
               o.status !== 'cancelled'
             );
+            
             if (newOrders.length > 0) {
-              const audio = new Audio('/alarm.mp3'); // Asegúrate de agregar un archivo de sonido 'alarm.mp3' en la carpeta public
+              console.log('Nuevas órdenes detectadas:', newOrders.length);
+              
+              // Reproducir sonido en la web
+              const audio = new Audio('/alarm.mp3');
               audio.play().catch(error => console.error('Error al reproducir el sonido:', error));
               setTimeout(() => {
                 audio.pause();
                 audio.currentTime = 0;
               }, 3000);
+              
+              // Activar alarma nativa a través de Capacitor
+              playAlarm();
             }
           }
 
@@ -105,6 +158,8 @@ const Orders = () => {
 
     return () => {
       if (intervalId) clearInterval(intervalId);
+      // Detener el servicio de alarma al desmontar el componente
+      stopAlarmService();
     };
   }, [cafeteriaId, refresh]);
 

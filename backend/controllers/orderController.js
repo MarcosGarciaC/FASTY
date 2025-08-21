@@ -5,6 +5,8 @@ import cafeteriaModel from '../models/cafetinModel.js';
 import foodModel from '../models/foodModel.js';
 import nodemailer from 'nodemailer';
 import webpush from 'web-push';
+import DeviceToken from "../models/deviceTokenModel.js"; // 👈 tokens FCM
+import admin from "../config/firebase.js"; // 👈 firebase-admin inicializado
 
 // Modelo de Suscripción (asegúrate de que esté definido en server.js o en un archivo de modelos)
 const subscriptionSchema = new mongoose.Schema({
@@ -118,7 +120,7 @@ export const createOrder = async (req, res) => {
   try {
     const items = req.body.items;
 
-    // Validar disponibilidad antes de crear la orden
+    // 🔎 Validar disponibilidad antes de crear la orden
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);
       if (!food || !food.is_available) {
@@ -132,6 +134,7 @@ export const createOrder = async (req, res) => {
       }
     }
 
+    // 📝 Crear orden
     const order = new orderModel({
       user_id: req.body.user_id,
       cafeteria_id: req.body.cafeteria_id,
@@ -147,6 +150,7 @@ export const createOrder = async (req, res) => {
 
     await order.save();
 
+    // 📉 Restar inventario
     for (const item of items) {
       await foodModel.findByIdAndUpdate(
         item.food_id,
@@ -154,11 +158,28 @@ export const createOrder = async (req, res) => {
       );
     }
 
+    // 📧 Mandar confirmación por correo
     await sendOrderConfirmationEmail(order, req.body.cafeteria_id);
+
+    // 🔔 Enviar notificación push FCM a empleados/owner de esa cafetería
+    const tokens = await DeviceToken.find({ cafeteria_id: req.body.cafeteria_id }).select("fcmToken");
+
+    if (tokens.length > 0) {
+      const message = {
+        notification: {
+          title: "📦 Nueva orden recibida",
+          body: `Orden por C$${req.body.total_amount.toFixed(2)} creada en tu cafetería. Confírmala en 10 min.`,
+        },
+        tokens: tokens.map((t) => t.fcmToken),
+      };
+
+      const response = await admin.messaging().sendEachForMulticast(message);
+      console.log("📨 Notificaciones enviadas:", response.successCount);
+    }
 
     res.json({ success: true, message: "Orden creada correctamente", data: order });
   } catch (error) {
-    console.error(error);
+    console.error("❌ Error en createOrder:", error);
     res.status(500).json({ success: false, message: "Error al crear la orden" });
   }
 };
