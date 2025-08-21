@@ -60,11 +60,14 @@ const registerPush = async (userId, cafeteriaId) => {
     }
 
     // Send token to backend
-    await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/push/register`, {
-      userId,
-      cafeteriaId,
-      token,
+    // Send token to backend
+    await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/subscription/register`, {
+      user_id: userId,
+      cafeteria_id: cafeteriaId,
+      fcmToken: token,
+      platform: "web", // opcional
     });
+
 
     console.log('✅ FCM token registered successfully');
   } catch (error) {
