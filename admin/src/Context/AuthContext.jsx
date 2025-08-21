@@ -1,6 +1,5 @@
 import { createContext, useState, useEffect } from 'react';
 import axios from 'axios';
-import { Preferences } from '@capacitor/preferences';
 
 export const AuthContext = createContext();
 
@@ -8,85 +7,57 @@ export const AuthProvider = ({ children }) => {
   const [auth, setAuth] = useState({
     isAuthenticated: false,
     user: null,
-    token: null,
+    token: null
   });
 
-  // 🔹 Al montar la app, cargar sesión guardada
+  // Verificar autenticación al cargar
   useEffect(() => {
-    const checkAuth = async () => {
-      const { value: token } = await Preferences.get({ key: 'token' });
-      const { value: userStr } = await Preferences.get({ key: 'user' });
+    const token = localStorage.getItem('token');
+    const user_id = localStorage.getItem('user_id');
 
-      if (token && userStr) {
-        const user = JSON.parse(userStr);
-        validateToken(token, user);
-      }
-    };
-    checkAuth();
+    if (token && user_id) {
+      validateToken(token);
+    }
   }, []);
 
-  const validateToken = async (token, userFromStorage) => {
+  const validateToken = async (token) => {
     try {
-      const response = await axios.get(
-        `${import.meta.env.VITE_API_BASE_URL}/api/user/validate`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/user/validate` , {
+        headers: { Authorization: `Bearer ${token}` }
+      });
 
-      if (
-        response.data.success &&
-        (response.data.user.role === 'admin' ||
-          response.data.user.role === 'cafeteria_owner')
-      ) {
+      if (response.data.success && 
+          (response.data.user.role === 'admin' || response.data.user.role === 'cafeteria_owner')) {
         setAuth({
           isAuthenticated: true,
           user: response.data.user,
-          token,
-        });
-
-        // 🔄 actualizar user en Preferences si cambió
-        await Preferences.set({
-          key: 'user',
-          value: JSON.stringify(response.data.user),
+          token
         });
       } else {
         logout();
       }
     } catch (error) {
-      console.error('Token inválido o expirado', error);
-      // Si falla la validación, usamos el user almacenado mientras tanto
-      if (userFromStorage) {
-        setAuth({
-          isAuthenticated: true,
-          user: userFromStorage,
-          token,
-        });
-      } else {
-        logout();
-      }
+      logout();
     }
   };
 
-  const login = async (token, user) => {
-    await Preferences.set({ key: 'token', value: token });
-    await Preferences.set({ key: 'user', value: JSON.stringify(user) });
-
+  const login = (token, user) => {
+    localStorage.setItem('token', token);
+    localStorage.setItem('user_id', user._id);
     setAuth({
       isAuthenticated: true,
       user,
-      token,
+      token
     });
   };
 
-  const logout = async () => {
-    await Preferences.remove({ key: 'token' });
-    await Preferences.remove({ key: 'user' });
-
+  const logout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user_id');
     setAuth({
       isAuthenticated: false,
       user: null,
-      token: null,
+      token: null
     });
   };
 

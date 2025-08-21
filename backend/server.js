@@ -27,7 +27,7 @@ app.use("/api/user", userRouter);
 app.use("/api/cafetin", cafetinRouter);
 app.use("/api/order", orderRouter);
 app.use("/api/collaborators", collaboratorRouter);
-app.use("/api/suscription", deviceTokenRouter)
+app.use("/api/subscription", deviceTokenRouter)
 // Ruta base
 app.get("/", (req, res) => {
   res.send("API Working");

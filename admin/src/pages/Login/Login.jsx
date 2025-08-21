@@ -6,8 +6,75 @@ import { AuthContext } from '../../Context/AuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye } from '@fortawesome/free-regular-svg-icons';
 import { faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { getMessaging, getToken } from 'firebase/messaging';
+import { initializeApp } from 'firebase/app';
 import './Login.css';
 
+// ======================
+// Firebase configuration
+// ======================
+const firebaseConfig = {
+  apiKey: "AIzaSyAe5H2Dac3klW2Y54Ev7v4esREQlx_9xTo",
+  authDomain: "fastynic-99ecf.firebaseapp.com",
+  projectId: "fastynic-99ecf",
+  storageBucket: "fastynic-99ecf.firebasestorage.app",
+  messagingSenderId: "62486296595",
+  appId: "1:62486296595:web:59e8a30ebb5eb93fd4a7e6",
+  measurementId: "G-KBLW29B5W4"
+};
+
+
+let messaging;
+try {
+  const app = initializeApp(firebaseConfig);
+  messaging = getMessaging(app);
+  console.log('✅ Firebase initialized successfully');
+} catch (error) {
+  console.error('❌ Firebase initialization error:', error);
+}
+
+// ======================
+// Register Push Function
+// ======================
+const registerPush = async (userId, cafeteriaId) => {
+  try {
+    // Request notification permission
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      console.warn('⚠️ Notification permission denied');
+      return;
+    }
+
+    // Register service worker
+    const swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+
+    // Get FCM token
+    const token = await getToken(messaging, {
+      vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
+      serviceWorkerRegistration: swReg,
+    });
+
+    if (!token) {
+      console.warn('⚠️ No FCM token available');
+      return;
+    }
+
+    // Send token to backend
+    await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/push/register`, {
+      userId,
+      cafeteriaId,
+      token,
+    });
+
+    console.log('✅ FCM token registered successfully');
+  } catch (error) {
+    console.error('❌ Error registering FCM token:', error);
+  }
+};
+
+// ======================
+// Login Component
+// ======================
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,6 +86,9 @@ const Login = () => {
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
 
+  // ======================
+  // Submit Login
+  // ======================
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -33,6 +103,7 @@ const Login = () => {
       if (response.data.success) {
         const user = isEmployeeLogin ? response.data.collaborator : response.data.user;
 
+        // Restricciones por rol
         if (isEmployeeLogin && user.role !== 'cafeteria_employee') {
           toast.error('Acceso restringido: Solo para empleados de cafetería');
           setLoading(false);
@@ -43,15 +114,16 @@ const Login = () => {
           return;
         }
 
+        // Guardar sesión en AuthContext
         login(response.data.token, user);
 
-        // 🚀 Registrar token FCM del dispositivo
+        // Registrar push notifications
         if (user && user._id) {
-          const cafeteriaId = user.cafetin_id || localStorage.getItem("cafeteria_id") || null;
-          registerPush(user._id, cafeteriaId);
+          const cafeteriaId = user.cafetin_id || localStorage.getItem('cafeteria_id') || null;
+          await registerPush(user._id, cafeteriaId);
         }
 
-
+        // Guardar en localStorage
         if (rememberMe) {
           localStorage.setItem('rememberMe', 'true');
           localStorage.setItem('token', response.data.token);
@@ -67,9 +139,6 @@ const Login = () => {
           }
         }
 
-        const cafeteriaId = user.cafetin_id || localStorage.getItem("cafeteria_id") || null;
-        registerPush(user._id, cafeteriaId);
-
         navigate('/dashboard');
         toast.success(`Bienvenido ${user.full_name || ''}`);
       } else {
@@ -77,12 +146,15 @@ const Login = () => {
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Error al iniciar sesión');
-      console.error('Login error:', error);
+      console.error('❌ Login error:', error);
     } finally {
       setLoading(false);
     }
   };
 
+  // ======================
+  // Toggle login type
+  // ======================
   const toggleLoginType = () => {
     setIsEmployeeLogin(!isEmployeeLogin);
     setEmail('');
@@ -97,7 +169,7 @@ const Login = () => {
           {isEmployeeLogin ? 'Iniciar Sesión (Trabajador)' : 'Iniciar Sesión'}
         </h2>
         <form onSubmit={handleSubmit} className="login-form">
-          {/* La parte del Email */}
+          {/* Email */}
           <div className="form-group">
             <label htmlFor="email" className="form-label">Correo Electrónico</label>
             <input
@@ -111,7 +183,7 @@ const Login = () => {
             />
           </div>
 
-          {/* La parte de contraseña con mostrar/ocultar */}
+          {/* Password */}
           <div className="form-group password-field">
             <label htmlFor="password" className="form-label">Contraseña</label>
             <div style={{ position: 'relative' }}>
@@ -135,7 +207,7 @@ const Login = () => {
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer',
-                  padding: 0
+                  padding: 0,
                 }}
               >
                 <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
@@ -143,7 +215,7 @@ const Login = () => {
             </div>
           </div>
 
-          {/* La parte de recordarme */}
+          {/* Remember Me */}
           <div className="form-options">
             <label className="remember-me">
               <input
@@ -155,7 +227,7 @@ const Login = () => {
             </label>
           </div>
 
-          {/* Botón de login */}
+          {/* Submit */}
           <button
             type="submit"
             className="login-button"
@@ -164,7 +236,7 @@ const Login = () => {
             {loading ? 'Cargando...' : 'Ingresar'}
           </button>
 
-          {/* Cambiar tipo de login */}
+          {/* Switch login type */}
           <div className="register-link">
             <div className="employee__login">
               <a
