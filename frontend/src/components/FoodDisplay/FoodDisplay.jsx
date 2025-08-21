@@ -75,7 +75,7 @@ const FoodDisplay = ({ cafeteriaId }) => {
     );
   }
 
-  const categoryOrder = ['Menú', 'Desayuno','Almuerzo', 'Combo', 'Reposteria', 'Snack', 'Bebida', 'Otros', 'Uncategorized'];
+  const categoryOrder = ['Menú', 'Desayuno','Almuerzo', 'Combo', 'Reposteria', 'Snack', 'Bebida', 'Otros', 'Miscelania', 'Uncategorized'];
   const availableCategories = [...new Set(
     food_list
       .filter(item => item.cafeteria_id === cafeteriaId)
