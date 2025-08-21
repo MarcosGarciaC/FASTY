@@ -14,7 +14,7 @@ const Login = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isEmployeeLogin, setIsEmployeeLogin] = useState(false);
-  const [showPassword, setShowPassword] = useState(false); 
+  const [showPassword, setShowPassword] = useState(false);
 
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -45,6 +45,13 @@ const Login = () => {
 
         login(response.data.token, user);
 
+        // 🚀 Registrar token FCM del dispositivo
+        if (user && user._id) {
+          const cafeteriaId = user.cafetin_id || localStorage.getItem("cafeteria_id") || null;
+          registerPush(user._id, cafeteriaId);
+        }
+
+
         if (rememberMe) {
           localStorage.setItem('rememberMe', 'true');
           localStorage.setItem('token', response.data.token);
@@ -59,6 +66,9 @@ const Login = () => {
             localStorage.setItem('cafeteria_id', user.cafetin_id);
           }
         }
+
+        const cafeteriaId = user.cafetin_id || localStorage.getItem("cafeteria_id") || null;
+        registerPush(user._id, cafeteriaId);
 
         navigate('/dashboard');
         toast.success(`Bienvenido ${user.full_name || ''}`);
