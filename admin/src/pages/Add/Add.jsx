@@ -137,7 +137,7 @@ const Add = ({ url }) => {
       newErrors.price = 'Price must be a positive number';
     }
 
-    const validCategories = ['Desayuno', 'Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo', 'Otros'];
+    const validCategories = ['Desayuno', 'Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo', 'Otros','Miscelania'];
     if (!validCategories.includes(data.category)) {
       newErrors.category = 'Invalid category selected';
     }
@@ -402,6 +402,7 @@ const Add = ({ url }) => {
               <option value="Reposteria" translate="yes">Repostería</option>
               <option value="Combo" translate="yes">Combo</option>
               <option value="Otros" translate="yes">Otros</option>
+              <option value= "Miscelania" translate='yes' >Miscelania</option>
             </select>
             {errors.category && <span className="error-message" translate="yes">{errors.category}</span>}
           </div>

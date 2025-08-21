@@ -13,7 +13,7 @@ const foodSchema = new Schema({
   price: { type: Number, required: true, min: 0 },
   category: {
     type: String,
-    enum: ['Desayuno', 'Almuerzo', 'Bebida', 'Snack', 'Reposteria', 'Combo', 'Otros'],
+    enum: ['Desayuno', 'Almuerzo', 'Bebida', 'Snack', 'Reposteria', 'Combo', 'Otros','Miscelania'],
     required: true
   },
   ingredients: { type: [String], default: [] },
