@@ -60,30 +60,34 @@ const AppRoutes = () => {
 
 function App() {
   useEffect(() => {
-    async function requestPermission() {
-      try {
-        const permission = await Notification.requestPermission();
-        if (permission === "granted") {
-          const token = await getToken(messaging, {
-            vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
-          });
-          console.log("✅ Token WebPush:", token);
-        }
-      } catch (err) {
-        console.error("❌ Error obteniendo token:", err);
+  async function requestPermission() {
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission === "granted") {
+        const token = await getToken(messaging, {
+          vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
+        });
+        console.log("✅ Token WebPush:", token);
       }
+    } catch (err) {
+      console.error("❌ Error obteniendo token:", err);
     }
+  }
 
-    requestPermission();
+  requestPermission();
 
-    onMessage(messaging, (payload) => {
-      console.log("📩 Notificación foreground:", payload);
-      new Notification(payload.notification.title, {
+  // 👇 Cambiar: usar Service Worker para mostrar notificación
+  onMessage(messaging, (payload) => {
+    console.log("📩 Notificación foreground:", payload);
+    navigator.serviceWorker.ready.then((registration) => {
+      registration.showNotification(payload.notification.title, {
         body: payload.notification.body,
-        icon: "./Fasty32px.png",
+        icon: "/Fasty32px.png",
       });
     });
-  }, []);
+  });
+}, []);
+
 
   return (
     <AuthProvider>
