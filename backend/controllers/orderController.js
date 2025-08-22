@@ -116,6 +116,9 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
 };
 
 // Crear nueva orden
+// controllers/orderController.js
+
+
 export const createOrder = async (req, res) => {
   try {
     const { items, user_id, cafeteria_id, total_amount } = req.body;
@@ -124,12 +127,15 @@ export const createOrder = async (req, res) => {
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);
       if (!food || !food.is_available) {
-        return res.status(400).json({ success: false, message: `El producto no está disponible.` });
+        return res.status(400).json({
+          success: false,
+          message: `El producto ${food?.name || "desconocido"} no está disponible.`,
+        });
       }
       if (food.daily_quantity < item.quantity) {
         return res.status(400).json({
           success: false,
-          message: `No hay suficiente cantidad de ${food.name}. Disponible: ${food.daily_quantity}, Solicitado: ${item.quantity}`
+          message: `No hay suficiente cantidad de ${food.name}. Disponible: ${food.daily_quantity}, Solicitado: ${item.quantity}`,
         });
       }
     }
@@ -145,17 +151,16 @@ export const createOrder = async (req, res) => {
       order_type: req.body.order_type,
       confirmation_code: req.body.confirmation_code,
       rating: req.body.rating,
-      feedback: req.body.feedback
+      feedback: req.body.feedback,
     });
 
     await order.save();
 
     // 📉 Restar inventario
     for (const item of items) {
-      await foodModel.findByIdAndUpdate(
-        item.food_id,
-        { $inc: { daily_quantity: -item.quantity } }
-      );
+      await foodModel.findByIdAndUpdate(item.food_id, {
+        $inc: { daily_quantity: -item.quantity },
+      });
     }
 
     // 📧 Confirmación por correo
@@ -174,16 +179,43 @@ export const createOrder = async (req, res) => {
           orderId: String(order._id),
           cafeteriaId: String(cafeteria_id),
         },
+        webpush: {
+          notification: {
+            icon: "https://fastynic.com/Fasty32px.png",
+            click_action: "https://fastynic.com/dashboard/orders",
+          },
+        },
         tokens: tokens.map((t) => t.fcmToken),
       };
 
       const response = await admin.messaging().sendEachForMulticast(message);
+
+      // 🧹 Limpieza de tokens inválidos
+      const invalidTokens = [];
+      response.responses.forEach((resp, idx) => {
+        if (!resp.success) {
+          console.error("❌ Error enviando a token:", tokens[idx].fcmToken, resp.error?.message);
+          if (resp.error?.code === "messaging/registration-token-not-registered") {
+            invalidTokens.push(tokens[idx].fcmToken);
+          }
+        }
+      });
+
+      if (invalidTokens.length > 0) {
+        await DeviceToken.deleteMany({ fcmToken: { $in: invalidTokens } });
+        console.log("🧹 Tokens inválidos eliminados:", invalidTokens.length);
+      }
+
       console.log("📨 Notificaciones enviadas:", response.successCount, "de", tokens.length);
     } else {
       console.log("⚠️ No hay tokens registrados para esta cafetería.");
     }
 
-    res.json({ success: true, message: "Orden creada correctamente", data: order });
+    res.json({
+      success: true,
+      message: "Orden creada correctamente",
+      data: order,
+    });
   } catch (error) {
     console.error("❌ Error en createOrder:", error);
     res.status(500).json({ success: false, message: "Error al crear la orden" });

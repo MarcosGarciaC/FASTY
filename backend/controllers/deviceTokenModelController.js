@@ -42,30 +42,49 @@ export const unregisterToken = async (req, res) => {
 };
 
 // Enviar notificación
+// sendNotification mejorado
 export const sendNotification = async (req, res) => {
   try {
     const { user_id, title, body } = req.body;
 
-    // buscar tokens del usuario
     const tokens = await DeviceToken.find({ user_id }).select("fcmToken");
-
     if (!tokens.length) {
       return res.status(404).json({ success: false, message: "No hay tokens registrados" });
     }
 
-    const payload = {
+    const message = {
       notification: { title, body },
+      webpush: {
+        notification: {
+          icon: "https://fastynic.com/Fasty32px.png",
+          click_action: "https://fastynic.com/dashboard",
+        },
+      },
+      tokens: tokens.map((t) => t.fcmToken),
     };
 
-    // enviar notificación a todos sus dispositivos
-    const response = await admin.messaging().sendToDevice(
-      tokens.map((t) => t.fcmToken),
-      payload
-    );
+    const response = await admin.messaging().sendEachForMulticast(message);
 
-    res.json({ success: true, response });
+    // Limpieza de tokens inválidos
+    const invalidTokens = [];
+    response.responses.forEach((resp, idx) => {
+      if (!resp.success) {
+        console.error("❌ Token inválido:", tokens[idx].fcmToken, resp.error?.message);
+        if (resp.error?.code === "messaging/registration-token-not-registered") {
+          invalidTokens.push(tokens[idx].fcmToken);
+        }
+      }
+    });
+
+    if (invalidTokens.length > 0) {
+      await DeviceToken.deleteMany({ fcmToken: { $in: invalidTokens } });
+      console.log("🧹 Tokens inválidos eliminados:", invalidTokens.length);
+    }
+
+    res.json({ success: true, sent: response.successCount });
   } catch (err) {
     console.error("❌ Error enviando notificación:", err);
     res.status(500).json({ success: false, message: "Error enviando notificación" });
   }
 };
+
