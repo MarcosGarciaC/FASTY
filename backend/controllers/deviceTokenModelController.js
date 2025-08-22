@@ -1,5 +1,5 @@
-// controllers/subscriptionController.js
 import DeviceToken from "../models/deviceTokenModel.js";
+import admin from '../config/firebase.js'; // 👈 usamos el archivo centralizado
 
 // Registrar o actualizar token FCM
 export const registerToken = async (req, res) => {
@@ -38,5 +38,34 @@ export const unregisterToken = async (req, res) => {
   } catch (error) {
     console.error("❌ Error eliminando token:", error);
     res.status(500).json({ success: false, message: "Error eliminando token" });
+  }
+};
+
+// Enviar notificación
+export const sendNotification = async (req, res) => {
+  try {
+    const { user_id, title, body } = req.body;
+
+    // buscar tokens del usuario
+    const tokens = await DeviceToken.find({ user_id }).select("fcmToken");
+
+    if (!tokens.length) {
+      return res.status(404).json({ success: false, message: "No hay tokens registrados" });
+    }
+
+    const payload = {
+      notification: { title, body },
+    };
+
+    // enviar notificación a todos sus dispositivos
+    const response = await admin.messaging().sendToDevice(
+      tokens.map((t) => t.fcmToken),
+      payload
+    );
+
+    res.json({ success: true, response });
+  } catch (err) {
+    console.error("❌ Error enviando notificación:", err);
+    res.status(500).json({ success: false, message: "Error enviando notificación" });
   }
 };

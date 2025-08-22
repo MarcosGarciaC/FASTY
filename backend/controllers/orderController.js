@@ -118,9 +118,9 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
 // Crear nueva orden
 export const createOrder = async (req, res) => {
   try {
-    const items = req.body.items;
+    const { items, user_id, cafeteria_id, total_amount } = req.body;
 
-    // 🔎 Validar disponibilidad antes de crear la orden
+    // 🔎 Validar disponibilidad
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);
       if (!food || !food.is_available) {
@@ -136,10 +136,10 @@ export const createOrder = async (req, res) => {
 
     // 📝 Crear orden
     const order = new orderModel({
-      user_id: req.body.user_id,
-      cafeteria_id: req.body.cafeteria_id,
+      user_id,
+      cafeteria_id,
       items,
-      total_amount: req.body.total_amount,
+      total_amount,
       pickup_time: req.body.pickup_time,
       payment_method: req.body.payment_method,
       order_type: req.body.order_type,
@@ -158,23 +158,29 @@ export const createOrder = async (req, res) => {
       );
     }
 
-    // 📧 Mandar confirmación por correo
-    await sendOrderConfirmationEmail(order, req.body.cafeteria_id);
+    // 📧 Confirmación por correo
+    await sendOrderConfirmationEmail(order, cafeteria_id);
 
-    // 🔔 Enviar notificación push FCM a empleados/owner de esa cafetería
-    const tokens = await DeviceToken.find({ cafeteria_id: req.body.cafeteria_id }).select("fcmToken");
+    // 🔔 Notificación push a empleados/owner de la cafetería
+    const tokens = await DeviceToken.find({ cafeteria_id }).select("fcmToken");
 
     if (tokens.length > 0) {
       const message = {
         notification: {
           title: "📦 Nueva orden recibida",
-          body: `Orden por C$${req.body.total_amount.toFixed(2)} creada en tu cafetería. Confírmala en 10 min.`,
+          body: `Orden por C$${Number(total_amount).toFixed(2)} creada en tu cafetería. Confírmala en 10 min.`,
+        },
+        data: {
+          orderId: String(order._id),
+          cafeteriaId: String(cafeteria_id),
         },
         tokens: tokens.map((t) => t.fcmToken),
       };
 
       const response = await admin.messaging().sendEachForMulticast(message);
-      console.log("📨 Notificaciones enviadas:", response.successCount);
+      console.log("📨 Notificaciones enviadas:", response.successCount, "de", tokens.length);
+    } else {
+      console.log("⚠️ No hay tokens registrados para esta cafetería.");
     }
 
     res.json({ success: true, message: "Orden creada correctamente", data: order });
@@ -183,6 +189,7 @@ export const createOrder = async (req, res) => {
     res.status(500).json({ success: false, message: "Error al crear la orden" });
   }
 };
+
 
 // Obtener todas las órdenes de una cafetería
 export const getOrdersByCafeteria = async (req, res) => {

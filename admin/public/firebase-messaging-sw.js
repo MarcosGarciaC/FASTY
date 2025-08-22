@@ -19,6 +19,6 @@ messaging.onBackgroundMessage((payload) => {
 
   self.registration.showNotification(payload.notification.title, {
     body: payload.notification.body,
-    icon: "/logo192.png" // cambia por el ícono de tu app
+    icon: "./Fasty32px.png" // cambia por el ícono de tu app
   });
 });
