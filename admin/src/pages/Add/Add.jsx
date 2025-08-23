@@ -170,26 +170,24 @@ const Add = ({ url }) => {
       newErrors.available_days = 'Select at least one day for menu of the day';
     }
 
-    // Validate bastimentos
     data.bastimentos.forEach((bastimento, index) => {
-      if (bastimento.name.trim()) {
+      if (bastimento.name.trim() && bastimento.additional_price) { // Solo validar si hay nombre y precio
         if (bastimento.name.length < 2 || bastimento.name.length > 50) {
           newErrors[`bastimento_name_${index}`] = 'Bastimento name must be between 2 and 50 characters';
         }
         const additionalPrice = Number(bastimento.additional_price);
-        if (bastimento.additional_price && (isNaN(additionalPrice) || additionalPrice < 0)) {
+        if (isNaN(additionalPrice) || additionalPrice < 0) {
           newErrors[`bastimento_price_${index}`] = 'Additional price must be a positive number';
         }
       }
     });
 
-    // Validate extra_price
+    // Ajuste para extra_price: validar solo al enviar
     const extraPrice = Number(data.extra_price);
-    if (data.extras.some(extra => extra.name.trim()) && (!data.extra_price || isNaN(extraPrice) || extraPrice < 0)) {
+    if (data.extras.some(extra => extra.name.trim()) && data.extra_price && (isNaN(extraPrice) || extraPrice < 0)) {
       newErrors.extra_price = 'Extra price must be a positive number if extras are added';
     }
 
-    // Validate extras
     data.extras.forEach((extra, index) => {
       if (extra.name.trim()) {
         if (extra.name.length < 2 || extra.name.length > 50) {
@@ -204,6 +202,7 @@ const Add = ({ url }) => {
 
   const onChangeHandler = (event, index) => {
     const { name, value, type, checked } = event.target;
+    console.log('Cambiando:', name, value); // Log para depuración
     if (name === 'available_days') {
       const days = data.available_days.includes(value)
         ? data.available_days.filter(day => day !== value)
@@ -310,7 +309,6 @@ const Add = ({ url }) => {
         additional_price: Number(b.additional_price) || 0,
       }));
     formData.append('bastimentos', JSON.stringify(validBastimentos));
-    // Añadir extras al formData
     const validExtras = data.extras
       .filter((e) => e.name.trim())
       .map((e) => ({
@@ -318,7 +316,7 @@ const Add = ({ url }) => {
         is_available: e.is_available,
       }));
     formData.append('extras', JSON.stringify(validExtras));
-    formData.append('extra_price', Number(data.extra_price) || 0);
+    formData.append('extra_price', Number(data.extra_price) || 0); // Conversión segura
 
     if (croppedImage) {
       formData.append('image', croppedImage);
