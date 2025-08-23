@@ -111,11 +111,32 @@ const Cart = () => {
   const [rating, setRating] = useState(0);
   const [validationError, setValidationError] = useState('');
 
-  const generateBastimentoNotes = () => {
+  const handleExtraToggle = (food_id, bastimento, extraName) => {
+    const key = bastimento ? `${food_id}_${bastimento}` : food_id;
+    const item = cartItems[key];
+    if (!item) return;
+
+    const newSelectedExtras = item.selected_extras.includes(extraName)
+      ? item.selected_extras.filter((extra) => extra !== extraName)
+      : [...item.selected_extras, extraName];
+
+    addToCart(food_id, bastimento, item.additional_price || 0, newSelectedExtras);
+  };
+
+  const generateNotes = () => {
     const notes = Object.entries(cartItems)
-      .filter(([_, entry]) => entry.bastimento)
-      .map(([key, entry], idx) => `Item ${idx + 1}: Bastimento ${entry.bastimento}`);
-    return notes.length > 0 ? notes.join('\n') : 'Ningún bastimento seleccionado';
+      .filter(([_, entry]) => entry.quantity > 0)
+      .map(([key, entry], idx) => {
+        const product = food_list.find((p) => p._id === entry.food_id);
+        if (!product) return '';
+        const bastimentoNote = entry.bastimento ? `Bastimento: ${entry.bastimento}` : '';
+        const extrasNote = entry.selected_extras?.length > 0
+          ? `Extras: ${entry.selected_extras.join(', ')}`
+          : '';
+        return `Item ${idx + 1}: ${product.name}${bastimentoNote ? `\n${bastimentoNote}` : ''}${extrasNote ? `\n${extrasNote}` : ''}`;
+      })
+      .filter(note => note);
+    return notes.length > 0 ? notes.join('\n\n') : 'Ningún bastimento ni extra seleccionado';
   };
 
   const validatePickupTime = (time) => {
@@ -155,21 +176,22 @@ const Cart = () => {
       userRole &&
       item.public_discount_goal.includes(userRole)
     ) {
-      return basePrice * (1 - item.discount_percentage / 100);
+      basePrice = basePrice * (1 - item.discount_percentage / 100);
     }
-    return basePrice;
+    const extraCost = (item.extra_price || 0) * (entry?.selected_extras?.length || 0);
+    return basePrice + extraCost;
   };
 
   const handleProceedToCheckout = () => {
     if (!validatePickupTime(pickupTime)) return;
-    const bastimentoNotes = generateBastimentoNotes();
-    const combinedFeedback = bastimentoNotes === 'Ningún bastimento seleccionado' && feedback === ''
+    const notes = generateNotes();
+    const combinedFeedback = notes === 'Ningún bastimento ni extra seleccionado' && feedback === ''
       ? ''
-      : bastimentoNotes === 'Ningún bastimento seleccionado'
+      : notes === 'Ningún bastimento ni extra seleccionado'
         ? feedback
         : feedback
-          ? `${bastimentoNotes}\n\n${feedback}`
-          : bastimentoNotes;
+          ? `${notes}\n\n${feedback}`
+          : notes;
 
     localStorage.setItem('orderFeedback', combinedFeedback);
     localStorage.setItem('orderRating', rating.toString());
@@ -257,6 +279,14 @@ const Cart = () => {
                         )}
                       </p>
                     )}
+                    {entry.selected_extras?.length > 0 && (
+                      <p className='cart-item-extras'>
+                        Extras: {entry.selected_extras.join(', ')}
+                        {product.extra_price > 0 && (
+                          <span> (+<span className="currency-symbol">&#67;&#36;</span>{(product.extra_price * entry.selected_extras.length).toFixed(2)})</span>
+                        )}
+                      </p>
+                    )}
                   </div>
                   <div className="price-container">
                     <span className="current-price">
@@ -275,6 +305,37 @@ const Cart = () => {
         </div>
 
         <div className='cart-bottom'>
+          {Object.entries(cartItems).map(([key, entry]) => {
+            const product = food_list.find((f) => f._id === entry.food_id);
+            if (!product || !product.extras?.length) return null;
+            return (
+              <div key={key} className='cart-extras'>
+                <h3>Extras para {product.name} {entry.bastimento ? `(${entry.bastimento})` : ''}</h3>
+                <div className='extras-list'>
+                  {product.extras
+                    .filter((extra) => extra.is_available)
+                    .map((extra, index) => (
+                      <div key={index} className='extra-item'>
+                        <label className='extra-checkbox-label'>
+                          <input
+                            type='checkbox'
+                            checked={entry.selected_extras?.includes(extra.name) || false}
+                            onChange={() => handleExtraToggle(entry.food_id, entry.bastimento, extra.name)}
+                          />
+                          <span className='extra-checkbox-text'>{extra.name}</span>
+                          {product.extra_price > 0 && (
+                            <span className='extra-checkbox-price'>
+                              (+<span className="currency-symbol">&#67;&#36;</span>{product.extra_price.toFixed(2)})
+                            </span>
+                          )}
+                        </label>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            );
+          })}
+
           <div className="delivery-type-section">
             <p>Tipo de empaque: {displayDeliveryType()}</p>
             {cafeteriaDeliveryType === 'all' && (
@@ -358,8 +419,8 @@ const Cart = () => {
               </div>
 
               <div className="feedback">
-                <label>Bastimentos Seleccionados:</label>
-                <div className="bastimento-notes">{generateBastimentoNotes()}</div>
+                <label>Notas del pedido:</label>
+                <div className="notes">{generateNotes()}</div>
                 <label htmlFor="feedback">Notas Adicionales (opcional):</label>
                 <textarea
                   id="feedback"

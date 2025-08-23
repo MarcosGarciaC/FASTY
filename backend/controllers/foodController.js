@@ -69,6 +69,16 @@ const addFood = async (req, res) => {
           : [];
     }
 
+    // Procesar extras (nuevo)
+    let extras = [];
+    if (req.body.extras) {
+      extras = Array.isArray(req.body.extras)
+        ? req.body.extras
+        : typeof req.body.extras === 'string'
+          ? JSON.parse(req.body.extras)
+          : [];
+    }
+
     const food = new foodModel({
       name: req.body.name,
       description: req.body.description,
@@ -85,7 +95,10 @@ const addFood = async (req, res) => {
       image: imageUrl,
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
       available_days: availableDays,
-      bastimentos: bastimentos
+      bastimentos: bastimentos,
+      // Nuevos campos
+      extra_price: req.body.extra_price || 0, // Precio uniforme, desde el body
+      extras: extras
     });
 
     await food.save();
@@ -165,7 +178,10 @@ const updateFood = async (req, res) => {
         : typeof req.body.available_days === 'string'
           ? req.body.available_days.split(',').map(day => day.trim())
           : [],
-      bastimentos: req.body.bastimentos ? JSON.parse(req.body.bastimentos) : []
+      bastimentos: req.body.bastimentos ? JSON.parse(req.body.bastimentos) : [],
+      // Nuevos campos para actualizar
+      extra_price: req.body.extra_price,
+      extras: req.body.extras ? JSON.parse(req.body.extras) : []
     };
 
     if (req.file) {
@@ -211,6 +227,9 @@ const updateFood = async (req, res) => {
 
       updateData.image = publicUrlData.publicUrl;
     }
+
+    // Remover campos undefined del updateData para evitar sobrescribir con undefined
+    Object.keys(updateData).forEach(key => updateData[key] === undefined && delete updateData[key]);
 
     const updatedFood = await foodModel.findByIdAndUpdate(id, updateData, { new: true });
 

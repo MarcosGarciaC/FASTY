@@ -293,6 +293,20 @@ body {
   border-bottom: none;
 }
 
+.item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.item-extra,
+.item-bastimento,
+.item-instructions {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-left: 1rem;
+}
+
 .order-feedback {
   background: #f1f5f9;
   padding: 1rem;

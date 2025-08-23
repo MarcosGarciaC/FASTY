@@ -36,7 +36,6 @@ const Order = () => {
   const [orderToCancel, setOrderToCancel] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
   const [notification, setNotification] = useState(null);
-  // Estado para manejar la expansión de cada orden
   const [expandedOrders, setExpandedOrders] = useState({});
 
   const user_id = localStorage.getItem('user_id');
@@ -60,7 +59,6 @@ const Order = () => {
       const response = await axios.post(`${url}/api/order/user`, { user_id });
 
       if (response.data.success) {
-        // Ordenar las órdenes por created_at en orden descendente antes de establecerlas
         const sortedOrders = response.data.data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         setOrders(sortedOrders);
       } else {
@@ -221,11 +219,24 @@ const Order = () => {
                   const itemPrice = isDiscountApplicable
                     ? basePrice * (1 - (food.discount_percentage || 0) / 100)
                     : basePrice;
-                  const totalItemPrice = (itemPrice * item.quantity).toFixed(2);
+                  const extraCost = (food.extra_price || 0) * (item.selected_extras?.length || 0);
+                  const bastimentoCost = item.additional_price || 0;
+                  const totalItemPrice = (item.quantity * (itemPrice + extraCost + bastimentoCost)).toFixed(2);
 
                   return (
                     <li key={index} translate="no">
-                      <span>{food.name || 'Item desconocido'} (x{item.quantity})</span>
+                      <div className="item-details">
+                        <span>{food.name || 'Item desconocido'} (x{item.quantity})</span>
+                        {item.selected_extras?.length > 0 && (
+                          <span className="item-extra">Extras: {item.selected_extras.join(', ')} (+C${((food.extra_price || 0) * item.selected_extras.length).toFixed(2)})</span>
+                        )}
+                        {item.bastimento && (
+                          <span className="item-bastimento">Bastimento: {item.bastimento} (+C${(item.additional_price || 0).toFixed(2)})</span>
+                        )}
+                        {item.special_instructions && (
+                          <span className="item-instructions">Instrucciones: {item.special_instructions}</span>
+                        )}
+                      </div>
                       <span><span className="currency-symbol" translate="no">&#67;&#36;</span>{totalItemPrice}</span>
                     </li>
                   );

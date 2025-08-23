@@ -1,9 +1,11 @@
 {
   "dependencies": {
+    "@capacitor/push-notifications": "^7.0.2",
     "@fortawesome/free-regular-svg-icons": "^7.0.0",
     "@fortawesome/free-solid-svg-icons": "^7.0.0",
     "@fortawesome/react-fontawesome": "^0.2.3",
     "axios": "^1.10.0",
+    "firebase": "^12.1.0",
     "moment-timezone": "^0.6.0",
     "react-flatpickr": "^4.0.11",
     "validator": "^13.15.15"

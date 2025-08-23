@@ -41,6 +41,15 @@ const foodSchema = new Schema({
       additional_price: { type: Number, default: 0, min: 0 }
     }],
     default: []
+  },
+  // Nuevos campos para extras
+  extra_price: { type: Number, default: 0, min: 0 }, // Precio uniforme por extra, decidido por el cafetín
+  extras: {
+    type: [{
+      name: { type: String, required: true },
+      is_available: { type: Boolean, default: true }
+    }],
+    default: []
   }
 });
 

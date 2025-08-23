@@ -1,4 +1,3 @@
-// StoreContextProvider.jsx
 import { createContext, useEffect, useState } from "react";
 import axios from "axios";
 
@@ -56,7 +55,7 @@ const StoreContextProvider = (props) => {
     }
   };
 
-  const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 0) => {
+  const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 0, selected_extras = []) => {
     const foodInfo = food_list.find((item) => item._id === food_id);
     if (!foodInfo?.is_available) {
       alert("Este producto no está disponible.");
@@ -84,8 +83,11 @@ const StoreContextProvider = (props) => {
         quantity: newQuantity,
         bastimento,
         cafeteria_id,
-        additional_price
-      }
+        additional_price,
+        selected_extras: currentItem
+          ? [...new Set([...currentItem.selected_extras, ...selected_extras])]
+          : selected_extras,
+      },
     }));
 
     if (!currentCafeteria) setCurrentCafeteria(cafeteria_id);
@@ -95,11 +97,11 @@ const StoreContextProvider = (props) => {
       if (existing) {
         return prev.map((item) =>
           item.food_id === food_id && item.bastimento === bastimento
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: item.quantity + 1, selected_extras: [...new Set([...item.selected_extras, ...selected_extras])] }
             : item
         );
       } else {
-        return [...prev, { food_id, quantity: 1, cafeteria_id, bastimento, additional_price }];
+        return [...prev, { food_id, quantity: 1, cafeteria_id, bastimento, additional_price, selected_extras }];
       }
     });
   };
@@ -121,7 +123,7 @@ const StoreContextProvider = (props) => {
     } else {
       setCartItems((prev) => ({
         ...prev,
-        [key]: { ...prev[key], quantity: newQuantity }
+        [key]: { ...prev[key], quantity: newQuantity },
       }));
       setOrderItems((prev) => prev.map((item) =>
         item.food_id === food_id && item.bastimento === bastimento
@@ -148,12 +150,23 @@ const StoreContextProvider = (props) => {
       const foodInfo = food_list.find((product) => product._id === entry.food_id);
       if (!foodInfo) continue;
 
-      const basePrice = foodInfo.price + (entry.additional_price || 0);
+      let basePrice = foodInfo.price + (entry.additional_price || 0);
+      if (
+        foodInfo.is_discount_available &&
+        foodInfo.discount_percentage > 0 &&
+        foodInfo.discount_percentage <= 100 &&
+        Array.isArray(foodInfo.public_discount_goal) &&
+        userRole &&
+        foodInfo.public_discount_goal.includes(userRole)
+      ) {
+        basePrice *= (1 - foodInfo.discount_percentage / 100);
+      }
+      const extraCost = (foodInfo.extra_price || 0) * (entry.selected_extras?.length || 0);
       const packingCost = deliveryType === 'out' && applicableCategories.includes(foodInfo.category)
         ? pricePacking * entry.quantity
         : 0;
 
-      totalAmount += basePrice * entry.quantity + packingCost;
+      totalAmount += (basePrice + extraCost) * entry.quantity + packingCost;
     }
     return totalAmount;
   };
@@ -187,6 +200,7 @@ const StoreContextProvider = (props) => {
     orderItems,
     userRole,
     currentCafeteria,
+    setCurrentCafeteria, // Añadido para permitir cambios desde otros componentes
     pricePacking,
   };
 

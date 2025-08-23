@@ -24,6 +24,8 @@ const Add = ({ url }) => {
     is_menu_of_the_day: false,
     available_days: [],
     bastimentos: [{ name: '', additional_price: '' }],
+    extra_price: '', // Nuevo campo para precio uniforme de extras
+    extras: [{ name: '', is_available: true }], // Nuevo campo para lista de extras
   });
   const [errors, setErrors] = useState({});
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -137,7 +139,7 @@ const Add = ({ url }) => {
       newErrors.price = 'Price must be a positive number';
     }
 
-    const validCategories = ['Desayuno', 'Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo', 'Otros','Miscelania'];
+    const validCategories = ['Desayuno', 'Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo', 'Otros', 'Miscelania'];
     if (!validCategories.includes(data.category)) {
       newErrors.category = 'Invalid category selected';
     }
@@ -181,6 +183,21 @@ const Add = ({ url }) => {
       }
     });
 
+    // Validate extra_price
+    const extraPrice = Number(data.extra_price);
+    if (data.extras.some(extra => extra.name.trim()) && (!data.extra_price || isNaN(extraPrice) || extraPrice < 0)) {
+      newErrors.extra_price = 'Extra price must be a positive number if extras are added';
+    }
+
+    // Validate extras
+    data.extras.forEach((extra, index) => {
+      if (extra.name.trim()) {
+        if (extra.name.length < 2 || extra.name.length > 50) {
+          newErrors[`extra_name_${index}`] = 'Extra name must be between 2 and 50 characters';
+        }
+      }
+    });
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -201,11 +218,25 @@ const Add = ({ url }) => {
       };
       setData((prev) => ({ ...prev, bastimentos: newBastimentos }));
       setErrors((prev) => ({ ...prev, [`bastimento_${field}_${index}`]: '' }));
-      // Add new bastimento field if the last one has a name
       if (index === data.bastimentos.length - 1 && newBastimentos[index].name.trim()) {
         setData((prev) => ({
           ...prev,
           bastimentos: [...newBastimentos, { name: '', additional_price: '' }],
+        }));
+      }
+    } else if (name.startsWith('extra_')) {
+      const [, field, idx] = name.split('_');
+      const newExtras = [...data.extras];
+      newExtras[index] = {
+        ...newExtras[index],
+        [field]: field === 'is_available' ? checked : value,
+      };
+      setData((prev) => ({ ...prev, extras: newExtras }));
+      setErrors((prev) => ({ ...prev, [`extra_${field}_${index}`]: '' }));
+      if (index === data.extras.length - 1 && newExtras[index].name.trim()) {
+        setData((prev) => ({
+          ...prev,
+          extras: [...newExtras, { name: '', is_available: true }],
         }));
       }
     } else {
@@ -221,11 +252,23 @@ const Add = ({ url }) => {
     if (data.bastimentos.length > 1) {
       const newBastimentos = data.bastimentos.filter((_, i) => i !== index);
       setData((prev) => ({ ...prev, bastimentos: newBastimentos }));
-      // Clear errors for removed bastimento
       setErrors((prev) => {
         const newErrors = { ...prev };
         delete newErrors[`bastimento_name_${index}`];
         delete newErrors[`bastimento_price_${index}`];
+        return newErrors;
+      });
+    }
+  };
+
+  const removeExtra = (index) => {
+    if (data.extras.length > 1) {
+      const newExtras = data.extras.filter((_, i) => i !== index);
+      setData((prev) => ({ ...prev, extras: newExtras }));
+      setErrors((prev) => {
+        const newErrors = { ...prev };
+        delete newErrors[`extra_name_${index}`];
+        delete newErrors[`extra_is_available_${index}`];
         return newErrors;
       });
     }
@@ -260,7 +303,6 @@ const Add = ({ url }) => {
     formData.append('cafeteria_id', data.cafeteria_id);
     formData.append('is_menu_of_the_day', data.is_menu_of_the_day);
     formData.append('available_days', data.is_menu_of_the_day ? data.available_days.join(',') : '');
-    // Only include non-empty bastimentos
     const validBastimentos = data.bastimentos
       .filter((b) => b.name.trim())
       .map((b) => ({
@@ -268,6 +310,15 @@ const Add = ({ url }) => {
         additional_price: Number(b.additional_price) || 0,
       }));
     formData.append('bastimentos', JSON.stringify(validBastimentos));
+    // Añadir extras al formData
+    const validExtras = data.extras
+      .filter((e) => e.name.trim())
+      .map((e) => ({
+        name: e.name,
+        is_available: e.is_available,
+      }));
+    formData.append('extras', JSON.stringify(validExtras));
+    formData.append('extra_price', Number(data.extra_price) || 0);
 
     if (croppedImage) {
       formData.append('image', croppedImage);
@@ -289,6 +340,8 @@ const Add = ({ url }) => {
           is_menu_of_the_day: false,
           available_days: [],
           bastimentos: [{ name: '', additional_price: '' }],
+          extra_price: '',
+          extras: [{ name: '', is_available: true }],
         });
         setImage(null);
         setCroppedImage(null);
@@ -402,15 +455,14 @@ const Add = ({ url }) => {
               <option value="Reposteria" translate="yes">Repostería</option>
               <option value="Combo" translate="yes">Combo</option>
               <option value="Otros" translate="yes">Otros</option>
-              <option value= "Miscelania" translate='yes' >Miscelania</option>
+              <option value="Miscelania" translate="yes">Miscelania</option>
             </select>
             {errors.category && <span className="error-message" translate="yes">{errors.category}</span>}
           </div>
           <div className="form-group">
-            <label className="form-label" translate="yes">Precio <span className="currency-symbol" translate="no">C$</span>
-              </label>
+            <label className="form-label" translate="yes">Precio <span className="currency-symbol" translate="no">C$</span></label>
             <div className="price-input-container" translate="no">
-             <input
+              <input
                 onChange={onChangeHandler}
                 value={data.price}
                 type="number"
@@ -442,9 +494,9 @@ const Add = ({ url }) => {
           <label className="form-label" translate="yes">Bastimentos (opcional)</label>
           {data.bastimentos.map((bastimento, index) => (
             <div key={index} className="bastimento-group">
-              Nombre
               <div className="form-row">
                 <div className="form-group">
+                  <label className="form-label" translate="yes">Nombre</label>
                   <input
                     onChange={(e) => onChangeHandler(e, index)}
                     value={bastimento.name}
@@ -458,9 +510,9 @@ const Add = ({ url }) => {
                     <span className="error-message" translate="yes">{errors[`bastimento_name_${index}`]}</span>
                   )}
                 </div>
-                {/*<div className="form-group">
+                <div className="form-group">
+                  <label className="form-label" translate="yes">Precio <span className="currency-symbol" translate="no">C$</span></label>
                   <div className="price-input-container" translate="no">
-                    Precio <span className="currency-symbol" translate="no">C$</span>
                     <input
                       onChange={(e) => onChangeHandler(e, index)}
                       value={bastimento.additional_price}
@@ -474,13 +526,78 @@ const Add = ({ url }) => {
                   {errors[`bastimento_price_${index}`] && (
                     <span className="error-message" translate="yes">{errors[`bastimento_price_${index}`]}</span>
                   )}
-                </div>*/}
+                </div>
               </div>
               {data.bastimentos.length > 1 && (
                 <button
                   type="button"
                   className="remove-bastimento-btn"
                   onClick={() => removeBastimento(index)}
+                  translate="yes"
+                >
+                  <i className="fas fa-trash"></i>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" translate="yes">Extras (opcional)</label>
+          <div className="form-group">
+            <label className="form-label" translate="yes">Precio por extra <span className="currency-symbol" translate="no">C$</span></label>
+            <div className="price-input-container" translate="no">
+              <input
+                onChange={onChangeHandler}
+                value={data.extra_price}
+                type="number"
+                name="extra_price"
+                placeholder="e.g. 5"
+                step="0.01"
+                className={`form-input ${errors.extra_price ? 'input-error' : ''}`}
+              />
+            </div>
+            {errors.extra_price && <span className="error-message" translate="yes">{errors.extra_price}</span>}
+          </div>
+          {data.extras.map((extra, index) => (
+            <div key={index} className="extra-group">
+              <div className="form-row">
+                <div className="form-group">
+                  <label className="form-label" translate="yes">Nombre</label>
+                  <input
+                    onChange={(e) => onChangeHandler(e, index)}
+                    value={extra.name}
+                    type="text"
+                    name={`extra_name_${index}`}
+                    placeholder="e.g. Queso adicional"
+                    className={`form-input ${errors[`extra_name_${index}`] ? 'input-error' : ''}`}
+                    translate="yes"
+                  />
+                  {errors[`extra_name_${index}`] && (
+                    <span className="error-message" translate="yes">{errors[`extra_name_${index}`]}</span>
+                  )}
+                </div>
+                <div className="form-group toggle-group">
+                  <label className="toggle-label">
+                    <div className="toggle-container">
+                      <input
+                        type="checkbox"
+                        name={`extra_is_available_${index}`}
+                        checked={extra.is_available}
+                        onChange={(e) => onChangeHandler(e, index)}
+                        className="toggle-input"
+                      />
+                      <span className="toggle-slider"></span>
+                    </div>
+                    <span className="toggle-text" translate="yes">Disponible</span>
+                  </label>
+                </div>
+              </div>
+              {data.extras.length > 1 && (
+                <button
+                  type="button"
+                  className="remove-extra-btn"
+                  onClick={() => removeExtra(index)}
                   translate="yes"
                 >
                   <i className="fas fa-trash"></i>

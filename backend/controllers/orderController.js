@@ -5,17 +5,17 @@ import cafeteriaModel from '../models/cafetinModel.js';
 import foodModel from '../models/foodModel.js';
 import nodemailer from 'nodemailer';
 import webpush from 'web-push';
-import DeviceToken from "../models/deviceTokenModel.js"; // 👈 tokens FCM
-import admin from "../config/firebase.js"; // 👈 firebase-admin inicializado
+import DeviceToken from "../models/deviceTokenModel.js";
+import admin from "../config/firebase.js";
 
-// Modelo de Suscripción (asegúrate de que esté definido en server.js o en un archivo de modelos)
+// Modelo de Suscripción
 const subscriptionSchema = new mongoose.Schema({
   endpoint: { type: String, required: true, unique: true },
   keys: {
     p256dh: { type: String, required: true },
     auth: { type: String, required: true }
   },
-  user_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User' } // Opcional para filtrar por usuario
+  user_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });
 const Subscription = mongoose.model('Subscription', subscriptionSchema);
 
@@ -54,13 +54,15 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
   const cafeteriaEmail = owner.email;
 
   const populatedOrder = await orderModel.findById(order._id)
-    .populate('items.food_id', 'name price');
+    .populate('items.food_id', 'name price extra_price extras');
 
   const itemsHtml = populatedOrder.items.map(item => `
     <li>
-      <strong>Ítem:</strong> ${item.food_id.name}<br>
+      <strong>Ítem:</strong> ${item.food_id?.name || 'Producto no disponible'}<br>
       <strong>Cantidad:</strong> ${item.quantity}<br>
-      <strong>Precio unitario:</strong> $${item.price.toFixed(2)}<br>
+      <strong>Precio unitario:</strong> C$${item.price.toFixed(2)}<br>
+      ${item.bastimento ? `<strong>Bastimento:</strong> ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+      ${item.selected_extras?.length > 0 ? `<strong>Extras:</strong> ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
       <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
     </li>
   `).join('');
@@ -102,7 +104,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
     url: `/cafeteria/${cafeteriaId}/orders`
   });
 
-  const subscriptions = await Subscription.find({ user_id: owner._id }); // Filtra por owner_id si lo implementaste
+  const subscriptions = await Subscription.find({ user_id: owner._id });
   for (const sub of subscriptions) {
     try {
       await webpush.sendNotification(sub.toObject(), payload);
@@ -116,14 +118,11 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
 };
 
 // Crear nueva orden
-// controllers/orderController.js
-
-
 export const createOrder = async (req, res) => {
   try {
     const { items, user_id, cafeteria_id, total_amount } = req.body;
 
-    // 🔎 Validar disponibilidad
+    // 🔎 Validar disponibilidad y extras
     for (const item of items) {
       const food = await foodModel.findById(item.food_id);
       if (!food || !food.is_available) {
@@ -138,13 +137,38 @@ export const createOrder = async (req, res) => {
           message: `No hay suficiente cantidad de ${food.name}. Disponible: ${food.daily_quantity}, Solicitado: ${item.quantity}`,
         });
       }
+      // Validar extras
+      if (item.selected_extras && item.selected_extras.length > 0) {
+        const invalidExtras = item.selected_extras.filter(extra => !food.extras.includes(extra));
+        if (invalidExtras.length > 0) {
+          return res.status(400).json({
+            success: false,
+            message: `Los extras ${invalidExtras.join(', ')} no están disponibles para ${food.name}.`
+          });
+        }
+      }
+      // Validar bastimento
+      if (item.bastimento && !food.bastimentos.includes(item.bastimento)) {
+        return res.status(400).json({
+          success: false,
+          message: `El bastimento ${item.bastimento} no está disponible para ${food.name}.`
+        });
+      }
     }
 
     // 📝 Crear orden
     const order = new orderModel({
       user_id,
       cafeteria_id,
-      items,
+      items: items.map(item => ({
+        food_id: item.food_id,
+        quantity: item.quantity,
+        price: item.price,
+        bastimento: item.bastimento || null,
+        additional_price: item.additional_price || 0,
+        selected_extras: item.selected_extras || [],
+        special_instructions: item.special_instructions || ''
+      })),
       total_amount,
       pickup_time: req.body.pickup_time,
       payment_method: req.body.payment_method,
@@ -222,7 +246,6 @@ export const createOrder = async (req, res) => {
   }
 };
 
-
 // Obtener todas las órdenes de una cafetería
 export const getOrdersByCafeteria = async (req, res) => {
   try {
@@ -248,7 +271,7 @@ export const getOrdersByCafeteria = async (req, res) => {
         model: userModel
       })
       .populate('cafeteria_id', 'name location')
-      .populate('items.food_id', 'name price')
+      .populate('items.food_id', 'name price extra_price extras')
       .sort({ created_at: -1 })
       .lean();
 
@@ -265,7 +288,7 @@ export const getOrdersByCafeteria = async (req, res) => {
       },
       items: order.items.map(item => ({
         ...item,
-        total: item.quantity * (item.food_id?.price || 0)
+        total: item.quantity * (item.price + (item.food_id?.extra_price || 0) * (item.selected_extras?.length || 0) + (item.additional_price || 0))
       }))
     }));
 
@@ -304,7 +327,7 @@ export const getOrderDetails = async (req, res) => {
         model: userModel
       })
       .populate('cafeteria_id', 'name location')
-      .populate('items.food_id', 'name price description')
+      .populate('items.food_id', 'name price extra_price extras description')
       .lean();
 
     if (!order) {
@@ -327,11 +350,13 @@ export const getOrderDetails = async (req, res) => {
       },
       items: order.items.map(item => ({
         ...item,
-        total: item.quantity * (item.food_id?.price || 0),
+        total: item.quantity * (item.price + (item.food_id?.extra_price || 0) * (item.selected_extras?.length || 0) + (item.additional_price || 0)),
         food_details: item.food_id || {
           _id: item.food_id,
           name: 'Producto no disponible',
           price: 0,
+          extra_price: 0,
+          extras: [],
           description: ''
         }
       }))
@@ -421,7 +446,7 @@ export const updateOrderStatus = async (req, res) => {
     .populate('cafeteria_id', 'name')
     .populate({
       path: 'items.food_id',
-      select: 'name price',
+      select: 'name price extra_price extras',
       model: 'food'
     })
     .lean();
@@ -439,8 +464,10 @@ export const updateOrderStatus = async (req, res) => {
     const itemsHtml = updatedOrder.items.map(item => `
       <li style="margin-bottom: 10px;">
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
-        Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
-        <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
+        Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
+        ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+        Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
     `).join('');
 
@@ -531,56 +558,6 @@ export const updateOrderStatus = async (req, res) => {
       ));
     }
 
-    // Para el estado 'completed' (descomenta si lo necesitas)
-    /*
-    if (status === 'completed') {
-      const now = new Date();
-      const pickupTime = new Date(updatedOrder.pickup_time);
-      const isReadyNow = pickupTime <= now;
-
-      const mailOptions = {
-        from: `"FASTY - Notificaciones" <${process.env.EMAIL_USER}>`,
-        to: updatedOrder.user_id.email,
-        subject: `✅ Pedido listo - Código ${updatedOrder.confirmation_code}`,
-        html: `
-          <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #e6ffed; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-            <h2 style="color: #2ecc71;">¡Tu pedido está listo!</h2>
-            <p>Hola <strong>${updatedOrder.user_id.full_name}</strong>,</p>
-            <p>Nos complace informarte que tu pedido en <strong>${updatedOrder.cafeteria_id.name}</strong> está listo.</p>
-            <p>${isReadyNow ? 'Puedes pasar a recogerlo ahora.' : `Por favor, recógelo a la hora acordada: <strong>${pickupTime.toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' })}</strong>.`}</p>
-            <div style="background-color: #d4f7e1; padding: 15px; border-radius: 6px; margin: 15px 0;">
-              <p><strong>Código del pedido:</strong> ${updatedOrder.confirmation_code}</p>
-              <p><strong>Total:</strong> C$${updatedOrder.total_amount.toFixed(2)}</p>
-            </div>
-            <h3 style="color: #27ae60;">📝 Detalles del pedido:</h3>
-            <ul style="padding-left: 18px;">
-              ${itemsHtml}
-            </ul>
-            <p style="margin-top: 20px;">¡Gracias por usar FASTY! Esperamos verte pronto.</p>
-            <p style="font-size: 0.85em; color: #636e72; margin-top: 30px;">Este correo fue enviado automáticamente por FASTY.</p>
-          </div>
-        `
-      };
-
-      await transporter.sendMail(mailOptions);
-
-      const payload = JSON.stringify({
-        title: `✅ Pedido listo - Código ${updatedOrder.confirmation_code}`,
-        body: `Tu pedido en ${updatedOrder.cafeteria_id.name} está listo para recoger.`,
-        url: '/orders'
-      });
-
-      await Promise.allSettled(subscriptions.map(sub =>
-        webpush.sendNotification(sub.toObject(), payload).catch(err => {
-          if (err.statusCode === 410 || err.statusCode === 404) {
-            Subscription.deleteOne({ _id: sub._id });
-            console.log('Suscripción eliminada (expirada):', sub.endpoint);
-          }
-        })
-      ));
-    }
-    */
-
     res.json({
       success: true,
       message: `Orden ${status === 'cancelled' ? 'cancelada' : status === 'delivered' ? 'entregada' : 'actualizada'}`,
@@ -610,7 +587,7 @@ export const getOrdersByUser = async (req, res) => {
     const orders = await orderModel.find({ user_id })
       .populate('user_id', 'name email')
       .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price')
+      .populate('items.food_id', 'name price extra_price extras')
       .sort({ created_at: -1 });
     res.json({ success: true, data: orders });
   } catch (error) {
@@ -650,7 +627,7 @@ export const cancelExpiredOrders = async () => {
       })
       .populate('user_id', 'full_name email role')
       .populate('cafeteria_id', 'name owner_id')
-      .populate('items.food_id', 'name price')
+      .populate('items.food_id', 'name price extra_price extras')
       .session(session)
       .lean();
 
@@ -661,8 +638,10 @@ export const cancelExpiredOrders = async () => {
         const itemsHtml = order.items.map(item => `
           <li style="margin-bottom: 10px;">
             <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
-            Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
-            <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
+            Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
+            ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+            ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+            Instrucciones: ${item.special_instructions || 'Ninguna'}
           </li>
         `).join('');
 
@@ -800,7 +779,7 @@ export const cancelUnconfirmedOrders = async () => {
       const populatedOrder = await orderModel.findById(order._id)
         .populate('user_id', 'full_name email role')
         .populate('cafeteria_id', 'name owner_id')
-        .populate('items.food_id', 'name price')
+        .populate('items.food_id', 'name price extra_price extras')
         .session(session)
         .lean();
 
@@ -810,8 +789,10 @@ export const cancelUnconfirmedOrders = async () => {
       const itemsHtml = populatedOrder.items.map(item => `
         <li style="margin-bottom: 10px;">
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
-          Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
-          <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
+          Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
+          ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+          Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
       `).join('');
 
@@ -978,14 +959,16 @@ export const updateOrderConfirmation = async (req, res) => {
       )
       .populate('user_id', 'full_name email role')
       .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price')
+      .populate('items.food_id', 'name price extra_price extras')
       .lean();
 
       const itemsHtml = updatedOrder.items.map(item => `
         <li style="margin-bottom: 10px;">
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
-          Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
-          <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
+          Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
+          ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+          Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
       `).join('');
 
@@ -1050,14 +1033,16 @@ export const updateOrderConfirmation = async (req, res) => {
       )
       .populate('user_id', 'full_name email role')
       .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price')
+      .populate('items.food_id', 'name price extra_price extras')
       .lean();
 
       const itemsHtml = updatedOrder.items.map(item => `
         <li style="margin-bottom: 10px;">
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
-          Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
-          <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
+          Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
+          ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+          Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
       `).join('');
 
@@ -1210,7 +1195,7 @@ export const cancelOrder = async (req, res) => {
     .populate('cafeteria_id', 'name')
     .populate({
       path: 'items.food_id',
-      select: 'name price',
+      select: 'name price extra_price extras',
       model: 'food'
     })
     .lean();
@@ -1220,8 +1205,10 @@ export const cancelOrder = async (req, res) => {
     const itemsHtml = updatedOrder.items.map(item => `
       <li style="margin-bottom: 10px;">
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
-        Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}
-        <br>Instrucciones: ${item.special_instructions || 'Ninguna'}
+        Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
+        ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+        Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
     `).join('');
 
@@ -1256,7 +1243,7 @@ export const cancelOrder = async (req, res) => {
       html: `
         <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
           <h2 style="color: #e74c3c;">Orden Cancelada</h2>
-          <p>Hola <strong>${cafeteria.name}</strong>,</p>
+          <p>Hola <strong>${updatedOrder.cafeteria_id.name}</strong>,</p>
           <p>La orden con código <strong>${updatedOrder.confirmation_code}</strong> ha sido cancelada por el usuario.</p>
           <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
             <p><strong>Motivo:</strong> ${cancel_reason}</p>
