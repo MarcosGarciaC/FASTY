@@ -54,15 +54,12 @@ const addFood = async (req, res) => {
     let bastimentos = [];
     try {
       if (req.body.bastimentos) {
-        if (typeof req.body.bastimentos === "string") {
-          bastimentos = JSON.parse(req.body.bastimentos);
-        } else if (Array.isArray(req.body.bastimentos)) {
-          bastimentos = req.body.bastimentos;
-        }
+        bastimentos = JSON.parse(req.body.bastimentos);
         bastimentos = bastimentos
           .filter(b => b.name && b.name.trim() !== "")
           .map(b => ({
             name: b.name,
+            is_available: b.is_available !== undefined ? Boolean(b.is_available) : true,
             additional_price: Number(b.additional_price) || 0,
           }));
       }
@@ -75,11 +72,7 @@ const addFood = async (req, res) => {
     let extras = [];
     try {
       if (req.body.extras) {
-        if (typeof req.body.extras === "string") {
-          extras = JSON.parse(req.body.extras);
-        } else if (Array.isArray(req.body.extras)) {
-          extras = req.body.extras;
-        }
+        extras = JSON.parse(req.body.extras);
         extras = extras
           .filter(e => e.name && e.name.trim() !== "")
           .map(e => {
@@ -89,8 +82,8 @@ const addFood = async (req, res) => {
             }
             return {
               name: e.name,
-              additional_price: additionalPrice,
               is_available: e.is_available !== undefined ? Boolean(e.is_available) : true,
+              additional_price: additionalPrice,
             };
           });
       }
@@ -99,20 +92,35 @@ const addFood = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid extras format", error: err.message });
     }
 
+    // Procesar public_discount_goal
+    let publicDiscountGoal = [];
+    try {
+      if (req.body.public_discount_goal) {
+        publicDiscountGoal = JSON.parse(req.body.public_discount_goal);
+        if (!Array.isArray(publicDiscountGoal)) {
+          publicDiscountGoal = [publicDiscountGoal];
+        }
+        publicDiscountGoal = publicDiscountGoal.filter(role => ['student', 'professor', 'admin_worker'].includes(role));
+      }
+    } catch (err) {
+      console.error("Error parsing public_discount_goal:", err.message);
+      return res.status(400).json({ success: false, message: "Invalid public_discount_goal format", error: err.message });
+    }
+
     // Crear el documento
     const food = new foodModel({
       name: req.body.name,
       description: req.body.description,
       price: Number(req.body.price),
       category: req.body.category,
-      ingredients: req.body.ingredients,
+      ingredients: req.body.ingredients ? JSON.parse(req.body.ingredients) : [],
       is_available: req.body.is_available === 'true' || req.body.is_available === true,
       preparation_time: Number(req.body.preparation_time),
       daily_quantity: Number(req.body.daily_quantity),
       cafeteria_id: req.body.cafeteria_id,
       discount_percentage: Number(req.body.discount_percentage) || 0,
       is_discount_available: req.body.is_discount_available === 'true' || req.body.is_discount_available === true,
-      public_discount_goal: req.body.public_discount_goal || 0,
+      public_discount_goal: publicDiscountGoal,
       image: imageUrl,
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
       available_days: availableDays,
@@ -123,12 +131,15 @@ const addFood = async (req, res) => {
     await food.save();
     res.json({ success: true, message: "Food Added" });
   } catch (error) {
-    console.error("Add Food Error:", error);
+    console.error("Add Food Error:", {
+      message: error.message,
+      stack: error.stack,
+      code: error.code,
+      name: error.name,
+    });
     res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
   }
 };
-
-
 const listFood = async (req, res) => {
   try {
     const foods = await foodModel.find({});

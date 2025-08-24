@@ -25,6 +25,7 @@ const Add = ({ url }) => {
     available_days: [],
     bastimentos: [{ name: '', additional_price: '' }],
     extras: [{ name: '', is_available: true, additional_price: '' }],
+    public_discount_goal: [], // Array de roles
   });
   const [errors, setErrors] = useState({});
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -138,7 +139,7 @@ const Add = ({ url }) => {
       newErrors.price = 'Price must be a positive number';
     }
 
-    const validCategories = ['Desayuno', 'Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo', 'Otros', 'Miscelania'];
+    const validCategories = ['Desayuno', 'Almuerzo', 'Bebida', 'Snack', 'Reposteria', 'Combo', 'Otros', 'Miscelania'];
     if (!validCategories.includes(data.category)) {
       newErrors.category = 'Invalid category selected';
     }
@@ -193,6 +194,11 @@ const Add = ({ url }) => {
       }
     });
 
+    const validRoles = ['student', 'professor', 'admin_worker'];
+    if (data.public_discount_goal.some(role => !validRoles.includes(role))) {
+      newErrors.public_discount_goal = 'Invalid role in public discount goal';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -207,6 +213,14 @@ const Add = ({ url }) => {
 
       setData((prev) => ({ ...prev, available_days: days }));
       setErrors((prev) => ({ ...prev, available_days: '' }));
+      return;
+    }
+
+    if (name === 'public_discount_goal') {
+      const roles = Array.isArray(value) ? value : [value];
+      const newRoles = roles.filter(role => ['student', 'professor', 'admin_worker'].includes(role));
+      setData((prev) => ({ ...prev, public_discount_goal: newRoles }));
+      setErrors((prev) => ({ ...prev, public_discount_goal: '' }));
       return;
     }
 
@@ -319,7 +333,7 @@ const Add = ({ url }) => {
     formData.append('description', data.description);
     formData.append('price', Number(data.price));
     formData.append('category', data.category);
-    formData.append('ingredients', data.ingredients);
+    formData.append('ingredients', JSON.stringify(data.ingredients));
     formData.append('is_available', data.is_available);
     formData.append('preparation_time', Number(data.preparation_time));
     formData.append('daily_quantity', Number(data.daily_quantity));
@@ -331,6 +345,7 @@ const Add = ({ url }) => {
       .filter((b) => b.name.trim())
       .map((b) => ({
         name: b.name,
+        is_available: b.is_available,
         additional_price: Number(b.additional_price) || 0,
       }));
     formData.append('bastimentos', JSON.stringify(validBastimentos));
@@ -343,6 +358,8 @@ const Add = ({ url }) => {
         additional_price: Number(e.additional_price) || 0,
       }));
     formData.append('extras', JSON.stringify(validExtras));
+
+    formData.append('public_discount_goal', JSON.stringify(data.public_discount_goal));
 
     if (croppedImage) {
       formData.append('image', croppedImage);
@@ -365,6 +382,7 @@ const Add = ({ url }) => {
           available_days: [],
           bastimentos: [{ name: '', additional_price: '' }],
           extras: [{ name: '', is_available: true, additional_price: '' }],
+          public_discount_goal: [], // Reiniciar
         });
         setImage(null);
         setCroppedImage(null);
@@ -375,10 +393,11 @@ const Add = ({ url }) => {
         toast.error(response.data.message || 'Error adding food', { toastId: 'add_food_error' });
       }
     } catch (error) {
-      console.error('Error:', {
+      console.error('Error details:', {
         status: error.response?.status,
         data: error.response?.data,
         message: error.message,
+        stack: error.stack,
       });
       toast.error(error.response?.data?.message || 'Request failed', { toastId: 'request_failed_error' });
     }
@@ -478,7 +497,7 @@ const Add = ({ url }) => {
               <option value="Desayuno" translate="yes">Desayuno</option>
               <option value="Almuerzo" translate="yes">Almuerzo</option>
               <option value="Bebida" translate="yes">Bebida</option>
-              <option value="Ensalada" translate="yes">Ensalada</option>
+              <option value="Snack" translate="yes">Snack</option>
               <option value="Reposteria" translate="yes">Repostería</option>
               <option value="Combo" translate="yes">Combo</option>
               <option value="Otros" translate="yes">Otros</option>
@@ -727,6 +746,26 @@ const Add = ({ url }) => {
             {errors.available_days && <span className="error-message" translate="yes">{errors.available_days}</span>}
           </div>
         )}
+
+        <div className="form-group">
+          <label className="form-label" translate="yes">Roles para descuento público (opcional)</label>
+          <div className="roles-selection">
+            {['student', 'professor', 'admin_worker'].map((role) => (
+              <label key={role} className="role-option">
+                <input
+                  type="checkbox"
+                  name="public_discount_goal"
+                  value={role}
+                  checked={data.public_discount_goal.includes(role)}
+                  onChange={onChangeHandler}
+                  className="role-checkbox"
+                />
+                <span translate="yes">{role.charAt(0).toUpperCase() + role.slice(1)}</span>
+              </label>
+            ))}
+          </div>
+          {errors.public_discount_goal && <span className="error-message" translate="yes">{errors.public_discount_goal}</span>}
+        </div>
 
         <input type="hidden" value={data.cafeteria_id} name="cafeteria_id" />
         {errors.cafeteria_id && <span className="error-message" translate="yes">{errors.cafeteria_id}</span>}

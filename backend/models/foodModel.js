@@ -23,11 +23,7 @@ const foodSchema = new Schema({
   image: { type: String, default: '' },
   discount_percentage: { type: Number, default: 0, min: 0, max: 100 },
   is_discount_available: { type: Boolean, default: false },
-  public_discount_goal: {
-    type: [String],
-    enum: ['student', 'professor', 'admin_worker'],
-    default: []
-  },
+  public_discount_goal: { type: Number, default: 0, min: 0 }, // Cambiado a Number
   is_menu_of_the_day: { type: Boolean, default: false },
   available_days: {
     type: [String],
@@ -42,12 +38,11 @@ const foodSchema = new Schema({
     }],
     default: []
   },
-  // Campo actualizado para extras con precio individual
   extras: {
     type: [{
       name: { type: String, required: true },
       is_available: { type: Boolean, default: true },
-      additional_price: { type: Number, default: 0, min: 0 } // 👈 precio propio por extra
+      additional_price: { type: Number, default: 0, min: 0 }
     }],
     default: []
   }
