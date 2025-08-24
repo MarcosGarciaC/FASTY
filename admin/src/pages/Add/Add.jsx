@@ -340,8 +340,9 @@ const Add = ({ url }) => {
   formData.append('cafeteria_id', data.cafeteria_id);
   formData.append('is_menu_of_the_day', data.is_menu_of_the_day);
   formData.append('available_days', data.is_menu_of_the_day ? data.available_days.join(',') : '');
-formData.append("bastimentos", JSON.stringify(bastimentos));
-formData.append("extras", JSON.stringify(extras));
+formData.append("bastimentos", JSON.stringify(data.bastimentos));
+formData.append("extras", JSON.stringify(data.extras));
+
 
 
   const validBastimentos = data.bastimentos

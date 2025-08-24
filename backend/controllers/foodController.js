@@ -58,18 +58,19 @@ const addFood = async (req, res) => {
           ? req.body.available_days.split(',').map(day => day.trim())
           : [];
     }
-
-    // Procesar bastimentos
+// Procesar bastimentos
 let bastimentos = [];
 if (req.body.bastimentos) {
   try {
-    bastimentos = Array.isArray(req.body.bastimentos)
-      ? req.body.bastimentos
-      : typeof req.body.bastimentos === 'string'
-        ? JSON.parse(req.body.bastimentos)
-        : [];
+    if (typeof req.body.bastimentos === "string") {
+      bastimentos = JSON.parse(req.body.bastimentos);
+    } else if (Array.isArray(req.body.bastimentos)) {
+      bastimentos = req.body.bastimentos;
+    } else {
+      bastimentos = [];
+    }
   } catch (err) {
-    console.error("Error parsing bastimentos:", err);
+    console.error("Error parsing bastimentos:", err.message);
     bastimentos = [];
   }
 }
@@ -78,17 +79,18 @@ if (req.body.bastimentos) {
 let extras = [];
 if (req.body.extras) {
   try {
-    extras = Array.isArray(req.body.extras)
-      ? req.body.extras
-      : typeof req.body.extras === 'string'
-        ? JSON.parse(req.body.extras)
-        : [];
+    if (typeof req.body.extras === "string") {
+      extras = JSON.parse(req.body.extras);
+    } else if (Array.isArray(req.body.extras)) {
+      extras = req.body.extras;
+    } else {
+      extras = [];
+    }
   } catch (err) {
-    console.error("Error parsing extras:", err);
+    console.error("Error parsing extras:", err.message);
     extras = [];
   }
 }
-
 
     const food = new foodModel({
       name: req.body.name,
