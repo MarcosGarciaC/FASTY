@@ -4,6 +4,7 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import Cropper from 'react-easy-crop';
 
+//Aqui debo arreglar lo de los extras, que se pueda agregar varios y que cada uno tenga su precio
 const Add = ({ url }) => {
   const [image, setImage] = useState(null);
   const [croppedImage, setCroppedImage] = useState(null);
