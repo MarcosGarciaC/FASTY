@@ -58,37 +58,42 @@ const addFood = async (req, res) => {
           ? req.body.available_days.split(',').map(day => day.trim())
           : [];
     }
-// Procesar bastimentos
-let bastimentos = [];
-try {
-  if (req.body.bastimentos) {
-    if (typeof req.body.bastimentos === "string") {
-      bastimentos = JSON.parse(req.body.bastimentos);
-    } else if (Array.isArray(req.body.bastimentos)) {
-      bastimentos = req.body.bastimentos;
+
+    // Procesar bastimentos
+    let bastimentos = [];
+    try {
+      if (req.body.bastimentos) {
+        if (typeof req.body.bastimentos === "string") {
+          bastimentos = JSON.parse(req.body.bastimentos);
+        } else if (Array.isArray(req.body.bastimentos)) {
+          bastimentos = req.body.bastimentos;
+        }
+        // 🔑 Filtrar vacíos
+        bastimentos = bastimentos.filter(b => b.name && b.name.trim() !== "");
+      }
+    } catch (err) {
+      console.error("Error parsing bastimentos:", err.message);
+      bastimentos = [];
     }
-  }
-} catch (err) {
-  console.error("Error parsing bastimentos:", err.message);
-  bastimentos = [];
-}
 
-// Procesar extras
-let extras = [];
-try {
-  if (req.body.extras) {
-    if (typeof req.body.extras === "string") {
-      extras = JSON.parse(req.body.extras);
-    } else if (Array.isArray(req.body.extras)) {
-      extras = req.body.extras;
+    // Procesar extras
+    let extras = [];
+    try {
+      if (req.body.extras) {
+        if (typeof req.body.extras === "string") {
+          extras = JSON.parse(req.body.extras);
+        } else if (Array.isArray(req.body.extras)) {
+          extras = req.body.extras;
+        }
+        // 🔑 Filtrar vacíos
+        extras = extras.filter(e => e.name && e.name.trim() !== "");
+      }
+    } catch (err) {
+      console.error("Error parsing extras:", err.message);
+      extras = [];
     }
-  }
-} catch (err) {
-  console.error("Error parsing extras:", err.message);
-  extras = [];
-}
 
-
+    // Crear el documento
     const food = new foodModel({
       name: req.body.name,
       description: req.body.description,
@@ -106,7 +111,7 @@ try {
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
       available_days: availableDays,
       bastimentos: bastimentos,
-      extras: extras // 👈 ya no hay extra_price
+      extras: extras
     });
 
     await food.save();
@@ -116,6 +121,7 @@ try {
     res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
   }
 };
+
 
 const listFood = async (req, res) => {
   try {
