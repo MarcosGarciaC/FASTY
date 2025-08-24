@@ -46,6 +46,7 @@ const registerPush = async (userId, cafeteriaId) => {
     }
 
     // Register service worker
+    const swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
 
     // Get FCM token
     const token = await getToken(messaging, {
