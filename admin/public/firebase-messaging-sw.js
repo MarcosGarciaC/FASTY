@@ -16,8 +16,22 @@ const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
   console.log("📩 Notificación background:", payload);
-  self.registration.showNotification(payload.notification.title, {
-    body: payload.notification.body,
+
+  const notificationTitle = payload.notification?.title || payload.data?.title || "Nueva notificación";
+  const notificationOptions = {
+    body: payload.notification?.body || payload.data?.body || "",
     icon: "/Fasty32px.png",
-  });
+    data: payload.data || {}, // para poder acceder luego al hacer click
+  };
+
+  self.registration.showNotification(notificationTitle, notificationOptions);
 });
+
+// 👇 Manejo del click en la notificación
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.openWindow(event.notification.data?.click_action || "https://fastynic.com/dashboard/orders")
+  );
+});
+
