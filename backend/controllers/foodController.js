@@ -60,37 +60,34 @@ const addFood = async (req, res) => {
     }
 // Procesar bastimentos
 let bastimentos = [];
-if (req.body.bastimentos) {
-  try {
+try {
+  if (req.body.bastimentos) {
     if (typeof req.body.bastimentos === "string") {
       bastimentos = JSON.parse(req.body.bastimentos);
     } else if (Array.isArray(req.body.bastimentos)) {
       bastimentos = req.body.bastimentos;
-    } else {
-      bastimentos = [];
     }
-  } catch (err) {
-    console.error("Error parsing bastimentos:", err.message);
-    bastimentos = [];
   }
+} catch (err) {
+  console.error("Error parsing bastimentos:", err.message);
+  bastimentos = [];
 }
 
 // Procesar extras
 let extras = [];
-if (req.body.extras) {
-  try {
+try {
+  if (req.body.extras) {
     if (typeof req.body.extras === "string") {
       extras = JSON.parse(req.body.extras);
     } else if (Array.isArray(req.body.extras)) {
       extras = req.body.extras;
-    } else {
-      extras = [];
     }
-  } catch (err) {
-    console.error("Error parsing extras:", err.message);
-    extras = [];
   }
+} catch (err) {
+  console.error("Error parsing extras:", err.message);
+  extras = [];
 }
+
 
     const food = new foodModel({
       name: req.body.name,
