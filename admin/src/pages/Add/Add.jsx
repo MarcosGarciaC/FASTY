@@ -753,26 +753,6 @@ const Add = ({ url }) => {
           </div>
         )}
 
-        <div className="form-group">
-          <label className="form-label" translate="yes">Roles para descuento público (opcional)</label>
-          <div className="roles-selection">
-            {['student', 'professor', 'admin_worker'].map((role) => (
-              <label key={role} className="role-option">
-                <input
-                  type="checkbox"
-                  name="public_discount_goal"
-                  value={role}
-                  checked={data.public_discount_goal.includes(role)}
-                  onChange={onChangeHandler}
-                  className="role-checkbox"
-                />
-                <span translate="yes">{role.charAt(0).toUpperCase() + role.slice(1)}</span>
-              </label>
-            ))}
-          </div>
-          {errors.public_discount_goal && <span className="error-message" translate="yes">{errors.public_discount_goal}</span>}
-        </div>
-
         <input type="hidden" value={data.cafeteria_id} name="cafeteria_id" />
         {errors.cafeteria_id && <span className="error-message" translate="yes">{errors.cafeteria_id}</span>}
 
