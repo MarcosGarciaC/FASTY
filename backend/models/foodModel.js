@@ -41,6 +41,14 @@ const foodSchema = new Schema({
       additional_price: { type: Number, default: 0, min: 0 }
     }],
     default: []
+  },
+  extras: {
+    type: [{
+      name: { type: String, required: true },
+      is_available: { type: Boolean, default: true },
+      additional_price: { type: Number, default: 0, min: 0 }
+    }],
+    default: []
   }
 });
 

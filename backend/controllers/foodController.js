@@ -69,6 +69,27 @@ const addFood = async (req, res) => {
           : [];
     }
 
+    // Procesar extras
+    let extras = [];
+    if (req.body.extras) {
+      extras = Array.isArray(req.body.extras)
+        ? req.body.extras
+        : typeof req.body.extras === 'string'
+          ? JSON.parse(req.body.extras)
+          : [];
+      
+      // Validar extras
+      for (const extra of extras) {
+        if (!extra.name || typeof extra.name !== 'string') {
+          return res.status(400).json({ success: false, message: "Each extra must have a valid name" });
+        }
+        if (extra.additional_price === undefined || isNaN(extra.additional_price) || extra.additional_price < 0) {
+          return res.status(400).json({ success: false, message: "Each extra must have a valid non-negative additional price" });
+        }
+        extra.is_available = extra.is_available !== undefined ? Boolean(extra.is_available) : true;
+      }
+    }
+
     const food = new foodModel({
       name: req.body.name,
       description: req.body.description,
@@ -85,7 +106,8 @@ const addFood = async (req, res) => {
       image: imageUrl,
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
       available_days: availableDays,
-      bastimentos: bastimentos
+      bastimentos: bastimentos,
+      extras: extras // Añadimos extras al modelo
     });
 
     await food.save();
@@ -165,8 +187,28 @@ const updateFood = async (req, res) => {
         : typeof req.body.available_days === 'string'
           ? req.body.available_days.split(',').map(day => day.trim())
           : [],
-      bastimentos: req.body.bastimentos ? JSON.parse(req.body.bastimentos) : []
+      bastimentos: req.body.bastimentos ? JSON.parse(req.body.bastimentos) : [],
+      extras: req.body.extras // Añadimos extras
+        ? Array.isArray(req.body.extras)
+          ? req.body.extras
+          : typeof req.body.extras === 'string'
+            ? JSON.parse(req.body.extras)
+            : []
+        : []
     };
+
+    // Validar extras
+    if (updateData.extras.length > 0) {
+      for (const extra of updateData.extras) {
+        if (!extra.name || typeof extra.name !== 'string') {
+          return res.status(400).json({ success: false, message: "Each extra must have a valid name" });
+        }
+        if (extra.additional_price === undefined || isNaN(extra.additional_price) || extra.additional_price < 0) {
+          return res.status(400).json({ success: false, message: "Each extra must have a valid non-negative additional price" });
+        }
+        extra.is_available = extra.is_available !== undefined ? Boolean(extra.is_available) : true;
+      }
+    }
 
     if (req.file) {
       // Validate file buffer
