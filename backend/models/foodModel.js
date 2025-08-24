@@ -13,7 +13,7 @@ const foodSchema = new Schema({
   price: { type: Number, required: true, min: 0 },
   category: {
     type: String,
-    enum: ['Desayuno', 'Almuerzo', 'Bebida', 'Snack', 'Reposteria', 'Combo', 'Otros', 'Miscelania'],
+    enum: ['Desayuno', 'Almuerzo', 'Bebida', 'Snack', 'Reposteria', 'Combo', 'Otros','Miscelania'],
     required: true
   },
   ingredients: { type: [String], default: [] },
@@ -23,7 +23,11 @@ const foodSchema = new Schema({
   image: { type: String, default: '' },
   discount_percentage: { type: Number, default: 0, min: 0, max: 100 },
   is_discount_available: { type: Boolean, default: false },
-  public_discount_goal: { type: Number, default: 0, min: 0 }, // Cambiado a Number
+  public_discount_goal: {
+    type: [String],
+    enum: ['student', 'professor', 'admin_worker'],
+    default: []
+  },
   is_menu_of_the_day: { type: Boolean, default: false },
   available_days: {
     type: [String],
@@ -31,14 +35,6 @@ const foodSchema = new Schema({
     default: []
   },
   bastimentos: {
-    type: [{
-      name: { type: String, required: true },
-      is_available: { type: Boolean, default: true },
-      additional_price: { type: Number, default: 0, min: 0 }
-    }],
-    default: []
-  },
-  extras: {
     type: [{
       name: { type: String, required: true },
       is_available: { type: Boolean, default: true },
