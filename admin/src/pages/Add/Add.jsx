@@ -4,7 +4,7 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import Cropper from 'react-easy-crop';
 
-//Aqui debo arreglar lo de los extras, que se pueda agregar varios y que cada uno tenga su precio
+//Aqui debo arreglar lo de los extras, que se pueda agregar varios y que tengan precio uniforme
 const Add = ({ url }) => {
   const [image, setImage] = useState(null);
   const [croppedImage, setCroppedImage] = useState(null);
@@ -202,51 +202,74 @@ const Add = ({ url }) => {
   };
 
   const onChangeHandler = (event, index) => {
-    const { name, value, type, checked } = event.target;
-    console.log('Cambiando:', name, value); // Log para depuración
-    if (name === 'available_days') {
-      const days = data.available_days.includes(value)
-        ? data.available_days.filter(day => day !== value)
-        : [...data.available_days, value];
-      setData((prev) => ({ ...prev, available_days: days }));
-    } else if (name.startsWith('bastimento_')) {
-      const [, field, idx] = name.split('_');
-      const newBastimentos = [...data.bastimentos];
-      newBastimentos[index] = {
-        ...newBastimentos[index],
-        [field]: value,
-      };
-      setData((prev) => ({ ...prev, bastimentos: newBastimentos }));
-      setErrors((prev) => ({ ...prev, [`bastimento_${field}_${index}`]: '' }));
-      if (index === data.bastimentos.length - 1 && newBastimentos[index].name.trim()) {
-        setData((prev) => ({
-          ...prev,
-          bastimentos: [...newBastimentos, { name: '', additional_price: '' }],
-        }));
-      }
-    } else if (name.startsWith('extra_')) {
-      const [, field, idx] = name.split('_');
-      const newExtras = [...data.extras];
-      newExtras[index] = {
-        ...newExtras[index],
-        [field]: field === 'is_available' ? checked : value,
-      };
-      setData((prev) => ({ ...prev, extras: newExtras }));
-      setErrors((prev) => ({ ...prev, [`extra_${field}_${index}`]: '' }));
-      if (index === data.extras.length - 1 && newExtras[index].name.trim()) {
-        setData((prev) => ({
-          ...prev,
-          extras: [...newExtras, { name: '', is_available: true }],
-        }));
-      }
-    } else {
+  const { name, value, type, checked } = event.target;
+
+  if (name === 'available_days') {
+    const days = data.available_days.includes(value)
+      ? data.available_days.filter((d) => d !== value)
+      : [...data.available_days, value];
+
+    setData((prev) => ({ ...prev, available_days: days }));
+    setErrors((prev) => ({ ...prev, available_days: '' }));
+    return;
+  }
+
+  if (name.startsWith('bastimento_')) {
+    const [, rawField, idxStr] = name.split('_'); // rawField: "name" | "price"
+    const i = typeof index === 'number' ? index : Number(idxStr);
+    const field = rawField === 'price' ? 'additional_price' : 'name';
+
+    const newBastimentos = [...data.bastimentos];
+    newBastimentos[i] = { ...newBastimentos[i], [field]: value };
+
+    setData((prev) => ({ ...prev, bastimentos: newBastimentos }));
+    setErrors((prev) => ({ ...prev, [`bastimento_${rawField}_${i}`]: '' }));
+
+    if (
+      i === newBastimentos.length - 1 &&
+      (newBastimentos[i].name.trim() !== '' || newBastimentos[i].additional_price !== '')
+    ) {
       setData((prev) => ({
         ...prev,
-        [name]: type === 'checkbox' ? checked : value,
+        bastimentos: [...newBastimentos, { name: '', additional_price: '' }],
       }));
-      setErrors((prev) => ({ ...prev, [name]: '' }));
     }
-  };
+    return;
+  }
+
+  if (name.startsWith('extra_')) {
+    const [, field, idxStr] = name.split('_'); // field: "name" | "is_available" | "price"
+    const i = typeof index === 'number' ? index : Number(idxStr);
+
+    const newExtras = [...data.extras];
+    if (field === 'is_available') {
+      newExtras[i] = { ...newExtras[i], [field]: checked };
+    } else {
+      newExtras[i] = { ...newExtras[i], [field]: value };
+    }
+
+    setData((prev) => ({ ...prev, extras: newExtras }));
+    setErrors((prev) => ({ ...prev, [`extra_${field}_${i}`]: '' }));
+
+    if (i === newExtras.length - 1 && newExtras[i].name.trim() !== '') {
+      setData((prev) => ({
+        ...prev,
+        extras: [...newExtras, { name: '', is_available: true, price: '' }],
+      }));
+    }
+    return;
+  }
+
+  // Resto de campos simples
+  setData((prev) => ({
+    ...prev,
+    [name]: type === 'checkbox' ? checked : value,
+  }));
+  setErrors((prev) => ({ ...prev, [name]: '' }));
+};
+
+
+
 
   const removeBastimento = (index) => {
     if (data.bastimentos.length > 1) {
@@ -284,77 +307,84 @@ const Add = ({ url }) => {
   };
 
   const onSubmitHandler = async (event) => {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (!validateForm()) {
-      toast.error('Please fix the errors in the form', { toastId: 'form_validation_error' });
-      return;
+  if (!validateForm()) {
+    toast.error('Please fix the errors in the form', { toastId: 'form_validation_error' });
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('name', data.name);
+  formData.append('description', data.description);
+  formData.append('price', Number(data.price));
+  formData.append('category', data.category);
+  formData.append('ingredients', data.ingredients);
+  formData.append('is_available', data.is_available);
+  formData.append('preparation_time', data.preparation_time);
+  formData.append('daily_quantity', data.daily_quantity);
+  formData.append('cafeteria_id', data.cafeteria_id);
+  formData.append('is_menu_of_the_day', data.is_menu_of_the_day);
+  formData.append('available_days', data.is_menu_of_the_day ? data.available_days.join(',') : '');
+
+  const validBastimentos = data.bastimentos
+    .filter((b) => b.name.trim())
+    .map((b) => ({
+      name: b.name,
+      additional_price: Number(b.additional_price) || 0,
+    }));
+  formData.append('bastimentos', JSON.stringify(validBastimentos));
+
+  const validExtras = data.extras
+    .filter((e) => e.name.trim())
+    .map((e) => ({
+      name: e.name,
+      is_available: e.is_available,
+    }));
+  formData.append('extras', JSON.stringify(validExtras));
+
+  // ✅ añadimos extra_name y convertimos extra_price a número de forma segura
+  formData.append('extra_name', data.extra_name || '');
+  formData.append('extra_price', Number(data.extra_price) || 0);
+
+  if (croppedImage) {
+    formData.append('image', croppedImage);
+  }
+
+  try {
+    const response = await axios.post(`${url}/api/food/add`, formData);
+    if (response.data.success) {
+      setData({
+        name: '',
+        description: '',
+        price: '',
+        category: 'Almuerzo',
+        ingredients: '',
+        is_available: true,
+        preparation_time: '',
+        daily_quantity: '',
+        cafeteria_id: data.cafeteria_id,
+        is_menu_of_the_day: false,
+        available_days: [],
+        bastimentos: [{ name: '', additional_price: '' }],
+        extra_name: '',     // ✅ limpiamos también
+        extra_price: '',
+        extras: [{ name: '', is_available: true }],
+      });
+      setImage(null);
+      setCroppedImage(null);
+      setShowCropper(false);
+      setErrors({});
+      toast.success(response.data.message, { toastId: 'add_food_success' });
+    } else {
+      toast.error(response.data.message || 'Error adding food', { toastId: 'add_food_error' });
     }
+  } catch (error) {
+    toast.error('Request failed', { toastId: 'request_failed_error' });
+    console.error(error);
+  }
+};
 
-    const formData = new FormData();
-    formData.append('name', data.name);
-    formData.append('description', data.description);
-    formData.append('price', Number(data.price));
-    formData.append('category', data.category);
-    formData.append('ingredients', data.ingredients);
-    formData.append('is_available', data.is_available);
-    formData.append('preparation_time', data.preparation_time);
-    formData.append('daily_quantity', data.daily_quantity);
-    formData.append('cafeteria_id', data.cafeteria_id);
-    formData.append('is_menu_of_the_day', data.is_menu_of_the_day);
-    formData.append('available_days', data.is_menu_of_the_day ? data.available_days.join(',') : '');
-    const validBastimentos = data.bastimentos
-      .filter((b) => b.name.trim())
-      .map((b) => ({
-        name: b.name,
-        additional_price: Number(b.additional_price) || 0,
-      }));
-    formData.append('bastimentos', JSON.stringify(validBastimentos));
-    const validExtras = data.extras
-      .filter((e) => e.name.trim())
-      .map((e) => ({
-        name: e.name,
-        is_available: e.is_available,
-      }));
-    formData.append('extras', JSON.stringify(validExtras));
-    formData.append('extra_price', Number(data.extra_price) || 0); // Conversión segura
-
-    if (croppedImage) {
-      formData.append('image', croppedImage);
-    }
-
-    try {
-      const response = await axios.post(`${url}/api/food/add`, formData);
-      if (response.data.success) {
-        setData({
-          name: '',
-          description: '',
-          price: '',
-          category: 'Almuerzo',
-          ingredients: '',
-          is_available: true,
-          preparation_time: '',
-          daily_quantity: '',
-          cafeteria_id: data.cafeteria_id,
-          is_menu_of_the_day: false,
-          available_days: [],
-          bastimentos: [{ name: '', additional_price: '' }],
-          extra_price: '',
-          extras: [{ name: '', is_available: true }],
-        });
-        setImage(null);
-        setCroppedImage(null);
-        setShowCropper(false);
-        setErrors({});
-        toast.success(response.data.message, { toastId: 'add_food_success' });
-      } else {
-        toast.error(response.data.message || 'Error adding food', { toastId: 'add_food_error' });
-      }
-    } catch (error) {
-      toast.error('Request failed', { toastId: 'request_failed_error' });
-      console.error(error);
-    }
-  };
 
   return (
     <div className="add-form-container">
