@@ -69,7 +69,7 @@ const addFood = async (req, res) => {
           : [];
     }
 
-    // Procesar extras (nuevo)
+    // Procesar extras (con precios individuales)
     let extras = [];
     if (req.body.extras) {
       extras = Array.isArray(req.body.extras)
@@ -96,9 +96,7 @@ const addFood = async (req, res) => {
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
       available_days: availableDays,
       bastimentos: bastimentos,
-      // Nuevos campos
-      extra_price: req.body.extra_price || 0, // Precio uniforme, desde el body
-      extras: extras
+      extras: extras // 👈 ya no hay extra_price
     });
 
     await food.save();
@@ -179,9 +177,7 @@ const updateFood = async (req, res) => {
           ? req.body.available_days.split(',').map(day => day.trim())
           : [],
       bastimentos: req.body.bastimentos ? JSON.parse(req.body.bastimentos) : [],
-      // Nuevos campos para actualizar
-      extra_price: req.body.extra_price,
-      extras: req.body.extras ? JSON.parse(req.body.extras) : []
+      extras: req.body.extras ? JSON.parse(req.body.extras) : [] // 👈 sin extra_price
     };
 
     if (req.file) {

@@ -13,7 +13,7 @@ const foodSchema = new Schema({
   price: { type: Number, required: true, min: 0 },
   category: {
     type: String,
-    enum: ['Desayuno', 'Almuerzo', 'Bebida', 'Snack', 'Reposteria', 'Combo', 'Otros','Miscelania'],
+    enum: ['Desayuno', 'Almuerzo', 'Bebida', 'Snack', 'Reposteria', 'Combo', 'Otros', 'Miscelania'],
     required: true
   },
   ingredients: { type: [String], default: [] },
@@ -42,12 +42,12 @@ const foodSchema = new Schema({
     }],
     default: []
   },
-  // Nuevos campos para extras
-  extra_price: { type: Number, default: 0, min: 0 }, // Precio uniforme por extra, decidido por el cafetín
+  // Campo actualizado para extras con precio individual
   extras: {
     type: [{
       name: { type: String, required: true },
-      is_available: { type: Boolean, default: true }
+      is_available: { type: Boolean, default: true },
+      additional_price: { type: Number, default: 0, min: 0 } // 👈 precio propio por extra
     }],
     default: []
   }

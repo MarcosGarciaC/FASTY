@@ -190,12 +190,17 @@ const Add = ({ url }) => {
     }
 
     data.extras.forEach((extra, index) => {
-      if (extra.name.trim()) {
-        if (extra.name.length < 2 || extra.name.length > 50) {
-          newErrors[`extra_name_${index}`] = 'Extra name must be between 2 and 50 characters';
-        }
-      }
-    });
+  if (extra.name.trim()) {
+    if (extra.name.length < 2 || extra.name.length > 50) {
+      newErrors[`extra_name_${index}`] = 'Extra name must be between 2 and 50 characters';
+    }
+    const additionalPrice = Number(extra.additional_price);
+    if (isNaN(additionalPrice) || additionalPrice < 0) {
+      newErrors[`extra_price_${index}`] = 'Extra price must be a positive number';
+    }
+  }
+});
+
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -238,27 +243,36 @@ const Add = ({ url }) => {
   }
 
   if (name.startsWith('extra_')) {
-    const [, field, idxStr] = name.split('_'); // field: "name" | "is_available" | "price"
-    const i = typeof index === 'number' ? index : Number(idxStr);
+  const parts = name.split('_'); // ["extra", "name", "0"] o ["extra","is","available","0"] o ["extra","price","0"]
+  const i = typeof index === 'number' ? index : Number(parts[parts.length - 1]);
+  const field = parts.slice(1, parts.length - 1).join('_'); // "name" | "is_available" | "price"
 
-    const newExtras = [...data.extras];
-    if (field === 'is_available') {
-      newExtras[i] = { ...newExtras[i], [field]: checked };
-    } else {
-      newExtras[i] = { ...newExtras[i], [field]: value };
-    }
+  const newExtras = [...data.extras];
 
-    setData((prev) => ({ ...prev, extras: newExtras }));
-    setErrors((prev) => ({ ...prev, [`extra_${field}_${i}`]: '' }));
-
-    if (i === newExtras.length - 1 && newExtras[i].name.trim() !== '') {
-      setData((prev) => ({
-        ...prev,
-        extras: [...newExtras, { name: '', is_available: true, price: '' }],
-      }));
-    }
-    return;
+  if (field === 'is_available') {
+    newExtras[i] = { ...newExtras[i], is_available: checked };
+  } else if (field === 'name') {
+    newExtras[i] = { ...newExtras[i], name: value };
+  } else if (field === 'price') {
+    newExtras[i] = { ...newExtras[i], additional_price: value };
   }
+
+  setData((prev) => ({ ...prev, extras: newExtras }));
+  setErrors((prev) => ({ ...prev, [`extra_${field}_${i}`]: '' }));
+
+  // agrega fila vacía si el último ya está lleno
+  if (
+    i === newExtras.length - 1 &&
+    (newExtras[i].name.trim() !== '' || newExtras[i].additional_price !== '')
+  ) {
+    setData((prev) => ({
+      ...prev,
+      extras: [...newExtras, { name: '', is_available: true, additional_price: '' }],
+    }));
+  }
+  return;
+}
+
 
   // Resto de campos simples
   setData((prev) => ({
@@ -326,6 +340,8 @@ const Add = ({ url }) => {
   formData.append('cafeteria_id', data.cafeteria_id);
   formData.append('is_menu_of_the_day', data.is_menu_of_the_day);
   formData.append('available_days', data.is_menu_of_the_day ? data.available_days.join(',') : '');
+  formData.append("bastimentos", JSON.stringify(data.bastimentos));
+  formData.append("extras", JSON.stringify(data.extras));
 
   const validBastimentos = data.bastimentos
     .filter((b) => b.name.trim())
@@ -336,12 +352,14 @@ const Add = ({ url }) => {
   formData.append('bastimentos', JSON.stringify(validBastimentos));
 
   const validExtras = data.extras
-    .filter((e) => e.name.trim())
-    .map((e) => ({
-      name: e.name,
-      is_available: e.is_available,
-    }));
-  formData.append('extras', JSON.stringify(validExtras));
+  .filter((e) => e.name.trim())
+  .map((e) => ({
+    name: e.name,
+    is_available: e.is_available,
+    additional_price: Number(e.additional_price) || 0,
+  }));
+formData.append('extras', JSON.stringify(validExtras));
+
 
   // ✅ añadimos extra_name y convertimos extra_price a número de forma segura
   formData.append('extra_name', data.extra_name || '');
@@ -367,9 +385,7 @@ const Add = ({ url }) => {
         is_menu_of_the_day: false,
         available_days: [],
         bastimentos: [{ name: '', additional_price: '' }],
-        extra_name: '',     // ✅ limpiamos también
-        extra_price: '',
-        extras: [{ name: '', is_available: true }],
+        extras: [{ name: '', is_available: true, additionalPrice: '' }],
       });
       setImage(null);
       setCroppedImage(null);
