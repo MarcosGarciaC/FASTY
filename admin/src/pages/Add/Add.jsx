@@ -195,7 +195,7 @@ const Add = ({ url }) => {
     });
 
     const validRoles = ['student', 'professor', 'admin_worker'];
-    if (data.public_discount_goal.some(role => !validRoles.includes(role))) {
+    if (data.public_discount_goal.length > 0 && data.public_discount_goal.some(role => !validRoles.includes(role))) {
       newErrors.public_discount_goal = 'Invalid role in public discount goal';
     }
 
@@ -218,7 +218,9 @@ const Add = ({ url }) => {
 
     if (name === 'public_discount_goal') {
       const roles = Array.isArray(value) ? value : [value];
-      const newRoles = roles.filter(role => ['student', 'professor', 'admin_worker'].includes(role));
+      const newRoles = roles
+        .filter(role => role && ['student', 'professor', 'admin_worker'].includes(role)) // Filtrar valores nulos o inválidos
+        .map(role => role.toLowerCase()); // Normalizar a minúsculas
       setData((prev) => ({ ...prev, public_discount_goal: newRoles }));
       setErrors((prev) => ({ ...prev, public_discount_goal: '' }));
       return;
@@ -359,7 +361,11 @@ const Add = ({ url }) => {
       }));
     formData.append('extras', JSON.stringify(validExtras));
 
-    formData.append('public_discount_goal', JSON.stringify(data.public_discount_goal));
+    // Asegurarse de que public_discount_goal sea un array válido antes de enviarlo
+    const validPublicDiscountGoal = data.public_discount_goal.length > 0
+      ? data.public_discount_goal.filter(role => ['student', 'professor', 'admin_worker'].includes(role))
+      : [];
+    formData.append('public_discount_goal', JSON.stringify(validPublicDiscountGoal));
 
     if (croppedImage) {
       formData.append('image', croppedImage);

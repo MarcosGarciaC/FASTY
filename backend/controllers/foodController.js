@@ -92,7 +92,7 @@ const addFood = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid extras format", error: err.message });
     }
 
-    // Procesar public_discount_goal
+    // Procesar public_discount_goal con validación estricta
     let publicDiscountGoal = [];
     try {
       if (req.body.public_discount_goal) {
@@ -100,7 +100,10 @@ const addFood = async (req, res) => {
         if (!Array.isArray(publicDiscountGoal)) {
           publicDiscountGoal = [publicDiscountGoal];
         }
-        publicDiscountGoal = publicDiscountGoal.filter(role => ['student', 'professor', 'admin_worker'].includes(role));
+        // Filtrar solo valores válidos y normalizar
+        publicDiscountGoal = publicDiscountGoal
+          .filter(role => role && typeof role === 'string' && ['student', 'professor', 'admin_worker'].includes(role.toLowerCase()))
+          .map(role => role.toLowerCase());
       }
     } catch (err) {
       console.error("Error parsing public_discount_goal:", err.message);
@@ -136,10 +139,12 @@ const addFood = async (req, res) => {
       stack: error.stack,
       code: error.code,
       name: error.name,
+      details: error.errors, // Incluir detalles de validación
     });
     res.status(500).json({ success: false, message: "Internal Server Error", error: error.message });
   }
 };
+
 const listFood = async (req, res) => {
   try {
     const foods = await foodModel.find({});
