@@ -10,18 +10,11 @@ const addFood = async (req, res) => {
     // Manejo de la imagen
     if (req.file) {
       if (!req.file.buffer || req.file.buffer.length === 0) {
-        console.error("Empty file buffer received");
         return res.status(400).json({ success: false, message: "Uploaded file is empty" });
       }
 
       const ext = req.file.originalname.split('.').pop();
       const filePath = `foods/${uuidv4()}.${ext}`;
-
-      console.log("Uploading file to Supabase:", {
-        filePath,
-        mimeType: req.file.mimetype,
-        bufferSize: req.file.buffer.length,
-      });
 
       const { data, error } = await supabase.storage
         .from('foods')
@@ -39,13 +32,11 @@ const addFood = async (req, res) => {
         .getPublicUrl(filePath);
 
       if (!publicUrlData?.publicUrl) {
-        console.error("Failed to retrieve public URL");
         return res.status(500).json({ success: false, message: "Failed to retrieve image URL" });
       }
 
       imageUrl = publicUrlData.publicUrl;
     } else {
-      console.error("No file provided in request");
       return res.status(400).json({ success: false, message: "No image file provided" });
     }
 
@@ -68,12 +59,16 @@ const addFood = async (req, res) => {
         } else if (Array.isArray(req.body.bastimentos)) {
           bastimentos = req.body.bastimentos;
         }
-        // 🔑 Filtrar vacíos
-        bastimentos = bastimentos.filter(b => b.name && b.name.trim() !== "");
+        bastimentos = bastimentos
+          .filter(b => b.name && b.name.trim() !== "")
+          .map(b => ({
+            name: b.name,
+            additional_price: Number(b.additional_price) || 0,
+          }));
       }
     } catch (err) {
       console.error("Error parsing bastimentos:", err.message);
-      bastimentos = [];
+      return res.status(400).json({ success: false, message: "Invalid bastimentos format", error: err.message });
     }
 
     // Procesar extras
@@ -85,33 +80,44 @@ const addFood = async (req, res) => {
         } else if (Array.isArray(req.body.extras)) {
           extras = req.body.extras;
         }
-        // 🔑 Filtrar vacíos
-        extras = extras.filter(e => e.name && e.name.trim() !== "");
+        extras = extras
+          .filter(e => e.name && e.name.trim() !== "")
+          .map(e => {
+            const additionalPrice = Number(e.additional_price);
+            if (isNaN(additionalPrice) || additionalPrice < 0) {
+              throw new Error(`Invalid additional_price for extra: ${e.name}`);
+            }
+            return {
+              name: e.name,
+              additional_price: additionalPrice,
+              is_available: e.is_available !== undefined ? Boolean(e.is_available) : true,
+            };
+          });
       }
     } catch (err) {
       console.error("Error parsing extras:", err.message);
-      extras = [];
+      return res.status(400).json({ success: false, message: "Invalid extras format", error: err.message });
     }
 
     // Crear el documento
     const food = new foodModel({
       name: req.body.name,
       description: req.body.description,
-      price: req.body.price,
+      price: Number(req.body.price),
       category: req.body.category,
       ingredients: req.body.ingredients,
-      is_available: req.body.is_available,
-      preparation_time: req.body.preparation_time,
-      daily_quantity: req.body.daily_quantity,
+      is_available: req.body.is_available === 'true' || req.body.is_available === true,
+      preparation_time: Number(req.body.preparation_time),
+      daily_quantity: Number(req.body.daily_quantity),
       cafeteria_id: req.body.cafeteria_id,
-      discount_percentage: req.body.discount_percentage,
-      is_discount_available: req.body.is_discount_available,
-      public_discount_goal: req.body.public_discount_goal,
+      discount_percentage: Number(req.body.discount_percentage) || 0,
+      is_discount_available: req.body.is_discount_available === 'true' || req.body.is_discount_available === true,
+      public_discount_goal: req.body.public_discount_goal || 0,
       image: imageUrl,
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
       available_days: availableDays,
-      bastimentos: bastimentos,
-      extras: extras
+      bastimentos,
+      extras,
     });
 
     await food.save();
@@ -177,14 +183,14 @@ const updateFood = async (req, res) => {
     let updateData = {
       name: req.body.name,
       description: req.body.description,
-      price: req.body.price,
+      price: Number(req.body.price),
       category: req.body.category,
       ingredients: req.body.ingredients ? JSON.parse(req.body.ingredients) : [],
-      is_available: req.body.is_available,
-      preparation_time: req.body.preparation_time,
-      daily_quantity: req.body.daily_quantity,
-      discount_percentage: req.body.discount_percentage,
-      is_discount_available: req.body.is_discount_available,
+      is_available: req.body.is_available === 'true' || req.body.is_available === true,
+      preparation_time: Number(req.body.preparation_time),
+      daily_quantity: Number(req.body.daily_quantity),
+      discount_percentage: Number(req.body.discount_percentage) || 0,
+      is_discount_available: req.body.is_discount_available === 'true' || req.body.is_discount_available === true,
       public_discount_goal: req.body.public_discount_goal ? JSON.parse(req.body.public_discount_goal) : [],
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
       available_days: Array.isArray(req.body.available_days)
@@ -192,20 +198,38 @@ const updateFood = async (req, res) => {
         : typeof req.body.available_days === 'string'
           ? req.body.available_days.split(',').map(day => day.trim())
           : [],
-      bastimentos: req.body.bastimentos ? JSON.parse(req.body.bastimentos) : [],
-      extras: req.body.extras ? JSON.parse(req.body.extras) : [] // 👈 sin extra_price
+      bastimentos: req.body.bastimentos
+        ? JSON.parse(req.body.bastimentos)
+            .filter(b => b.name && b.name.trim() !== "")
+            .map(b => ({
+              name: b.name,
+              additional_price: Number(b.additional_price) || 0,
+            }))
+        : [],
+      extras: req.body.extras
+        ? JSON.parse(req.body.extras)
+            .filter(e => e.name && e.name.trim() !== "")
+            .map(e => {
+              const additionalPrice = Number(e.additional_price);
+              if (isNaN(additionalPrice) || additionalPrice < 0) {
+                throw new Error(`Invalid additional_price for extra: ${e.name}`);
+              }
+              return {
+                name: e.name,
+                additional_price: additionalPrice,
+                is_available: e.is_available !== undefined ? Boolean(e.is_available) : true,
+              };
+            })
+        : [],
     };
 
     if (req.file) {
-      // Validate file buffer
       if (!req.file.buffer || req.file.buffer.length === 0) {
-        console.error("Empty file buffer received");
         return res.status(400).json({ success: false, message: "Uploaded file is empty" });
       }
 
       const food = await foodModel.findById(id);
       if (food?.image) {
-        // Delete old image from Supabase
         const oldFilePath = food.image.split('/').slice(-2).join('/');
         const { error } = await supabase.storage
           .from('foods')
@@ -215,7 +239,6 @@ const updateFood = async (req, res) => {
         }
       }
 
-      // Upload new image
       const ext = req.file.originalname.split('.').pop();
       const filePath = `foods/${uuidv4()}.${ext}`;
       const { data, error } = await supabase.storage
@@ -233,14 +256,12 @@ const updateFood = async (req, res) => {
         .from('foods')
         .getPublicUrl(filePath);
       if (!publicUrlData?.publicUrl) {
-        console.error("Failed to retrieve public URL");
         return res.status(500).json({ success: false, message: "Failed to retrieve image URL" });
       }
 
       updateData.image = publicUrlData.publicUrl;
     }
 
-    // Remover campos undefined del updateData para evitar sobrescribir con undefined
     Object.keys(updateData).forEach(key => updateData[key] === undefined && delete updateData[key]);
 
     const updatedFood = await foodModel.findByIdAndUpdate(id, updateData, { new: true });
@@ -252,9 +273,11 @@ const updateFood = async (req, res) => {
     res.json({ success: true, message: "Comida actualizada", data: updatedFood });
   } catch (error) {
     console.error("Update Food Error:", error);
-    res.json({ success: false, message: "Error al actualizar la comida" });
+    res.status(500).json({ success: false, message: "Error al actualizar la comida", error: error.message });
   }
 };
+
+// ... otros controladores
 
 const listDiscountedFood = async (req, res) => {
   const cafeteriaId = req.params.cafeteria_id;
