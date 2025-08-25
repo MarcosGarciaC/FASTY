@@ -62,7 +62,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
       <strong>Cantidad:</strong> ${item.quantity}<br>
       <strong>Precio unitario:</strong> C$${item.price.toFixed(2)}<br>
       ${item.bastimento ? `<strong>Bastimento:</strong> ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-      ${item.selected_extras?.length > 0 ? `<strong>Extras:</strong> ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+      ${item.selected_extras?.length > 0 ? `<strong>Extras:</strong> ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
       <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
     </li>
   `).join('');
@@ -156,7 +156,6 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    // 📝 Crear orden
     const order = new orderModel({
       user_id,
       cafeteria_id,
@@ -164,9 +163,6 @@ export const createOrder = async (req, res) => {
         food_id: item.food_id,
         quantity: item.quantity,
         price: item.price,
-        bastimento: item.bastimento || null,
-        additional_price: item.additional_price || 0,
-        selected_extras: item.selected_extras || [],
         special_instructions: item.special_instructions || ''
       })),
       total_amount,
@@ -415,7 +411,7 @@ export const updateOrderStatus = async (req, res) => {
     const order = await orderModel.findById(order_id).session(session);
     if (!order) {
       await session.abortTransaction();
-      return res.status(404).json({ 
+      return res.status(400).json({ 
         success: false, 
         message: "Orden no encontrada" 
       });

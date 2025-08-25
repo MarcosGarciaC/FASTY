@@ -35,7 +35,27 @@ const orderSchema = new Schema({
     special_instructions: {
       type: String,
       default: ''
-    }
+    },
+    bastimento: {
+      type: String,
+      default: null
+    },
+    additional_price: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    selected_extras: [{
+      name: {
+        type: String,
+        required: true
+      },
+      price: {
+        type: Number,
+        required: true,
+        min: 0
+      }
+    }]
   }],
 
   total_amount: {

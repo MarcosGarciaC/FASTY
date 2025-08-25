@@ -16,7 +16,7 @@ const Cart = () => {
   });
 
   const [deliveryType, setDeliveryType] = useState(() => {
-    return localStorage.getItem('deliveryType') || 'out'; // Default to 'out' if not set
+    return localStorage.getItem('deliveryType') || null;
   });
   const [cafeteriaDeliveryType, setCafeteriaDeliveryType] = useState(null);
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
@@ -91,14 +91,14 @@ const Cart = () => {
     const now = new Date();
     const maxPreparationTime = food_list.length > 0
       ? Math.max(
-          ...food_list
-            .filter((item) => {
-              const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
-              return cartItems[key]?.quantity > 0;
-            })
-            .map((item) => item.preparation_time || 0),
-          15
-        )
+        ...food_list
+          .filter((item) => {
+            const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
+            return cartItems[key]?.quantity > 0;
+          })
+          .map((item) => item.preparation_time || 0),
+        15
+      )
       : 15;
     now.setMinutes(now.getMinutes() + maxPreparationTime + 1);
     now.setSeconds(0);
@@ -127,14 +127,14 @@ const Cart = () => {
     const now = new Date();
     const maxPreparationTime = food_list.length > 0
       ? Math.max(
-          ...food_list
-            .filter((item) => {
-              const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
-              return cartItems[key]?.quantity > 0;
-            })
-            .map((item) => item.preparation_time || 0),
-          15
-        )
+        ...food_list
+          .filter((item) => {
+            const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
+            return cartItems[key]?.quantity > 0;
+          })
+          .map((item) => item.preparation_time || 0),
+        15
+      )
       : 15;
     now.setMinutes(now.getMinutes() + maxPreparationTime);
     if (selectedTime <= now.getTime()) {
@@ -160,9 +160,8 @@ const Cart = () => {
     return basePrice;
   };
 
-  const handleProceedToCheckout = async () => {
+  const handleProceedToCheckout = () => {
     if (!validatePickupTime(pickupTime)) return;
-
     const bastimentoNotes = generateBastimentoNotes();
     const combinedFeedback = bastimentoNotes === 'Ningún bastimento seleccionado' && feedback === ''
       ? ''
@@ -172,64 +171,10 @@ const Cart = () => {
           ? `${bastimentoNotes}\n\n${feedback}`
           : bastimentoNotes;
 
-    const orderItems = Object.entries(cartItems).map(([key, entry]) => ({
-      food_id: entry.food_id,
-      quantity: entry.quantity,
-      price: getDiscountedPrice(food_list.find(f => f._id === entry.food_id), entry),
-      bastimento: entry.bastimento || null,
-      additional_price: entry.additional_price || 0,
-      selected_extras: entry.selectedExtras || [],
-      special_instructions: combinedFeedback
-    }));
-
-    const subtotal = orderItems.reduce((sum, item) => sum + (item.price + item.additional_price) * item.quantity, 0);
-    const packingCost = deliveryType === 'out'
-      ? orderItems.reduce((sum, item) => {
-          const product = food_list.find(p => p._id === item.food_id);
-          return product && ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'].includes(product.category)
-            ? sum + pricePacking * item.quantity
-            : sum;
-        }, 0)
-      : 0;
-
-    const orderData = {
-      items: orderItems,
-      user_id: user._id,
-      cafeteria_id: currentCafeteria,
-      total_amount: subtotal, // Solo ítems + extras
-      packing_cost: packingCost,
-      pickup_time: pickupTime.toISOString(),
-      payment_method: 'cash',
-      order_type: deliveryType || 'out', // Fallback to 'out' if not set
-      confirmation_code: Math.random().toString(36).substr(2, 9).toUpperCase(),
-      rating: rating,
-      feedback: combinedFeedback,
-    };
-
-    try {
-      const response = await fetch(`${API_URL}/api/order`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
-        },
-        body: JSON.stringify(orderData),
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        localStorage.setItem('orderFeedback', '');
-        localStorage.setItem('orderRating', '0');
-        localStorage.setItem('pickupTime', '');
-        setCartItems({});
-        navigate('/order', { state: { order: result.data } });
-      } else {
-        const error = await response.json();
-        setValidationError(error.message || 'Error al crear la orden');
-      }
-    } catch (error) {
-      setValidationError('Error de conexión al crear la orden');
-    }
+    localStorage.setItem('orderFeedback', combinedFeedback);
+    localStorage.setItem('orderRating', rating.toString());
+    localStorage.setItem('pickupTime', pickupTime.toISOString());
+    navigate('/order');
   };
 
   const handleDeliveryTypeSelect = (type) => {
@@ -256,12 +201,12 @@ const Cart = () => {
 
   const packingCost = deliveryType === 'out'
     ? Object.entries(cartItems).reduce((sum, [_, entry]) => {
-        const product = food_list.find((p) => p._id === entry.food_id);
-        if (product && applicableCategories.includes(product.category)) {
-          return sum + pricePacking * entry.quantity;
-        }
-        return sum;
-      }, 0)
+      const product = food_list.find((p) => p._id === entry.food_id);
+      if (product && applicableCategories.includes(product.category)) {
+        return sum + pricePacking * entry.quantity;
+      }
+      return sum;
+    }, 0)
     : 0;
 
   const total = subtotal + packingCost;
