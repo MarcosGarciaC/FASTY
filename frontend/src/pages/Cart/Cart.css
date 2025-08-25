@@ -23,7 +23,7 @@
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  overflow: hidden; /* Prevent modal itself from scrolling */
+  overflow: hidden;
 }
 
 .delivery-modal-content {
@@ -73,7 +73,7 @@
   background: white;
   border-radius: 12px;
   padding: 15px;
-  margin: 20px 0; /* Adjusted margin for positioning */
+  margin: 20px 0;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
   display: flex;
   justify-content: space-between;
@@ -198,7 +198,7 @@
   flex: 0 0 auto;
   width: auto;
   min-width: 150px;
-  height: 180px;
+  height: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -234,41 +234,17 @@
   word-wrap: break-word;
 }
 
-.extra-item-price-container {
+.extra-options-horizontal {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
 }
 
-.extra-item-price {
-  font-weight: 600;
-  color: #BA0505;
-  font-size: 15px;
-}
-
-.extra-item-discount {
-  font-size: 12px;
-  background: #ffeb3b;
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: #333;
-}
-
-.add-extra-btn {
-  width: 100%;
-  padding: 8px;
-  background-color: #BA0505;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.add-extra-btn:hover {
-  background-color: #9a0404;
+.extra-option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .no-extras-message {
@@ -479,6 +455,44 @@
   color: #BA0505;
   font-weight: 500;
 }
+
+/* Estilos para botones de extras */
+.add-extra-btn {
+  padding: 8px 12px;
+  background-color: #BA0505;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.add-extra-btn:hover {
+  background-color: #9a0404;
+}
+
+.add-extra-btn:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+.remove-extra-btn {
+  padding: 6px 10px;
+  background-color: #ff4d4d;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.remove-extra-btn:hover {
+  background-color: #ff0000;
+}
+
 /* Responsive */
 @media (max-width: 992px) {
   .cart-bottom {
@@ -503,7 +517,16 @@
 
   .extra-item {
     min-width: 130px;
-    height: 160px;
+  }
+
+  .add-extra-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .remove-extra-btn {
+    padding: 4px 8px;
+    font-size: 11px;
   }
 }
 
@@ -524,7 +547,6 @@
 
   .extra-item {
     min-width: 120px;
-    height: 140px;
   }
 
   .delivery-modal-content {
@@ -534,6 +556,16 @@
   .delivery-option-btn {
     padding: 10px 15px;
     font-size: 14px;
+  }
+
+  .add-extra-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .remove-extra-btn {
+    padding: 3px 6px;
+    font-size: 10px;
   }
 }
 

@@ -41,7 +41,7 @@ const foodSchema = new Schema({
       additional_price: { type: Number, default: 0, min: 0 }
     }],
     default: []
-  },
+  },//Aquí añadí los extras, Mateo, vos podés ignorar el campo de precio la verdad
   extras: {
     type: [{
       name: { type: String, required: true },

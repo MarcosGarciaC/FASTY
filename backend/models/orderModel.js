@@ -35,7 +35,27 @@ const orderSchema = new Schema({
     special_instructions: {
       type: String,
       default: ''
-    }
+    },
+    bastimento: {
+      type: String,
+      default: null
+    },
+    additional_price: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    selected_extras: [{
+      name: {
+        type: String,
+        required: true
+      },
+      price: {
+        type: Number,
+        required: true,
+        min: 0
+      }
+    }]
   }],
 
   total_amount: {
@@ -140,7 +160,7 @@ orderSchema.index({ cafeteria_id: 1 });
 orderSchema.index({ status: 1 });
 orderSchema.index({ pickup_time: 1 });
 orderSchema.index({ created_at: -1 });
-orderSchema.index({ order_confirmation: 1 }); // Nuevo índice para order_confirmation
+orderSchema.index({ order_confirmation: 1 });
 
 // Middleware para actualizar automáticamente updated_at
 orderSchema.pre('save', function(next) {

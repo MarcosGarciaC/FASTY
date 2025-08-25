@@ -8,7 +8,7 @@ import 'flatpickr/dist/themes/material_blue.css';
 const API_URL = import.meta.env.VITE_API_BASE_URL;
 
 const Cart = () => {
-  const { cartItems, food_list, removeFromCart, getTotalCartAmount, addToCart, pricePacking } = useContext(StoreContext);
+  const { cartItems, food_list, removeFromCart, getTotalCartAmount, addToCart, pricePacking, setCartItems } = useContext(StoreContext);
   const navigate = useNavigate();
 
   const [currentCafeteria, setCurrentCafeteria] = useState(() => {
@@ -160,8 +160,9 @@ const Cart = () => {
     return basePrice;
   };
 
-  const handleProceedToCheckout = () => {
+  const handleProceedToCheckout = async () => {
     if (!validatePickupTime(pickupTime)) return;
+
     const bastimentoNotes = generateBastimentoNotes();
     const combinedFeedback = bastimentoNotes === 'Ningún bastimento seleccionado' && feedback === ''
       ? ''
@@ -171,10 +172,53 @@ const Cart = () => {
           ? `${bastimentoNotes}\n\n${feedback}`
           : bastimentoNotes;
 
-    localStorage.setItem('orderFeedback', combinedFeedback);
-    localStorage.setItem('orderRating', rating.toString());
-    localStorage.setItem('pickupTime', pickupTime.toISOString());
-    navigate('/order');
+    const orderItems = Object.entries(cartItems).map(([key, entry]) => ({
+      food_id: entry.food_id,
+      quantity: entry.quantity,
+      price: getDiscountedPrice(food_list.find(f => f._id === entry.food_id), entry),
+      bastimento: entry.bastimento || null,
+      additional_price: entry.additional_price || 0,
+      selected_extras: entry.selectedExtras || [],
+      special_instructions: combinedFeedback
+    }));
+
+    const orderData = {
+      items: orderItems,
+      user_id: user._id,
+      cafeteria_id: currentCafeteria,
+      total_amount: getTotalCartAmount(),
+      pickup_time: pickupTime.toISOString(),
+      payment_method: 'cash', // Ajusta según tu lógica de selección
+      order_type: deliveryType,
+      confirmation_code: Math.random().toString(36).substr(2, 9).toUpperCase(), // Genera un código temporal
+      rating: rating,
+      feedback: combinedFeedback,
+    };
+
+    try {
+      const response = await fetch(`${API_URL}/api/order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+        },
+        body: JSON.stringify(orderData),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        localStorage.setItem('orderFeedback', '');
+        localStorage.setItem('orderRating', '0');
+        localStorage.setItem('pickupTime', '');
+        setCartItems({});
+        navigate('/order', { state: { order: result.data } });
+      } else {
+        const error = await response.json();
+        setValidationError(error.message || 'Error al crear la orden');
+      }
+    } catch (error) {
+      setValidationError('Error de conexión al crear la orden');
+    }
   };
 
   const handleDeliveryTypeSelect = (type) => {
@@ -211,6 +255,26 @@ const Cart = () => {
 
   const total = subtotal + packingCost;
 
+  const handleAddExtra = (foodId, bastimento, extraName, extraPrice) => {
+    const key = `${foodId}:${bastimento || 'none'}`;
+    const currentItem = cartItems[key] || { food_id: foodId, quantity: 1, bastimento, cafeteria_id: currentCafeteria, additional_price: 0, selectedExtras: [] };
+    const newSelectedExtras = [...(currentItem.selectedExtras || []), { name: extraName, price: extraPrice }];
+    const newAdditionalPrice = newSelectedExtras.reduce((sum, extra) => sum + extra.price, 0);
+
+    addToCart(foodId, currentCafeteria, bastimento, newAdditionalPrice, currentItem.quantity, newSelectedExtras);
+  };
+
+  const handleRemoveExtra = (foodId, bastimento, extraName, extraPrice) => {
+    const key = `${foodId}:${bastimento || 'none'}`;
+    const currentItem = cartItems[key];
+    if (!currentItem || !currentItem.selectedExtras?.length) return;
+
+    const newSelectedExtras = currentItem.selectedExtras.filter((extra) => extra.name !== extraName);
+    const newAdditionalPrice = newSelectedExtras.reduce((sum, extra) => sum + extra.price, 0);
+
+    addToCart(foodId, currentCafeteria, bastimento, newAdditionalPrice, currentItem.quantity, newSelectedExtras);
+  };
+
   return (
     <div className='cart'>
       <div className='cart-container'>
@@ -230,6 +294,53 @@ const Cart = () => {
             </div>
           </div>
         )}
+
+        <div className='cart-extras'>
+          <h3>Selecciona Extras</h3>
+          {Object.entries(cartItems).length > 0 ? (
+            <div className='extras-list'>
+              {Object.entries(cartItems).map(([key, entry]) => {
+                const product = food_list.find((f) => f._id === entry.food_id);
+                if (!product || !product.extras || product.extras.length === 0) return null;
+                return (
+                  <div key={key} className='extra-item'>
+                    <div className='extra-item-info'>
+                      <p className='extra-item-name'>{product.name}</p>
+                      <div className='extra-item-details'>
+                        <div className='extra-options-horizontal'>
+                          {product.extras.map((extra) => {
+                            const isExtraAdded = entry.selectedExtras?.some((e) => e.name === extra.name);
+                            return (
+                              <div key={extra.name} className='extra-option-group'>
+                                <button
+                                  onClick={() => handleAddExtra(entry.food_id, entry.bastimento, extra.name, extra.additional_price || 0)}
+                                  className='add-extra-btn'
+                                  disabled={isExtraAdded}
+                                >
+                                  {extra.name} (+<span className="currency-symbol">&#67;&#36;</span>{extra.additional_price?.toFixed(2) || '0.00'})
+                                </button>
+                                {isExtraAdded && (
+                                  <button
+                                    onClick={() => handleRemoveExtra(entry.food_id, entry.bastimento, extra.name, extra.additional_price || 0)}
+                                    className='remove-extra-btn'
+                                  >
+                                    Quitar
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className='no-extras-message'>No hay productos en el carrito para agregar extras.</div>
+          )}
+        </div>
 
         <div className='cart-items'>
           <div className="cart-items-title">
@@ -256,6 +367,15 @@ const Cart = () => {
                           <span> (+<span className="currency-symbol">&#67;&#36;</span>{entry.additional_price.toFixed(2)})</span>
                         )}
                       </p>
+                    )}
+                    {entry.selectedExtras?.length > 0 && (
+                      <div className='extra-list'>
+                        {entry.selectedExtras.map((extra, index) => (
+                          <p key={index} className='extra-detail'>
+                            + {extra.name} (<span className="currency-symbol">&#67;&#36;</span>{extra.price.toFixed(2)})
+                          </p>
+                        ))}
+                      </div>
                     )}
                   </div>
                   <div className="price-container">

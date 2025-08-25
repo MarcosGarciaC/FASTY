@@ -69,7 +69,7 @@ const addFood = async (req, res) => {
           : [];
     }
 
-    // Procesar extras
+    // Procesar extras para añadirlos a la comida
     let extras = [];
     if (req.body.extras) {
       extras = Array.isArray(req.body.extras)
@@ -107,7 +107,7 @@ const addFood = async (req, res) => {
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
       available_days: availableDays,
       bastimentos: bastimentos,
-      extras: extras // Añadimos extras al modelo
+      extras: extras // Añadir extras a la comida
     });
 
     await food.save();
@@ -188,7 +188,7 @@ const updateFood = async (req, res) => {
           ? req.body.available_days.split(',').map(day => day.trim())
           : [],
       bastimentos: req.body.bastimentos ? JSON.parse(req.body.bastimentos) : [],
-      extras: req.body.extras // Añadimos extras
+      extras: req.body.extras // Añadir Extras para actualización
         ? Array.isArray(req.body.extras)
           ? req.body.extras
           : typeof req.body.extras === 'string'

@@ -475,6 +475,12 @@
   background-color: #f8fafc;
 }
 
+.extra-group .form-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
 .remove-extra-btn {
   position: absolute;
   top: 0.5rem;

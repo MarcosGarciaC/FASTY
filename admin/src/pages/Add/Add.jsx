@@ -24,7 +24,7 @@ const Add = ({ url }) => {
     is_menu_of_the_day: false,
     available_days: [],
     bastimentos: [{ name: '', additional_price: '' }],
-    extras: [{ name: '', additional_price: '', is_available: true }], // Añadimos extras
+    extras: [{ name: '', additional_price: '', is_available: true }],
   });
   const [errors, setErrors] = useState({});
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -201,9 +201,10 @@ const Add = ({ url }) => {
 
   const onChangeHandler = (event, index) => {
     const { name, value, type, checked } = event.target;
+
     if (name === 'available_days') {
       const days = data.available_days.includes(value)
-        ? data.available_days.filter(day => day !== value)
+        ? data.available_days.filter((day) => day !== value)
         : [...data.available_days, value];
       setData((prev) => ({ ...prev, available_days: days }));
     } else if (name.startsWith('bastimento_')) {
@@ -211,7 +212,7 @@ const Add = ({ url }) => {
       const newBastimentos = [...data.bastimentos];
       newBastimentos[index] = {
         ...newBastimentos[index],
-        [field]: value,
+        [field === 'price' ? 'additional_price' : field]: value, // Map 'price' to 'additional_price'
       };
       setData((prev) => ({ ...prev, bastimentos: newBastimentos }));
       setErrors((prev) => ({ ...prev, [`bastimento_${field}_${index}`]: '' }));
@@ -226,7 +227,7 @@ const Add = ({ url }) => {
       const newExtras = [...data.extras];
       newExtras[index] = {
         ...newExtras[index],
-        [field]: field === 'is_available' ? checked : value,
+        [field === 'price' ? 'additional_price' : (field === 'is_available' ? 'is_available' : field)]: field === 'is_available' ? checked : value,
       };
       setData((prev) => ({ ...prev, extras: newExtras }));
       setErrors((prev) => ({ ...prev, [`extra_${field}_${index}`]: '' }));
@@ -490,7 +491,8 @@ const Add = ({ url }) => {
           {data.bastimentos.map((bastimento, index) => (
             <div key={index} className="bastimento-group">
               <div className="form-row">
-                <div className="form-group">
+                <div className="form-group" style={{ flex: '2 1 40%' }}>
+                  <label className="form-label" translate="yes">Nombre</label>
                   <input
                     onChange={(e) => onChangeHandler(e, index)}
                     value={bastimento.name}
@@ -504,12 +506,12 @@ const Add = ({ url }) => {
                     <span className="error-message" translate="yes">{errors[`bastimento_name_${index}`]}</span>
                   )}
                 </div>
-                <div className="form-group">
+                <div className="form-group" style={{ flex: '1 1 30%' }}>
                   <div className="price-input-container" translate="no">
                     <label className="form-label" translate="yes">Precio Adicional <span className="currency-symbol" translate="no">C$</span></label>
                     <input
                       onChange={(e) => onChangeHandler(e, index)}
-                      value={bastimento.additional_price}
+                      value={bastimento.additional_price || ''} // Ensure value is a string or empty
                       type="number"
                       name={`bastimento_price_${index}`}
                       placeholder="e.g. 5"
@@ -541,7 +543,8 @@ const Add = ({ url }) => {
           {data.extras.map((extra, index) => (
             <div key={index} className="extra-group">
               <div className="form-row">
-                <div className="form-group">
+                <div className="form-group" style={{ flex: '2 1 40%' }}>
+                  <label className="form-label" translate="yes">Nombre</label>
                   <input
                     onChange={(e) => onChangeHandler(e, index)}
                     value={extra.name}
@@ -555,12 +558,12 @@ const Add = ({ url }) => {
                     <span className="error-message" translate="yes">{errors[`extra_name_${index}`]}</span>
                   )}
                 </div>
-                <div className="form-group">
+                <div className="form-group" style={{ flex: '1 1 30%' }}>
                   <div className="price-input-container" translate="no">
                     <label className="form-label" translate="yes">Precio Adicional <span className="currency-symbol" translate="no">C$</span></label>
                     <input
                       onChange={(e) => onChangeHandler(e, index)}
-                      value={extra.additional_price}
+                      value={extra.additional_price || ''} // Ensure value is a string or empty
                       type="number"
                       name={`extra_price_${index}`}
                       placeholder="e.g. 5"
@@ -572,7 +575,7 @@ const Add = ({ url }) => {
                     <span className="error-message" translate="yes">{errors[`extra_price_${index}`]}</span>
                   )}
                 </div>
-                <div className="form-group toggle-group">
+                <div className="form-group" style={{ flex: '1 1 20%', display: 'flex', alignItems: 'center' }}>
                   <label className="toggle-label">
                     <div className="toggle-container">
                       <input

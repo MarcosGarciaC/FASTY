@@ -54,7 +54,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
   const cafeteriaEmail = owner.email;
 
   const populatedOrder = await orderModel.findById(order._id)
-    .populate('items.food_id', 'name price extra_price extras');
+    .populate('items.food_id', 'name price extras');
 
   const itemsHtml = populatedOrder.items.map(item => `
     <li>
@@ -62,7 +62,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
       <strong>Cantidad:</strong> ${item.quantity}<br>
       <strong>Precio unitario:</strong> C$${item.price.toFixed(2)}<br>
       ${item.bastimento ? `<strong>Bastimento:</strong> ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-      ${item.selected_extras?.length > 0 ? `<strong>Extras:</strong> ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+      ${item.selected_extras?.length > 0 ? `<strong>Extras:</strong> ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
       <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
     </li>
   `).join('');
@@ -139,11 +139,12 @@ export const createOrder = async (req, res) => {
       }
       // Validar extras
       if (item.selected_extras && item.selected_extras.length > 0) {
-        const invalidExtras = item.selected_extras.filter(extra => !food.extras.includes(extra));
+        const validExtras = food.extras.map(extra => extra.name || extra); // Ajuste para compatibilidad
+        const invalidExtras = item.selected_extras.filter(extra => !validExtras.includes(extra.name));
         if (invalidExtras.length > 0) {
           return res.status(400).json({
             success: false,
-            message: `Los extras ${invalidExtras.join(', ')} no están disponibles para ${food.name}.`
+            message: `Los extras ${invalidExtras.map(e => e.name).join(', ')} no están disponibles para ${food.name}.`
           });
         }
       }
@@ -165,7 +166,7 @@ export const createOrder = async (req, res) => {
         quantity: item.quantity,
         price: item.price,
         bastimento: item.bastimento || null,
-        additional_price: item.additional_price || 0,
+        additional_price: item.selected_extras.reduce((sum, extra) => sum + extra.price, 0) || 0,
         selected_extras: item.selected_extras || [],
         special_instructions: item.special_instructions || ''
       })),
@@ -271,7 +272,7 @@ export const getOrdersByCafeteria = async (req, res) => {
         model: userModel
       })
       .populate('cafeteria_id', 'name location')
-      .populate('items.food_id', 'name price extra_price extras')
+      .populate('items.food_id', 'name price extras')
       .sort({ created_at: -1 })
       .lean();
 
@@ -288,7 +289,7 @@ export const getOrdersByCafeteria = async (req, res) => {
       },
       items: order.items.map(item => ({
         ...item,
-        total: item.quantity * (item.price + (item.food_id?.extra_price || 0) * (item.selected_extras?.length || 0) + (item.additional_price || 0))
+        total: item.quantity * (item.price + item.additional_price)
       }))
     }));
 
@@ -327,7 +328,7 @@ export const getOrderDetails = async (req, res) => {
         model: userModel
       })
       .populate('cafeteria_id', 'name location')
-      .populate('items.food_id', 'name price extra_price extras description')
+      .populate('items.food_id', 'name price extras description')
       .lean();
 
     if (!order) {
@@ -350,12 +351,11 @@ export const getOrderDetails = async (req, res) => {
       },
       items: order.items.map(item => ({
         ...item,
-        total: item.quantity * (item.price + (item.food_id?.extra_price || 0) * (item.selected_extras?.length || 0) + (item.additional_price || 0)),
+        total: item.quantity * (item.price + item.additional_price),
         food_details: item.food_id || {
           _id: item.food_id,
           name: 'Producto no disponible',
           price: 0,
-          extra_price: 0,
           extras: [],
           description: ''
         }
@@ -446,7 +446,7 @@ export const updateOrderStatus = async (req, res) => {
     .populate('cafeteria_id', 'name')
     .populate({
       path: 'items.food_id',
-      select: 'name price extra_price extras',
+      select: 'name price extras',
       model: 'food'
     })
     .lean();
@@ -466,7 +466,7 @@ export const updateOrderStatus = async (req, res) => {
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
         Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
         ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
         Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
     `).join('');
@@ -587,7 +587,7 @@ export const getOrdersByUser = async (req, res) => {
     const orders = await orderModel.find({ user_id })
       .populate('user_id', 'name email')
       .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price extra_price extras')
+      .populate('items.food_id', 'name price extras')
       .sort({ created_at: -1 });
     res.json({ success: true, data: orders });
   } catch (error) {
@@ -627,7 +627,7 @@ export const cancelExpiredOrders = async () => {
       })
       .populate('user_id', 'full_name email role')
       .populate('cafeteria_id', 'name owner_id')
-      .populate('items.food_id', 'name price extra_price extras')
+      .populate('items.food_id', 'name price extras')
       .session(session)
       .lean();
 
@@ -640,7 +640,7 @@ export const cancelExpiredOrders = async () => {
             <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
             Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
             ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-            ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+            ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
             Instrucciones: ${item.special_instructions || 'Ninguna'}
           </li>
         `).join('');
@@ -779,7 +779,7 @@ export const cancelUnconfirmedOrders = async () => {
       const populatedOrder = await orderModel.findById(order._id)
         .populate('user_id', 'full_name email role')
         .populate('cafeteria_id', 'name owner_id')
-        .populate('items.food_id', 'name price extra_price extras')
+        .populate('items.food_id', 'name price extras')
         .session(session)
         .lean();
 
@@ -791,7 +791,7 @@ export const cancelUnconfirmedOrders = async () => {
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
           ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
       `).join('');
@@ -959,7 +959,7 @@ export const updateOrderConfirmation = async (req, res) => {
       )
       .populate('user_id', 'full_name email role')
       .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price extra_price extras')
+      .populate('items.food_id', 'name price extras')
       .lean();
 
       const itemsHtml = updatedOrder.items.map(item => `
@@ -967,7 +967,7 @@ export const updateOrderConfirmation = async (req, res) => {
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
           ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
       `).join('');
@@ -1033,7 +1033,7 @@ export const updateOrderConfirmation = async (req, res) => {
       )
       .populate('user_id', 'full_name email role')
       .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price extra_price extras')
+      .populate('items.food_id', 'name price extras')
       .lean();
 
       const itemsHtml = updatedOrder.items.map(item => `
@@ -1041,7 +1041,7 @@ export const updateOrderConfirmation = async (req, res) => {
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
           ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
       `).join('');
@@ -1195,7 +1195,7 @@ export const cancelOrder = async (req, res) => {
     .populate('cafeteria_id', 'name')
     .populate({
       path: 'items.food_id',
-      select: 'name price extra_price extras',
+      select: 'name price extras',
       model: 'food'
     })
     .lean();
@@ -1207,7 +1207,7 @@ export const cancelOrder = async (req, res) => {
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
         Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
         ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
         Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
     `).join('');
