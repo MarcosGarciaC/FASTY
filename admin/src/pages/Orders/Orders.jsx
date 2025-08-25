@@ -317,7 +317,7 @@ const Orders = () => {
     const isCompletedOrDelivered = order.status === 'completed' || order.status === 'delivered';
     const isExpanded = expandedOrders.has(order._id);
     const subtotal = order.items?.reduce((sum, item) => sum + (item.price * (item.quantity || 0)), 0) || 0;
-    const packingFee = order.order_type === 'out' ? (order.total_amount - subtotal - order.items.reduce((sum, item) => sum + (item.additional_price * (item.quantity || 0)), 0)) || 0 : 0;
+    const packingFee = order.order_type === 'out' ? (order.total_amount - subtotal) || 0 : 0;
 
     if (isAwaitingConfirmation) {
       return (
@@ -362,7 +362,7 @@ const Orders = () => {
             <div className="order-details active">
               <div className="order-items">
                 {order.items.map((item, idx) => {
-                  const itemTotal = (item.price + item.additional_price) * (item.quantity || 0);
+                  const itemTotal = (item.price * (item.quantity || 0));
                   return (
                     <div key={idx} className="order-item-row">
                       <div className="item-details">
@@ -475,7 +475,7 @@ const Orders = () => {
               </div>
               <div className="order-items">
                 {order.items.map((item, idx) => {
-                  const itemTotal = (item.price + item.additional_price) * (item.quantity || 0);
+                  const itemTotal = (item.price * (item.quantity || 0));
                   return (
                     <div key={idx} className="order-item-row">
                       <div className="item-details">
@@ -607,7 +607,7 @@ const Orders = () => {
             <div className="order-details active">
               <div className="order-items">
                 {order.items.map((item, idx) => {
-                  const itemTotal = (item.price + item.additional_price) * (item.quantity || 0);
+                  const itemTotal = (item.price * (item.quantity || 0));
                   return (
                     <div key={idx} className="order-item-row">
                       <div className="item-details">

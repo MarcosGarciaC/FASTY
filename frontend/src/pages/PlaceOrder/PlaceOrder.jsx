@@ -5,17 +5,31 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
 const PlaceOrder = () => {
-  const { getTotalCartAmount, orderItems, food_list, url, clearCart, pricePacking } = useContext(StoreContext);
+  const { getTotalCartAmount, orderItems, food_list, url, clearCart } = useContext(StoreContext);
+  const preorderFee = 0; // Tarifa fija de pre-orden
+  const deliveryFee = localStorage.getItem('deliveryType') === 'out' ? 0 : 0; // Delivery fee based on deliveryType
+  const orderType = localStorage.getItem('deliveryType');
   const navigate = useNavigate();
 
   const [rating] = useState(Number(localStorage.getItem('orderRating') || 0));
   const [feedback] = useState(localStorage.getItem('orderFeedback') || '');
-  const [pickupTime] = useState(new Date(localStorage.getItem('pickupTime') || new Date(Date.now() + 30 * 60 * 1000)));
+  const [pickupTime] = useState(localStorage.getItem('pickupTime') || '');
+  const [formData, setFormData] = useState({
+    paymentMethod: 'cash',
+  });
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(null); // null, 'success', or 'error'
   const [errorMessage, setErrorMessage] = useState('');
   const [confirmationCode, setConfirmationCode] = useState('');
   const [orderData, setOrderData] = useState(null);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
   const generateConfirmationCode = () => {
     return Math.random().toString(36).substring(2, 10).toUpperCase();
@@ -36,22 +50,62 @@ const PlaceOrder = () => {
         return;
       }
 
-      const savedOrderData = localStorage.getItem('orderData');
-      if (!savedOrderData) {
-        setErrorMessage('No se encontraron datos de la orden. Regrese al carrito.');
+      if (orderItems.length === 0) {
+        setErrorMessage('Tu carrito está vacío');
         setStatus('error');
         setLoading(false);
         return;
       }
 
-      const order = JSON.parse(savedOrderData);
-      order.payment_method = 'cash'; // Fijado a efectivo
-      order.rating = rating;
-      order.feedback = feedback;
-      order.pickup_time = pickupTime.toISOString();
-      order.confirmation_code = generateConfirmationCode();
+      const user_id = localStorage.getItem('user_id');
+      if (!user_id) {
+        setErrorMessage('Información de usuario incompleta. Por favor, inicie sesión nuevamente.');
+        setStatus('error');
+        setLoading(false);
+        return;
+      }
 
-      const response = await axios.post(`${url}/api/order`, order, {
+      const deliveryType = localStorage.getItem('deliveryType');
+      if (!deliveryType) {
+        setErrorMessage('Por favor, seleccione un tipo de entrega (en local o para llevar).');
+        setStatus('error');
+        setLoading(false);
+        return;
+      }
+
+      const items = orderItems.map((item) => {
+        const foodItem = food_list.find((food) => food._id === item.food_id);
+        return {
+          food_id: item.food_id,
+          quantity: item.quantity,
+          price: foodItem.price,
+          special_instructions: '',
+        };
+      });
+
+      const cafeteria_id = orderItems[0]?.cafeteria_id;
+      if (!cafeteria_id) {
+        setErrorMessage('Ninguna cafetería seleccionada');
+        setStatus('error');
+        setLoading(false);
+        return;
+      }
+
+      const newConfirmationCode = generateConfirmationCode();
+      const order = {
+        user_id,
+        cafeteria_id,
+        items,
+        total_amount: getTotalCartAmount() + (getTotalCartAmount() > 0 ? (preorderFee + deliveryFee) : 0),
+        pickup_time: new Date(pickupTime) || new Date(Date.now() + 30 * 60 * 1000),
+        payment_method: formData.paymentMethod,
+        order_type: orderType,
+        confirmation_code: newConfirmationCode,
+        rating,
+        feedback,
+      };
+
+      const response = await axios.post(`${url}/api/order/create`, order, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -59,13 +113,9 @@ const PlaceOrder = () => {
 
       if (response.data.success) {
         setStatus('success');
-        setConfirmationCode(order.confirmation_code);
+        setConfirmationCode(newConfirmationCode);
         setOrderData(response.data.data);
         clearCart();
-        localStorage.removeItem('orderData');
-        localStorage.removeItem('orderFeedback');
-        localStorage.removeItem('orderRating');
-        localStorage.removeItem('pickupTime');
       } else {
         setErrorMessage('Error al realizar la orden: ' + response.data.message);
         setStatus('error');
@@ -124,9 +174,6 @@ const PlaceOrder = () => {
     );
   }
 
-  const savedOrderData = localStorage.getItem('orderData') ? JSON.parse(localStorage.getItem('orderData')) : null;
-  const total = savedOrderData ? savedOrderData.total_amount : getTotalCartAmount();
-
   return (
     <form className="place-order" onSubmit={handleSubmit}>
       <div className="place-order-right">
@@ -137,24 +184,23 @@ const PlaceOrder = () => {
               <p>Subtotal</p>
               <p>
                 <span className="currency-symbol" translate="no">&#67;&#36;</span>
-                {total.toFixed(2)}
+                {getTotalCartAmount().toFixed(2)}
               </p>
             </div>
-            {savedOrderData?.order_type === 'out' && (
-              <div className="cart-total-details">
-                <p>Costo por Empaque</p>
-                <p>
-                  <span className="currency-symbol" translate="no">&#67;&#36;</span>
-                  {pricePacking.toFixed(2)}
-                </p>
-              </div>
-            )}
+            {/*<div className="cart-total-details">
+              <p>Tarifa de entrega</p>
+              <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{deliveryFee.toFixed(2)}</p>
+            </div>
+            <div className="cart-total-details">
+              <p>Tarifa de preorden</p>
+              <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{getTotalCartAmount() === 0 ? 0 : preorderFee.toFixed(2)}</p>
+            </div>*/}
             <hr />
             <div className="cart-total-details">
               <b>Total</b>
               <b>
                 <span className="currency-symbol" translate="no">&#67;&#36;</span>
-                {total.toFixed(2)}
+                {(getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + preorderFee + deliveryFee).toFixed(2)}
               </b>
             </div>
           </div>
