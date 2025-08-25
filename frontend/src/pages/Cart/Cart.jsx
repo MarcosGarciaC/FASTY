@@ -16,7 +16,7 @@ const Cart = () => {
   });
 
   const [deliveryType, setDeliveryType] = useState(() => {
-    return localStorage.getItem('deliveryType') || null;
+    return localStorage.getItem('deliveryType') || 'out'; // Default to 'out' if not set
   });
   const [cafeteriaDeliveryType, setCafeteriaDeliveryType] = useState(null);
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
@@ -91,14 +91,14 @@ const Cart = () => {
     const now = new Date();
     const maxPreparationTime = food_list.length > 0
       ? Math.max(
-        ...food_list
-          .filter((item) => {
-            const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
-            return cartItems[key]?.quantity > 0;
-          })
-          .map((item) => item.preparation_time || 0),
-        15
-      )
+          ...food_list
+            .filter((item) => {
+              const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
+              return cartItems[key]?.quantity > 0;
+            })
+            .map((item) => item.preparation_time || 0),
+          15
+        )
       : 15;
     now.setMinutes(now.getMinutes() + maxPreparationTime + 1);
     now.setSeconds(0);
@@ -127,14 +127,14 @@ const Cart = () => {
     const now = new Date();
     const maxPreparationTime = food_list.length > 0
       ? Math.max(
-        ...food_list
-          .filter((item) => {
-            const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
-            return cartItems[key]?.quantity > 0;
-          })
-          .map((item) => item.preparation_time || 0),
-        15
-      )
+          ...food_list
+            .filter((item) => {
+              const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
+              return cartItems[key]?.quantity > 0;
+            })
+            .map((item) => item.preparation_time || 0),
+          15
+        )
       : 15;
     now.setMinutes(now.getMinutes() + maxPreparationTime);
     if (selectedTime <= now.getTime()) {
@@ -182,15 +182,26 @@ const Cart = () => {
       special_instructions: combinedFeedback
     }));
 
+    const subtotal = orderItems.reduce((sum, item) => sum + (item.price + item.additional_price) * item.quantity, 0);
+    const packingCost = deliveryType === 'out'
+      ? orderItems.reduce((sum, item) => {
+          const product = food_list.find(p => p._id === item.food_id);
+          return product && ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'].includes(product.category)
+            ? sum + pricePacking * item.quantity
+            : sum;
+        }, 0)
+      : 0;
+
     const orderData = {
       items: orderItems,
       user_id: user._id,
       cafeteria_id: currentCafeteria,
-      total_amount: getTotalCartAmount(),
+      total_amount: subtotal, // Solo ítems + extras
+      packing_cost: packingCost,
       pickup_time: pickupTime.toISOString(),
-      payment_method: 'cash', // Ajusta según tu lógica de selección
-      order_type: deliveryType,
-      confirmation_code: Math.random().toString(36).substr(2, 9).toUpperCase(), // Genera un código temporal
+      payment_method: 'cash',
+      order_type: deliveryType || 'out', // Fallback to 'out' if not set
+      confirmation_code: Math.random().toString(36).substr(2, 9).toUpperCase(),
       rating: rating,
       feedback: combinedFeedback,
     };
@@ -245,12 +256,12 @@ const Cart = () => {
 
   const packingCost = deliveryType === 'out'
     ? Object.entries(cartItems).reduce((sum, [_, entry]) => {
-      const product = food_list.find((p) => p._id === entry.food_id);
-      if (product && applicableCategories.includes(product.category)) {
-        return sum + pricePacking * entry.quantity;
-      }
-      return sum;
-    }, 0)
+        const product = food_list.find((p) => p._id === entry.food_id);
+        if (product && applicableCategories.includes(product.category)) {
+          return sum + pricePacking * entry.quantity;
+        }
+        return sum;
+      }, 0)
     : 0;
 
   const total = subtotal + packingCost;

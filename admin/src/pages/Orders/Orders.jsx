@@ -317,7 +317,7 @@ const Orders = () => {
     const isCompletedOrDelivered = order.status === 'completed' || order.status === 'delivered';
     const isExpanded = expandedOrders.has(order._id);
     const subtotal = order.items?.reduce((sum, item) => sum + (item.price * (item.quantity || 0)), 0) || 0;
-    const packingFee = order.order_type === 'out' ? (order.total_amount - subtotal) || 0 : 0;
+    const packingFee = order.order_type === 'out' ? (order.total_amount - subtotal - order.items.reduce((sum, item) => sum + (item.additional_price * (item.quantity || 0)), 0)) || 0 : 0;
 
     if (isAwaitingConfirmation) {
       return (
@@ -361,17 +361,38 @@ const Orders = () => {
           {isExpanded && order.items && (
             <div className="order-details active">
               <div className="order-items">
-                {order.items.map((item, idx) => (
-                  <div key={idx} className="order-item-row">
-                    <div className="item-details">
-                      <span>{item.food_id?.name || 'Producto'} × {item.quantity || 0}</span>
+                {order.items.map((item, idx) => {
+                  const itemTotal = (item.price + item.additional_price) * (item.quantity || 0);
+                  return (
+                    <div key={idx} className="order-item-row">
+                      <div className="item-details">
+                        <span>{item.food_id?.name || 'Producto'} × {item.quantity || 0}</span>
+                        {item.selected_extras?.length > 0 && (
+                          <div className="item-extras">
+                            {item.selected_extras.map((extra, extraIdx) => (
+                              <span key={extraIdx} className="extra-item">
+                                + {extra.name} (C${extra.price.toFixed(2)})
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {item.bastimento && (
+                          <span className="extra-item">+ Bastimento: {item.bastimento} (C${item.additional_price.toFixed(2)})</span>
+                        )}
+                        {item.special_instructions && (
+                          <div className="special-instructions">
+                            <FontAwesomeIcon icon={faInfoCircle} size="xs" />
+                            <span>{item.special_instructions}</span>
+                          </div>
+                        )}
+                      </div>
+                      <span translate="no">
+                        <span className="currency-symbol" translate="no">C$</span>
+                        {itemTotal.toFixed(2)}
+                      </span>
                     </div>
-                    <span translate="no">
-                      <span className="currency-symbol" translate="no">C$</span>
-                      {(item.price * (item.quantity || 0)).toFixed(2)}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               {order.feedback && order.feedback.trim() !== '' && (
                 <div className="order-feedback">
@@ -453,17 +474,38 @@ const Orders = () => {
                 )}
               </div>
               <div className="order-items">
-                {order.items.map((item, idx) => (
-                  <div key={idx} className="order-item-row">
-                    <div className="item-details">
-                      <span>{item.food_id?.name || 'Producto'} × {item.quantity || 0}</span>
+                {order.items.map((item, idx) => {
+                  const itemTotal = (item.price + item.additional_price) * (item.quantity || 0);
+                  return (
+                    <div key={idx} className="order-item-row">
+                      <div className="item-details">
+                        <span>{item.food_id?.name || 'Producto'} × {item.quantity || 0}</span>
+                        {item.selected_extras?.length > 0 && (
+                          <div className="item-extras">
+                            {item.selected_extras.map((extra, extraIdx) => (
+                              <span key={extraIdx} className="extra-item">
+                                + {extra.name} (C${extra.price.toFixed(2)})
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {item.bastimento && (
+                          <span className="extra-item">+ Bastimento: {item.bastimento} (C${item.additional_price.toFixed(2)})</span>
+                        )}
+                        {item.special_instructions && (
+                          <div className="special-instructions">
+                            <FontAwesomeIcon icon={faInfoCircle} size="xs" />
+                            <span>{item.special_instructions}</span>
+                          </div>
+                        )}
+                      </div>
+                      <span translate="no">
+                        <span className="currency-symbol" translate="no">C$</span>
+                        {itemTotal.toFixed(2)}
+                      </span>
                     </div>
-                    <span translate="no">
-                      <span className="currency-symbol" translate="no">C$</span>
-                      {(item.price * (item.quantity || 0)).toFixed(2)}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
                 {order.order_type === 'out' && (
                   <div className="order-item-row">
                     <span style={{ fontFamily: 'Arial, sans-serif' }} translate="yes">
@@ -471,7 +513,7 @@ const Orders = () => {
                     </span>
                     <span translate="no">
                       <span className="currency-symbol" translate="no">C$</span>
-                      {((order.total_amount - subtotal) || 0).toFixed(2)}
+                      {packingFee.toFixed(2)}
                     </span>
                   </div>
                 )}
@@ -564,17 +606,38 @@ const Orders = () => {
           {isExpanded && order.items && (
             <div className="order-details active">
               <div className="order-items">
-                {order.items.map((item, idx) => (
-                  <div key={idx} className="order-item-row">
-                    <div className="item-details">
-                      <span>{item.food_id?.name || 'Producto'} × {item.quantity || 0}</span>
+                {order.items.map((item, idx) => {
+                  const itemTotal = (item.price + item.additional_price) * (item.quantity || 0);
+                  return (
+                    <div key={idx} className="order-item-row">
+                      <div className="item-details">
+                        <span>{item.food_id?.name || 'Producto'} × {item.quantity || 0}</span>
+                        {item.selected_extras?.length > 0 && (
+                          <div className="item-extras">
+                            {item.selected_extras.map((extra, extraIdx) => (
+                              <span key={extraIdx} className="extra-item">
+                                + {extra.name} (C${extra.price.toFixed(2)})
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {item.bastimento && (
+                          <span className="extra-item">+ Bastimento: {item.bastimento} (C${item.additional_price.toFixed(2)})</span>
+                        )}
+                        {item.special_instructions && (
+                          <div className="special-instructions">
+                            <FontAwesomeIcon icon={faInfoCircle} size="xs" />
+                            <span>{item.special_instructions}</span>
+                          </div>
+                        )}
+                      </div>
+                      <span translate="no">
+                        <span className="currency-symbol" translate="no">C$</span>
+                        {itemTotal.toFixed(2)}
+                      </span>
                     </div>
-                    <span translate="no">
-                      <span className="currency-symbol" translate="no">C$</span>
-                      {(item.price * (item.quantity || 0)).toFixed(2)}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
                 {order.order_type === 'out' && packingFee > 0 && (
                   <div className="order-item-row">
                     <span style={{ fontFamily: 'Arial, sans-serif' }} translate="yes">

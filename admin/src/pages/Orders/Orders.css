@@ -662,3 +662,41 @@ body {
   color: var(--text-secondary);
   line-height: 1.4;
 }
+
+/* Estilos para los extras */
+.item-extras {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.3rem;
+  padding-left: 1rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.extra-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+}
+
+/* Ajuste para las instrucciones especiales (ya existe, pero lo reforzamos) */
+.special-instructions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-top: 0.3rem;
+  padding-left: 1rem;
+}
+
+.special-instructions svg {
+  color: var(--primary-accent);
+}
+
+/* Asegurar que el texto de los extras no se desborde */
+.item-details {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
