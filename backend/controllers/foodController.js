@@ -68,7 +68,23 @@ const addFood = async (req, res) => {
           ? JSON.parse(req.body.bastimentos)
           : [];
     }
+     
+    //procesar Frescos
+      let fresco_incluido = [];
+      if (req.body.fresco_incluido) {
+      fresco_incluido = Array.isArray(req.body.fresco_incluido)
+      ? req.body.fresco_incluido
+      : typeof req.body.fresco_incluido === "string"
+        ? JSON.parse(req.body.fresco_incluido)
+        : [];
 
+    // Validar fresco_incluido
+    for (const fresco of fresco_incluido) {
+      if (!fresco.name || typeof fresco.name !== 'string') {
+        return res.status(400).json({ success: false, message: "Cada fresco incluido debe tener un nombre válido" });
+      }
+    }
+  }
     // Procesar extras para añadirlos a la comida
     let extras = [];
     if (req.body.extras) {
@@ -107,7 +123,8 @@ const addFood = async (req, res) => {
       is_menu_of_the_day: req.body.is_menu_of_the_day === 'true' || req.body.is_menu_of_the_day === true,
       available_days: availableDays,
       bastimentos: bastimentos,
-      extras: extras // Añadir extras a la comida
+      extras: extras, // Añadir extras a la comida
+      fresco_incluido: fresco_incluido
     });
 
     await food.save();
@@ -188,6 +205,13 @@ const updateFood = async (req, res) => {
           ? req.body.available_days.split(',').map(day => day.trim())
           : [],
       bastimentos: req.body.bastimentos ? JSON.parse(req.body.bastimentos) : [],
+      fresco_incluido: req.body.fresco_incluido
+      ? (Array.isArray(req.body.fresco_incluido)
+          ? req.body.fresco_incluido
+          : typeof req.body.fresco_incluido === "string"
+            ? JSON.parse(req.body.fresco_incluido)
+            : [])
+      : [],
       extras: req.body.extras // Añadir Extras para actualización
         ? Array.isArray(req.body.extras)
           ? req.body.extras

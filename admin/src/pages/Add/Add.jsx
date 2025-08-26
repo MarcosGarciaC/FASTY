@@ -24,6 +24,7 @@ const Add = ({ url }) => {
     is_menu_of_the_day: false,
     available_days: [],
     bastimentos: [{ name: '', additional_price: '' }],
+    fresco_incluido: [{ name: '' }],
     extras: [{ name: '', additional_price: '', is_available: true }],
   });
   const [errors, setErrors] = useState({});
@@ -36,7 +37,6 @@ const Add = ({ url }) => {
         toast.error('User ID not found', { toastId: 'user_id_error' });
         return;
       }
-
       try {
         const response = await axios.get(`${url}/api/cafetin/by-owner/${userId}`);
         if (response.data.success) {
@@ -52,13 +52,10 @@ const Add = ({ url }) => {
         toast.error('Error getting cafeteria ID', { toastId: 'fetch_cafeteria_error' });
       }
     };
-
     fetchCafeteriaId();
-
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
-
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [url]);
@@ -72,36 +69,20 @@ const Add = ({ url }) => {
       const img = new Image();
       img.src = URL.createObjectURL(image);
       await new Promise((resolve) => (img.onload = resolve));
-
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       const { width, height, x, y } = croppedAreaPixels;
-
       const size = Math.min(width, height);
       canvas.width = size;
       canvas.height = size;
-
-      ctx.drawImage(
-        img,
-        x,
-        y,
-        width,
-        height,
-        0,
-        0,
-        size,
-        size
-      );
-
+      ctx.drawImage(img, x, y, width, height, 0, 0, size, size);
       const croppedImageBlob = await new Promise((resolve) =>
         canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.8)
       );
-
       const croppedFile = new File([croppedImageBlob], image.name, {
         type: 'image/jpeg',
         lastModified: Date.now(),
       });
-
       setCroppedImage(croppedFile);
       setShowCropper(false);
     } catch (error) {
@@ -112,7 +93,6 @@ const Add = ({ url }) => {
 
   const validateForm = () => {
     const newErrors = {};
-
     if (!croppedImage) {
       newErrors.image = 'Cropped image is required';
     } else if (!['image/jpeg', 'image/png', 'image/jpg'].includes(croppedImage.type)) {
@@ -120,56 +100,45 @@ const Add = ({ url }) => {
     } else if (croppedImage.size > 5 * 1024 * 1024) {
       newErrors.image = 'Image size must be less than 5MB';
     }
-
     if (!data.name.trim()) {
       newErrors.name = 'Name is required';
     } else if (data.name.length < 3 || data.name.length > 100) {
       newErrors.name = 'Name must be between 3 and 100 characters';
     }
-
     if (data.description.length > 500) {
       newErrors.description = 'Description must be less than 500 characters';
     }
-
     const price = Number(data.price);
     if (!data.price) {
       newErrors.price = 'Price is required';
     } else if (isNaN(price) || price <= 0) {
       newErrors.price = 'Price must be a positive number';
     }
-
     const validCategories = ['Desayuno', 'Almuerzo', 'Bebida', 'Ensalada', 'Reposteria', 'Combo', 'Otros', 'Miscelania'];
     if (!validCategories.includes(data.category)) {
       newErrors.category = 'Invalid category selected';
     }
-
     if (data.ingredients.length > 300) {
       newErrors.ingredients = 'Ingredients must be less than 300 characters';
     }
-
     const prepTime = Number(data.preparation_time);
     if (!data.preparation_time) {
       newErrors.preparation_time = 'Preparation time is required';
     } else if (isNaN(prepTime) || prepTime <= 0 || prepTime > 120) {
       newErrors.preparation_time = 'Preparation time must be between 1 and 120 minutes';
     }
-
     const quantity = Number(data.daily_quantity);
     if (!data.daily_quantity) {
       newErrors.daily_quantity = 'Daily quantity is required';
     } else if (isNaN(quantity) || quantity <= 0 || quantity > 1000) {
       newErrors.daily_quantity = 'Daily quantity must be between 1 and 1000';
     }
-
     if (!data.cafeteria_id) {
       newErrors.cafeteria_id = 'Cafeteria ID is required';
     }
-
     if (data.is_menu_of_the_day && data.available_days.length === 0) {
       newErrors.available_days = 'Select at least one day for menu of the day';
     }
-
-    // Validate bastimentos
     data.bastimentos.forEach((bastimento, index) => {
       if (bastimento.name.trim()) {
         if (bastimento.name.length < 2 || bastimento.name.length > 50) {
@@ -181,8 +150,13 @@ const Add = ({ url }) => {
         }
       }
     });
-
-    // Validate extras
+    data.fresco_incluido.forEach((fresco, index) => {
+      if (fresco.name.trim()) {
+        if (fresco.name.length < 2 || fresco.name.length > 50) {
+          newErrors[`fresco_incluido_name_${index}`] = 'Fresco incluido name must be between 2 and 50 characters';
+        }
+      }
+    });
     data.extras.forEach((extra, index) => {
       if (extra.name.trim()) {
         if (extra.name.length < 2 || extra.name.length > 50) {
@@ -194,25 +168,24 @@ const Add = ({ url }) => {
         }
       }
     });
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const onChangeHandler = (event, index) => {
     const { name, value, type, checked } = event.target;
-
     if (name === 'available_days') {
       const days = data.available_days.includes(value)
         ? data.available_days.filter((day) => day !== value)
         : [...data.available_days, value];
       setData((prev) => ({ ...prev, available_days: days }));
+      setErrors((prev) => ({ ...prev, available_days: '' }));
     } else if (name.startsWith('bastimento_')) {
       const [, field, idx] = name.split('_');
       const newBastimentos = [...data.bastimentos];
       newBastimentos[index] = {
         ...newBastimentos[index],
-        [field === 'price' ? 'additional_price' : field]: value, // Map 'price' to 'additional_price'
+        [field === 'price' ? 'additional_price' : field]: value,
       };
       setData((prev) => ({ ...prev, bastimentos: newBastimentos }));
       setErrors((prev) => ({ ...prev, [`bastimento_${field}_${index}`]: '' }));
@@ -220,6 +193,20 @@ const Add = ({ url }) => {
         setData((prev) => ({
           ...prev,
           bastimentos: [...newBastimentos, { name: '', additional_price: '' }],
+        }));
+      }
+    } else if (name.startsWith('fresco_incluido_')) {
+      const newFrescos = [...data.fresco_incluido];
+      newFrescos[index] = {
+        ...newFrescos[index],
+        name: value,
+      };
+      setData((prev) => ({ ...prev, fresco_incluido: newFrescos }));
+      setErrors((prev) => ({ ...prev, [`fresco_incluido_name_${index}`]: '' }));
+      if (index === data.fresco_incluido.length - 1 && newFrescos[index].name.trim()) {
+        setData((prev) => ({
+          ...prev,
+          fresco_incluido: [...newFrescos, { name: '' }],
         }));
       }
     } else if (name.startsWith('extra_')) {
@@ -272,6 +259,18 @@ const Add = ({ url }) => {
     }
   };
 
+  const removeFrescoIncluido = (index) => {
+    if (data.fresco_incluido.length > 1) {
+      const newFrescos = data.fresco_incluido.filter((_, i) => i !== index);
+      setData((prev) => ({ ...prev, fresco_incluido: newFrescos }));
+      setErrors((prev) => {
+        const newErrors = { ...prev };
+        delete newErrors[`fresco_incluido_name_${index}`];
+        return newErrors;
+      });
+    }
+  };
+
   const onImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -283,12 +282,10 @@ const Add = ({ url }) => {
 
   const onSubmitHandler = async (event) => {
     event.preventDefault();
-
     if (!validateForm()) {
       toast.error('Please fix the errors in the form', { toastId: 'form_validation_error' });
       return;
     }
-
     const formData = new FormData();
     formData.append('name', data.name);
     formData.append('description', data.description);
@@ -308,19 +305,21 @@ const Add = ({ url }) => {
         additional_price: Number(b.additional_price) || 0,
       }));
     formData.append('bastimentos', JSON.stringify(validBastimentos));
+    const validFrescos = data.fresco_incluido
+      .filter((f) => f.name.trim())
+      .map((f) => ({
+        name: f.name,
+      }));
+    formData.append('fresco_incluido', JSON.stringify(validFrescos));
     const validExtras = data.extras
       .filter((e) => e.name.trim())
       .map((e) => ({
         name: e.name,
-        additional_price: Number(e.additional_price) || 0,
-        is_available: e.is_available,
       }));
     formData.append('extras', JSON.stringify(validExtras));
-
     if (croppedImage) {
       formData.append('image', croppedImage);
     }
-
     try {
       const response = await axios.post(`${url}/api/food/add`, formData);
       if (response.data.success) {
@@ -337,6 +336,7 @@ const Add = ({ url }) => {
           is_menu_of_the_day: false,
           available_days: [],
           bastimentos: [{ name: '', additional_price: '' }],
+          fresco_incluido: [{ name: '' }],
           extras: [{ name: '', additional_price: '', is_available: true }],
         });
         setImage(null);
@@ -357,7 +357,6 @@ const Add = ({ url }) => {
     <div className="add-form-container">
       <form className="food-form" onSubmit={onSubmitHandler}>
         <h2 translate="yes">Agrega una nueva comida</h2>
-
         <div className="form-group image-upload">
           <label className="form-label" translate="yes">Sube tu imagen</label>
           <div className="image-preview">
@@ -406,7 +405,6 @@ const Add = ({ url }) => {
             </div>
           )}
         </div>
-
         <div className="form-group">
           <label className="form-label" translate="yes">Nombre del producto</label>
           <input
@@ -420,7 +418,6 @@ const Add = ({ url }) => {
           />
           {errors.name && <span className="error-message" translate="yes">{errors.name}</span>}
         </div>
-
         <div className="form-group">
           <label className="form-label" translate="yes">Descripción (opcional)</label>
           <textarea
@@ -434,7 +431,6 @@ const Add = ({ url }) => {
           />
           {errors.description && <span className="error-message" translate="yes">{errors.description}</span>}
         </div>
-
         <div className="form-row">
           <div className="form-group">
             <label className="form-label" translate="yes">Categoría</label>
@@ -471,7 +467,6 @@ const Add = ({ url }) => {
             {errors.price && <span className="error-message" translate="yes">{errors.price}</span>}
           </div>
         </div>
-
         <div className="form-group">
           <label className="form-label" translate="yes">Ingredientes (opcional)</label>
           <textarea
@@ -485,7 +480,6 @@ const Add = ({ url }) => {
           />
           {errors.ingredients && <span className="error-message" translate="yes">{errors.ingredients}</span>}
         </div>
-
         <div className="form-group">
           <label className="form-label" translate="yes">Bastimentos (opcional)</label>
           {data.bastimentos.map((bastimento, index) => (
@@ -511,7 +505,7 @@ const Add = ({ url }) => {
                     <label className="form-label" translate="yes">Precio Adicional <span className="currency-symbol" translate="no">C$</span></label>
                     <input
                       onChange={(e) => onChangeHandler(e, index)}
-                      value={bastimento.additional_price || ''} // Ensure value is a string or empty
+                      value={bastimento.additional_price || ''}
                       type="number"
                       name={`bastimento_price_${index}`}
                       placeholder="e.g. 5"
@@ -537,7 +531,40 @@ const Add = ({ url }) => {
             </div>
           ))}
         </div>
-
+        <div className="form-group">
+          <label className="form-label" translate="yes">Fresco Incluido (opcional)</label>
+          {data.fresco_incluido.map((fresco, index) => (
+            <div key={index} className="fresco_incluido-group">
+              <div className="form-row">
+                <div className="form-group" style={{ flex: '2 1 40%' }}>
+                  <label className="form-label" translate="yes">Nombre</label>
+                  <input
+                    onChange={(e) => onChangeHandler(e, index)}
+                    value={fresco.name}
+                    type="text"
+                    name={`fresco_incluido_name_${index}`}
+                    placeholder="e.g. Jugo de naranja"
+                    className={`form-input ${errors[`fresco_incluido_name_${index}`] ? 'input-error' : ''}`}
+                    translate="yes"
+                  />
+                  {errors[`fresco_incluido_name_${index}`] && (
+                    <span className="error-message" translate="yes">{errors[`fresco_incluido_name_${index}`]}</span>
+                  )}
+                </div>
+              </div>
+              {data.fresco_incluido.length > 1 && (
+                <button
+                  type="button"
+                  className="remove-fresco_incluido-btn"
+                  onClick={() => removeFrescoIncluido(index)}
+                  translate="yes"
+                >
+                  <i className="fas fa-trash"></i>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
         <div className="form-group">
           <label className="form-label" translate="yes">Extras (opcional)</label>
           {data.extras.map((extra, index) => (
@@ -563,7 +590,7 @@ const Add = ({ url }) => {
                     <label className="form-label" translate="yes">Precio Adicional <span className="currency-symbol" translate="no">C$</span></label>
                     <input
                       onChange={(e) => onChangeHandler(e, index)}
-                      value={extra.additional_price || ''} // Ensure value is a string or empty
+                      value={extra.additional_price || ''}
                       type="number"
                       name={`extra_price_${index}`}
                       placeholder="e.g. 5"
@@ -604,7 +631,6 @@ const Add = ({ url }) => {
             </div>
           ))}
         </div>
-
         <div className="form-row">
           <div className="form-group">
             <label className="form-label" translate="yes">Tiempo de preparación (min)</label>
@@ -633,7 +659,6 @@ const Add = ({ url }) => {
             {errors.daily_quantity && <span className="error-message" translate="yes">{errors.daily_quantity}</span>}
           </div>
         </div>
-
         <div className="form-group toggle-group">
           <label className="toggle-label">
             <div className="toggle-container">
@@ -649,7 +674,6 @@ const Add = ({ url }) => {
             <span className="toggle-text" translate="yes">Disponible</span>
           </label>
         </div>
-
         <div className="form-group toggle-group">
           <label className="toggle-label">
             <div className="toggle-container">
@@ -666,11 +690,11 @@ const Add = ({ url }) => {
           </label>
           {data.is_menu_of_the_day && (
             <div className="menu-of-day-badge">
-              <i className="fas fa-star"></i> <span translate="yes">Destacado</span>
+              <i className="fas fa-star"></i>
+              <span translate="yes">Destacado</span>
             </div>
           )}
         </div>
-
         {data.is_menu_of_the_day && (
           <div className="form-group">
             <label className="form-label" translate="yes">Días disponibles</label>
@@ -696,10 +720,8 @@ const Add = ({ url }) => {
             {errors.available_days && <span className="error-message" translate="yes">{errors.available_days}</span>}
           </div>
         )}
-
         <input type="hidden" value={data.cafeteria_id} name="cafeteria_id" />
         {errors.cafeteria_id && <span className="error-message" translate="yes">{errors.cafeteria_id}</span>}
-
         <button type="submit" className="submit-btn" translate="yes">
           <i className="fas fa-plus-circle"></i> Agregar Item
         </button>

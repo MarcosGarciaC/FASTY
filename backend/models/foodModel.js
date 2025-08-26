@@ -49,6 +49,12 @@ const foodSchema = new Schema({
       additional_price: { type: Number, default: 0, min: 0 }
     }],
     default: []
+  },
+  fresco_incluido: {
+  type: [{
+    name: { type: String, required: true }
+  }],
+  default:[]
   }
 });
 

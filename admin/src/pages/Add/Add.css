@@ -438,7 +438,8 @@
 }
 
 /* Bastimento Styles */
-.bastimento-group {
+.bastimento-group ,
+.fresco_incluido-group{
   border: 1px solid #e0e6ed;
   border-radius: 8px;
   padding: 1rem;
@@ -447,7 +448,8 @@
   background-color: #f8fafc;
 }
 
-.remove-bastimento-btn {
+.remove-bastimento-btn,
+.remove-fresco_incluido-btn {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
@@ -460,7 +462,8 @@
   transition: all 0.3s ease;
 }
 
-.remove-bastimento-btn:hover {
+.remove-bastimento-btn:hover,
+.remove-fresco_incluido-btn:hover {
   background: #c0392b;
   transform: translateY(-1px);
 }
