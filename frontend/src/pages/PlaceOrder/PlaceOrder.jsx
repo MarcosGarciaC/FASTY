@@ -73,15 +73,33 @@ const PlaceOrder = () => {
         return;
       }
 
-      const items = orderItems.map((item) => {
-        const foodItem = food_list.find((food) => food._id === item.food_id);
+      // Usar cartItems completo desde localStorage
+      const cartItems = JSON.parse(localStorage.getItem('orderCartItems')) || {};
+      console.log('CartItems from localStorage:', cartItems); // Depuración
+      const items = Object.entries(cartItems).map(([key, entry]) => {
+        const foodItem = food_list.find((food) => food._id === entry.food_id);
+        if (!foodItem) return null;
+        const extraPrice = (entry.selectedExtras || []).reduce((sum, extra) => sum + (extra.price || 0), 0);
+        const bastimentoPrice = entry.bastimento ? 5 : 0;
+        // Solo incluir bastimento si es explícitamente no nulo
+        const validBastimento = entry.bastimento && entry.bastimento.trim() !== '' ? entry.bastimento : null;
         return {
-          food_id: item.food_id,
-          quantity: item.quantity,
-          price: foodItem.price,
+          food_id: entry.food_id,
+          quantity: entry.quantity,
+          price: foodItem.price + extraPrice + (validBastimento ? bastimentoPrice : 0), // Precio total por artículo
           special_instructions: '',
+          selected_extras: entry.selectedExtras || [],
+          bastimento: validBastimento, // Solo enviar si es válido
+          additional_price: extraPrice + (validBastimento ? bastimentoPrice : 0), // Almacenar el costo adicional por separado
         };
-      });
+      }).filter(item => item !== null);
+
+      if (items.length === 0) {
+        setErrorMessage('No se pudieron procesar los ítems del carrito.');
+        setStatus('error');
+        setLoading(false);
+        return;
+      }
 
       const cafeteria_id = orderItems[0]?.cafeteria_id;
       if (!cafeteria_id) {
@@ -105,6 +123,7 @@ const PlaceOrder = () => {
         feedback,
       };
 
+      console.log('Orden enviada:', order); // Depuración
       const response = await axios.post(`${url}/api/order/create`, order, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -116,13 +135,14 @@ const PlaceOrder = () => {
         setConfirmationCode(newConfirmationCode);
         setOrderData(response.data.data);
         clearCart();
+        localStorage.removeItem('orderCartItems'); // Limpiar después de usar
       } else {
-        setErrorMessage('Error al realizar la orden: ' + response.data.message);
+        setErrorMessage('Error al realizar la orden: ' + (response.data.message || 'Sin detalles'));
         setStatus('error');
       }
     } catch (error) {
-      console.error('Error realizando la orden:', error);
-      setErrorMessage('Error al realizar la orden. Por favor, intenta de nuevo.');
+      console.error('Error detallado:', error.response?.data || error.message);
+      setErrorMessage('Error al realizar la orden. Por favor, intenta de nuevo. Detalle: ' + (error.response?.data?.message || error.message));
       setStatus('error');
     } finally {
       setLoading(false);
@@ -187,14 +207,6 @@ const PlaceOrder = () => {
                 {getTotalCartAmount().toFixed(2)}
               </p>
             </div>
-            {/*<div className="cart-total-details">
-              <p>Tarifa de entrega</p>
-              <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{deliveryFee.toFixed(2)}</p>
-            </div>
-            <div className="cart-total-details">
-              <p>Tarifa de preorden</p>
-              <p><span className="currency-symbol" translate="no">&#67;&#36;</span>{getTotalCartAmount() === 0 ? 0 : preorderFee.toFixed(2)}</p>
-            </div>*/}
             <hr />
             <div className="cart-total-details">
               <b>Total</b>

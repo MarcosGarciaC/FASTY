@@ -25,6 +25,9 @@ const StoreContextProvider = (props) => {
         ? JSON.parse(localStorage.getItem("user"))
         : null;
       setUserRole(user?.role || null);
+      // Limpiar cartItems y localStorage al iniciar
+      setCartItems({});
+      localStorage.removeItem('orderCartItems');
       if (currentCafeteria) {
         await fetchCafeteriaDetails(currentCafeteria);
       }
@@ -69,19 +72,20 @@ const StoreContextProvider = (props) => {
 
     const key = `${food_id}:${bastimento || 'none'}`;
     const currentItem = cartItems[key];
-    const newQuantity = currentItem ? currentItem.quantity : quantity;
+    const newQuantity = currentItem ? currentItem.quantity + quantity : quantity;
 
     if (newQuantity > foodInfo.daily_quantity) {
       alert("Ya alcanzaste la cantidad máxima disponible para este producto hoy.");
       return;
     }
 
+    console.log(`Adding to cart: food_id=${food_id}, bastimento=${bastimento}, quantity=${quantity}`); // Depuración
     setCartItems((prev) => ({
       ...prev,
       [key]: {
         food_id,
         quantity: newQuantity,
-        bastimento,
+        bastimento: bastimento || null, // Asegurar que bastimento sea null si no se selecciona
         cafeteria_id,
         additional_price,
         selectedExtras
@@ -95,11 +99,11 @@ const StoreContextProvider = (props) => {
       if (existing) {
         return prev.map((item) =>
           item.food_id === food_id && item.bastimento === bastimento
-            ? { ...item, quantity: item.quantity, additional_price, selectedExtras }
+            ? { ...item, quantity: item.quantity + quantity, additional_price, selectedExtras }
             : item
         );
       } else {
-        return [...prev, { food_id, quantity, cafeteria_id, bastimento, additional_price, selectedExtras }];
+        return [...prev, { food_id, quantity, cafeteria_id, bastimento: bastimento || null, additional_price, selectedExtras }];
       }
     });
   };
@@ -148,7 +152,9 @@ const StoreContextProvider = (props) => {
       const foodInfo = food_list.find((product) => product._id === entry.food_id);
       if (!foodInfo) continue;
 
-      const basePrice = foodInfo.price + (entry.additional_price || 0);
+      const extraPrice = (entry.selectedExtras || []).reduce((sum, extra) => sum + (extra.price || 0), 0); // Suma de extras
+      const bastimentoCost = entry.bastimento ? 5 : 0; // Costo fijo de bastimento
+      const basePrice = foodInfo.price + extraPrice + bastimentoCost; // Precio base + extras + bastimento
       const packingCost = deliveryType === 'out' && applicableCategories.includes(foodInfo.category)
         ? pricePacking * entry.quantity
         : 0;

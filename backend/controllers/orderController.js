@@ -139,16 +139,16 @@ export const createOrder = async (req, res) => {
       }
       // Validar extras
       if (item.selected_extras && item.selected_extras.length > 0) {
-        const invalidExtras = item.selected_extras.filter(extra => !food.extras.includes(extra));
+        const invalidExtras = item.selected_extras.filter(extra => !food.extras.includes(extra.name || extra));
         if (invalidExtras.length > 0) {
           return res.status(400).json({
             success: false,
-            message: `Los extras ${invalidExtras.join(', ')} no están disponibles para ${food.name}.`
+            message: `Los extras ${invalidExtras.map(e => e.name || e).join(', ')} no están disponibles para ${food.name}.`
           });
         }
       }
-      // Validar bastimento
-      if (item.bastimento && !food.bastimentos.includes(item.bastimento)) {
+      // Validar bastimento solo si está presente
+      if (item.bastimento && item.bastimento.trim() !== '' && !food.bastimentos.includes(item.bastimento)) {
         return res.status(400).json({
           success: false,
           message: `El bastimento ${item.bastimento} no está disponible para ${food.name}.`
@@ -163,7 +163,10 @@ export const createOrder = async (req, res) => {
         food_id: item.food_id,
         quantity: item.quantity,
         price: item.price,
-        special_instructions: item.special_instructions || ''
+        special_instructions: item.special_instructions || '',
+        bastimento: item.bastimento && item.bastimento.trim() !== '' ? item.bastimento : null,
+        additional_price: item.additional_price || 0,
+        selected_extras: item.selected_extras || []
       })),
       total_amount,
       pickup_time: req.body.pickup_time,
@@ -411,7 +414,7 @@ export const updateOrderStatus = async (req, res) => {
     const order = await orderModel.findById(order_id).session(session);
     if (!order) {
       await session.abortTransaction();
-      return res.status(400).json({ 
+      return res.status(404).json({ 
         success: false, 
         message: "Orden no encontrada" 
       });
@@ -870,7 +873,7 @@ export const cancelUnconfirmedOrders = async () => {
         ...cafeteriaSubscriptions.map(sub =>
           webpush.sendNotification(sub.toObject(), cafeteriaPayload).catch(err => {
             if (err.statusCode === 410 || err.statusCode === 404) {
-              Subscription.deleteOne({ _id: sub._id });
+             Subscription.deleteOne({ _id: sub._id });
               console.log('Suscripción eliminada (expirada):', sub.endpoint);
             }
           })

@@ -91,14 +91,14 @@ const Cart = () => {
     const now = new Date();
     const maxPreparationTime = food_list.length > 0
       ? Math.max(
-        ...food_list
-          .filter((item) => {
-            const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
-            return cartItems[key]?.quantity > 0;
-          })
-          .map((item) => item.preparation_time || 0),
-        15
-      )
+          ...food_list
+            .filter((item) => {
+              const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
+              return cartItems[key]?.quantity > 0;
+            })
+            .map((item) => item.preparation_time || 0),
+          15
+        )
       : 15;
     now.setMinutes(now.getMinutes() + maxPreparationTime + 1);
     now.setSeconds(0);
@@ -127,14 +127,14 @@ const Cart = () => {
     const now = new Date();
     const maxPreparationTime = food_list.length > 0
       ? Math.max(
-        ...food_list
-          .filter((item) => {
-            const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
-            return cartItems[key]?.quantity > 0;
-          })
-          .map((item) => item.preparation_time || 0),
-        15
-      )
+          ...food_list
+            .filter((item) => {
+              const key = Object.keys(cartItems).find(k => k.startsWith(item._id));
+              return cartItems[key]?.quantity > 0;
+            })
+            .map((item) => item.preparation_time || 0),
+          15
+        )
       : 15;
     now.setMinutes(now.getMinutes() + maxPreparationTime);
     if (selectedTime <= now.getTime()) {
@@ -146,7 +146,10 @@ const Cart = () => {
   };
 
   const getDiscountedPrice = (item, entry) => {
-    let basePrice = item.price + (entry?.additional_price || 0);
+    let basePrice = item.price; // Solo el precio base del producto
+    const extraPrice = (entry.selectedExtras || []).reduce((sum, extra) => sum + (extra.price || 0), 0); // Suma de extras
+    const bastimentoCost = entry.bastimento ? 5 : 0; // Costo fijo de bastimento
+    basePrice += extraPrice + bastimentoCost; // Suma el costo total adicional
     if (
       item.is_discount_available &&
       item.discount_percentage > 0 &&
@@ -201,12 +204,12 @@ const Cart = () => {
 
   const packingCost = deliveryType === 'out'
     ? Object.entries(cartItems).reduce((sum, [_, entry]) => {
-      const product = food_list.find((p) => p._id === entry.food_id);
-      if (product && applicableCategories.includes(product.category)) {
-        return sum + pricePacking * entry.quantity;
-      }
-      return sum;
-    }, 0)
+        const product = food_list.find((p) => p._id === entry.food_id);
+        if (product && applicableCategories.includes(product.category)) {
+          return sum + pricePacking * entry.quantity;
+        }
+        return sum;
+      }, 0)
     : 0;
 
   const total = subtotal + packingCost;
