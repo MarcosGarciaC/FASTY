@@ -52,15 +52,16 @@ export const sendNotification = async (req, res) => {
       return res.status(404).json({ success: false, message: "No hay tokens registrados" });
     }
 
-const message = {
-  data: {
-    title,
-    body,
-    click_action: "https://fastynic.com/dashboard/orders"
-  },
-  tokens: tokens.map((t) => t.fcmToken),
-};
-
+    const message = {
+      notification: { title, body },
+      webpush: {
+        notification: {
+          icon: "https://fastynic.com/Fasty32px.png",
+          click_action: "https://fastynic.com/dashboard",
+        },
+      },
+      tokens: tokens.map((t) => t.fcmToken),
+    };
 
     const response = await admin.messaging().sendEachForMulticast(message);
 
