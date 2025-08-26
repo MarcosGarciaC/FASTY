@@ -13,7 +13,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { AuthProvider, AuthContext } from "./Context/AuthContext";
 
-import { messaging } from "./firebase"; // 👈 ahora importas desde el archivo centralizado
+import { messaging } from "./firebase"; // 👈 import centralizado
 import { getToken, onMessage } from "firebase/messaging";
 
 const url = import.meta.env.VITE_API_BASE_URL;
@@ -39,7 +39,9 @@ const AppRoutes = () => {
         element={auth.isAuthenticated ? <Navigate to="/dashboard" /> : <Login />}
       />
       <Route
-        element={auth.isAuthenticated ? <ProtectedLayout /> : <Navigate to="/login" />}
+        element={
+          auth.isAuthenticated ? <ProtectedLayout /> : <Navigate to="/login" />
+        }
       >
         <Route path="/add" element={<Add url={url} />} />
         <Route path="/list" element={<List url={url} />} />
@@ -52,7 +54,13 @@ const AppRoutes = () => {
       </Route>
       <Route
         path="*"
-        element={auth.isAuthenticated ? <Navigate to="/list" /> : <Navigate to="/login" />}
+        element={
+          auth.isAuthenticated ? (
+            <Navigate to="/list" />
+          ) : (
+            <Navigate to="/login" />
+          )
+        }
       />
     </Routes>
   );
@@ -60,34 +68,38 @@ const AppRoutes = () => {
 
 function App() {
   useEffect(() => {
-  async function requestPermission() {
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission === "granted") {
-        const token = await getToken(messaging, {
-          vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
-        });
-        console.log("✅ Token WebPush:", token);
+    async function requestPermission() {
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission === "granted") {
+          const token = await getToken(messaging, {
+            vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
+          });
+          console.log("✅ Token WebPush:", token);
+        }
+      } catch (err) {
+        console.error("❌ Error obteniendo token:", err);
       }
-    } catch (err) {
-      console.error("❌ Error obteniendo token:", err);
     }
-  }
 
-  requestPermission();
+    requestPermission();
 
-  // 👇 Cambiar: usar Service Worker para mostrar notificación
-  onMessage(messaging, (payload) => {
-    console.log("📩 Notificación foreground:", payload);
-    navigator.serviceWorker.ready.then((registration) => {
-      registration.showNotification(payload.notification.title, {
-        body: payload.notification.body,
-        icon: "/Fasty32px.png",
+    // 👇 Notificaciones en foreground (corregido: usar payload.data)
+    onMessage(messaging, (payload) => {
+      console.log("📩 Notificación foreground:", payload);
+
+      const notificationTitle = payload.data?.title || "Nueva notificación";
+      const notificationOptions = {
+        body: payload.data?.body || "",
+        icon: payload.data?.icon || "/Fasty32px.png",
+        data: payload.data || {},
+      };
+
+      navigator.serviceWorker.ready.then((registration) => {
+        registration.showNotification(notificationTitle, notificationOptions);
       });
     });
-  });
-}, []);
-
+  }, []);
 
   return (
     <AuthProvider>
