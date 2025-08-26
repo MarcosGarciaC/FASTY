@@ -1,5 +1,6 @@
 // public/firebase-messaging-sw.js
 
+// Importar Firebase compat para service worker
 importScripts('https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/9.6.11/firebase-messaging-compat.js');
 
@@ -20,13 +21,16 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
   console.log("📩 Notificación background:", payload);
 
+  // Prioriza datos enviados por backend
   const notificationTitle = payload.data?.title || payload.notification?.title || "Nueva notificación";
   const notificationOptions = {
     body: payload.data?.body || payload.notification?.body || "",
     icon: payload.data?.icon || "/Fasty32px.png",
-    data: payload.data || {}
+    data: payload.data || {},
+    requireInteraction: true, // fuerza que se quede visible hasta que el usuario interactúe
   };
 
+  // Mostrar notificación
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
 
@@ -38,10 +42,17 @@ self.addEventListener("notificationclick", (event) => {
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      // Si ya hay una ventana con la URL, enfócala
       for (const client of clientList) {
-        if (client.url === clickAction && "focus" in client) return client.focus();
+        if (client.url.includes(clickAction) && "focus" in client) return client.focus();
       }
+      // Si no, abre una nueva ventana
       if (clients.openWindow) return clients.openWindow(clickAction);
     })
   );
+});
+
+// Opcional: Log para errores del SW
+self.addEventListener("error", (e) => {
+  console.error("❌ SW error:", e);
 });
