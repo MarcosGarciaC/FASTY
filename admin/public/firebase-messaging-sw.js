@@ -1,7 +1,9 @@
-/* public/firebase-messaging-sw.js */
-importScripts("https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/9.6.11/firebase-messaging-compat.js");
+// public/firebase-messaging-sw.js
 
+importScripts('https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/9.6.11/firebase-messaging-compat.js');
+
+// Inicializar Firebase con tu config
 firebase.initializeApp({
   apiKey: "AIzaSyAe5H2Dac3klW2Y54Ev7v4esREQlx_9xTo",
   authDomain: "fastynic-99ecf.firebaseapp.com",
@@ -14,25 +16,32 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+// Notificaciones en background
 messaging.onBackgroundMessage((payload) => {
-  console.log("Notificación background:", payload);
+  console.log("📩 Notificación background:", payload);
 
-  const notificationTitle = payload.data?.title || "Nueva notificación";
+  const notificationTitle = payload.data?.title || payload.notification?.title || "Nueva notificación";
   const notificationOptions = {
-    body: payload.data?.body || "",
-    icon: "/Fasty32px.png",
-    data: payload.data || {},
+    body: payload.data?.body || payload.notification?.body || "",
+    icon: payload.data?.icon || "/Fasty32px.png",
+    data: payload.data || {}
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
 
-
-// 👇 Manejo del click en la notificación
+// Manejo del click en la notificación
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+
+  const clickAction = event.notification.data?.click_action || "/dashboard/orders";
+
   event.waitUntil(
-    clients.openWindow(event.notification.data?.click_action || "https://adminslot.netlify.app/")
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url === clickAction && "focus" in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow(clickAction);
+    })
   );
 });
-

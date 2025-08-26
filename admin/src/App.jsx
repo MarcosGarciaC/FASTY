@@ -67,39 +67,49 @@ const AppRoutes = () => {
 };
 
 function App() {
-  useEffect(() => {
-    async function requestPermission() {
-      try {
-        const permission = await Notification.requestPermission();
-        if (permission === "granted") {
-          const token = await getToken(messaging, {
-            vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
-          });
-          console.log("✅ Token WebPush:", token);
-        }
-      } catch (err) {
-        console.error("❌ Error obteniendo token:", err);
+useEffect(() => {
+  async function requestPermission() {
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission === "granted") {
+        const token = await getToken(messaging, {
+          vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
+        });
+        console.log("✅ Token WebPush:", token);
       }
+    } catch (err) {
+      console.error("❌ Error obteniendo token:", err);
     }
+  }
 
-    requestPermission();
+  requestPermission();
 
-    // 👇 Notificaciones en foreground (corregido: usar payload.data)
-    onMessage(messaging, (payload) => {
-      console.log("📩 Notificación foreground:", payload);
+  // Registrar SW en producción (Netlify)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/firebase-messaging-sw.js')
+      .then((registration) => {
+        console.log('Service Worker registrado:', registration);
+        messaging.useServiceWorker(registration); // para compatibilidad
+      })
+      .catch(console.error);
+  }
 
-      const notificationTitle = payload.data?.title || "Nueva notificación";
-      const notificationOptions = {
-        body: payload.data?.body || "",
-        icon: payload.data?.icon || "/Fasty32px.png",
-        data: payload.data || {},
-      };
+  // Foreground notifications
+  onMessage(messaging, (payload) => {
+    console.log("📩 Notificación foreground:", payload);
 
-      navigator.serviceWorker.ready.then((registration) => {
-        registration.showNotification(notificationTitle, notificationOptions);
+    const title = payload.data?.title || payload.notification?.title || "Notificación";
+    const body = payload.data?.body || payload.notification?.body || "";
+
+    navigator.serviceWorker.ready.then((registration) => {
+      registration.showNotification(title, {
+        body,
+        icon: "/Fasty32px.png",
       });
     });
-  }, []);
+  });
+
+}, []);
 
   return (
     <AuthProvider>
