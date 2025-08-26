@@ -7,9 +7,8 @@ export default defineConfig({
     react(),
 VitePWA({
   registerType: 'autoUpdate',
-  srcDir: 'public',   // 👈 asegúrate que copie desde /public
-  filename: 'firebase-messaging-sw.js', // 👈 que el SW quede en raíz
-  includeAssets: ['Fasty32px.png'],     // tu ícono
+  srcDir: 'public', 
+  includeAssets: ['Fasty32px.png'],     
   manifest: {
     name: 'FASTY admin',
     short_name: 'FASTY adm',
