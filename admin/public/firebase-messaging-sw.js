@@ -17,15 +17,16 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
   console.log("📩 Notificación background:", payload);
 
-  const notificationTitle = payload.notification?.title || payload.data?.title || "Nueva notificación";
+  const notificationTitle = payload.data?.title || "Nueva notificación";
   const notificationOptions = {
-    body: payload.notification?.body || payload.data?.body || "",
-    icon: "/Fasty32px.png",
-    data: payload.data || {}, // para poder acceder luego al hacer click
+    body: payload.data?.body || "",
+    icon: payload.data?.icon || "/Fasty32px.png",
+    data: payload.data || {},
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
+
 
 // 👇 Manejo del click en la notificación
 self.addEventListener("notificationclick", (event) => {

@@ -191,25 +191,19 @@ export const createOrder = async (req, res) => {
 
     if (tokens.length > 0) {
       const message = {
-        notification: {
+        data: {
           title: "📦 Nueva orden recibida",
           body: `Orden por C$${Number(total_amount).toFixed(2)} creada en tu cafetería. Confírmala en 10 min.`,
-        },
-        data: {
+          icon: "https://fastynic.com/Fasty32px.png",
+          click_action: "https://fastynic.com/dashboard/orders",
           orderId: String(order._id),
           cafeteriaId: String(cafeteria_id),
-        },
-        webpush: {
-          notification: {
-            icon: "https://fastynic.com/Fasty32px.png",
-            click_action: "https://fastynic.com/dashboard/orders",
-          },
         },
         tokens: tokens.map((t) => t.fcmToken),
       };
 
-      const response = await admin.messaging().sendEachForMulticast(message);
 
+      const response = await admin.messaging().sendEachForMulticast(message);
       // 🧹 Limpieza de tokens inválidos
       const invalidTokens = [];
       response.responses.forEach((resp, idx) => {
@@ -249,9 +243,9 @@ export const getOrdersByCafeteria = async (req, res) => {
     const { status } = req.query;
 
     if (!mongoose.Types.ObjectId.isValid(cafeteria_id)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "ID de cafetería inválido" 
+      return res.status(400).json({
+        success: false,
+        message: "ID de cafetería inválido"
       });
     }
 
@@ -310,9 +304,9 @@ export const getOrderDetails = async (req, res) => {
     const { order_id } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(order_id)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "ID de orden inválido" 
+      return res.status(400).json({
+        success: false,
+        message: "ID de orden inválido"
       });
     }
 
@@ -327,9 +321,9 @@ export const getOrderDetails = async (req, res) => {
       .lean();
 
     if (!order) {
-      return res.status(404).json({ 
-        success: false, 
-        message: "Orden no encontrada" 
+      return res.status(404).json({
+        success: false,
+        message: "Orden no encontrada"
       });
     }
 
@@ -385,43 +379,43 @@ export const updateOrderStatus = async (req, res) => {
     // Validaciones
     if (!mongoose.Types.ObjectId.isValid(order_id)) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "ID de orden inválido" 
+      return res.status(400).json({
+        success: false,
+        message: "ID de orden inválido"
       });
     }
 
     const validStatuses = ['pending', 'confirmed', 'preparing', 'delivered', 'completed', 'cancelled'];
     if (!validStatuses.includes(status)) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "Estado no válido" 
+      return res.status(400).json({
+        success: false,
+        message: "Estado no válido"
       });
     }
 
     if (status === 'cancelled' && !cancel_reason?.trim()) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "Se requiere motivo de cancelación" 
+      return res.status(400).json({
+        success: false,
+        message: "Se requiere motivo de cancelación"
       });
     }
 
     const order = await orderModel.findById(order_id).session(session);
     if (!order) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "Orden no encontrada" 
+      return res.status(400).json({
+        success: false,
+        message: "Orden no encontrada"
       });
     }
 
     if (status === 'delivered' && !['preparing', 'ready', 'confirmed', 'completed'].includes(order.status)) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "No se puede marcar como entregada desde el estado actual" 
+      return res.status(400).json({
+        success: false,
+        message: "No se puede marcar como entregada desde el estado actual"
       });
     }
 
@@ -434,24 +428,24 @@ export const updateOrderStatus = async (req, res) => {
       },
       { new: true, session }
     )
-    .populate({
-      path: 'user_id',
-      select: 'full_name email role',
-      model: userModel
-    })
-    .populate('cafeteria_id', 'name')
-    .populate({
-      path: 'items.food_id',
-      select: 'name price extra_price extras',
-      model: 'food'
-    })
-    .lean();
+      .populate({
+        path: 'user_id',
+        select: 'full_name email role',
+        model: userModel
+      })
+      .populate('cafeteria_id', 'name')
+      .populate({
+        path: 'items.food_id',
+        select: 'name price extra_price extras',
+        model: 'food'
+      })
+      .lean();
 
     if (!updatedOrder) {
       await session.abortTransaction();
-      return res.status(404).json({ 
-        success: false, 
-        message: "Orden no encontrada" 
+      return res.status(404).json({
+        success: false,
+        message: "Orden no encontrada"
       });
     }
 
@@ -621,11 +615,11 @@ export const cancelExpiredOrders = async () => {
         status: 'cancelled',
         updated_at: { $gte: thresholdTime }
       })
-      .populate('user_id', 'full_name email role')
-      .populate('cafeteria_id', 'name owner_id')
-      .populate('items.food_id', 'name price extra_price extras')
-      .session(session)
-      .lean();
+        .populate('user_id', 'full_name email role')
+        .populate('cafeteria_id', 'name owner_id')
+        .populate('items.food_id', 'name price extra_price extras')
+        .session(session)
+        .lean();
 
       for (const order of cancelledOrders) {
         const owner = await userModel.findById(order.cafeteria_id.owner_id).session(session);
@@ -902,42 +896,42 @@ export const updateOrderConfirmation = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(order_id)) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "ID de orden inválido" 
+      return res.status(400).json({
+        success: false,
+        message: "ID de orden inválido"
       });
     }
 
     if (!['accepted', 'rejected'].includes(order_confirmation)) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "Confirmación no válida" 
+      return res.status(400).json({
+        success: false,
+        message: "Confirmación no válida"
       });
     }
 
     if (order_confirmation === 'rejected' && !reject_reason?.trim()) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "Se requiere motivo de rechazo" 
+      return res.status(400).json({
+        success: false,
+        message: "Se requiere motivo de rechazo"
       });
     }
 
     const order = await orderModel.findById(order_id).session(session);
     if (!order) {
       await session.abortTransaction();
-      return res.status(404).json({ 
-        success: false, 
-        message: "Orden no encontrada" 
+      return res.status(404).json({
+        success: false,
+        message: "Orden no encontrada"
       });
     }
 
     if (order.order_confirmation !== null) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "La orden ya ha sido confirmada o rechazada" 
+      return res.status(400).json({
+        success: false,
+        message: "La orden ya ha sido confirmada o rechazada"
       });
     }
 
@@ -953,10 +947,10 @@ export const updateOrderConfirmation = async (req, res) => {
         },
         { new: true, session }
       )
-      .populate('user_id', 'full_name email role')
-      .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price extra_price extras')
-      .lean();
+        .populate('user_id', 'full_name email role')
+        .populate('cafeteria_id', 'name')
+        .populate('items.food_id', 'name price extra_price extras')
+        .lean();
 
       const itemsHtml = updatedOrder.items.map(item => `
         <li style="margin-bottom: 10px;">
@@ -1027,10 +1021,10 @@ export const updateOrderConfirmation = async (req, res) => {
         },
         { new: true, session }
       )
-      .populate('user_id', 'full_name email role')
-      .populate('cafeteria_id', 'name')
-      .populate('items.food_id', 'name price extra_price extras')
-      .lean();
+        .populate('user_id', 'full_name email role')
+        .populate('cafeteria_id', 'name')
+        .populate('items.food_id', 'name price extra_price extras')
+        .lean();
 
       const itemsHtml = updatedOrder.items.map(item => `
         <li style="margin-bottom: 10px;">
@@ -1116,41 +1110,41 @@ export const cancelOrder = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(order_id)) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "ID de orden inválido" 
+      return res.status(400).json({
+        success: false,
+        message: "ID de orden inválido"
       });
     }
 
     if (!cancel_reason?.trim()) {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "Se requiere motivo de cancelación" 
+      return res.status(400).json({
+        success: false,
+        message: "Se requiere motivo de cancelación"
       });
     }
 
     const order = await orderModel.findById(order_id).session(session);
     if (!order) {
       await session.abortTransaction();
-      return res.status(404).json({ 
-        success: false, 
-        message: "Orden no encontrada" 
+      return res.status(404).json({
+        success: false,
+        message: "Orden no encontrada"
       });
     }
 
     if (order.status === 'cancelled') {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "La orden ya está cancelada" 
+      return res.status(400).json({
+        success: false,
+        message: "La orden ya está cancelada"
       });
     }
     if (order.status === 'completed' || order.status === 'delivered') {
       await session.abortTransaction();
-      return res.status(400).json({ 
-        success: false, 
-        message: "No se puede cancelar una orden completada o entregada" 
+      return res.status(400).json({
+        success: false,
+        message: "No se puede cancelar una orden completada o entregada"
       });
     }
 
@@ -1183,18 +1177,18 @@ export const cancelOrder = async (req, res) => {
       },
       { new: true, session }
     )
-    .populate({
-      path: 'user_id',
-      select: 'full_name email role',
-      model: userModel
-    })
-    .populate('cafeteria_id', 'name')
-    .populate({
-      path: 'items.food_id',
-      select: 'name price extra_price extras',
-      model: 'food'
-    })
-    .lean();
+      .populate({
+        path: 'user_id',
+        select: 'full_name email role',
+        model: userModel
+      })
+      .populate('cafeteria_id', 'name')
+      .populate({
+        path: 'items.food_id',
+        select: 'name price extra_price extras',
+        model: 'food'
+      })
+      .lean();
 
     await session.commitTransaction();
 
