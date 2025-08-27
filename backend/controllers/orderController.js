@@ -62,6 +62,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
       <strong>Cantidad:</strong> ${item.quantity}<br>
       <strong>Precio unitario:</strong> C$${item.price.toFixed(2)}<br>
       ${item.bastimento ? `<strong>Bastimento:</strong> ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+      ${item.fresco_incluido ? `fresco_incluido: ${item.fresco_incluido}<br>` : ''}
       ${item.selected_extras?.length > 0 ? `<strong>Extras:</strong> ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
       <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
     </li>
@@ -152,6 +153,13 @@ export const createOrder = async (req, res) => {
         return res.status(400).json({
           success: false,
           message: `El bastimento ${item.bastimento} no está disponible para ${food.name}.`
+        });
+      }
+      //validar si hay fresco incluido
+      if (item.fresco_incluido && !food.fresco_incluido.includes(item.fresco_incluido)) {
+        return res.status(400).json({
+          success: false,
+          message: `El fresco_incluido ${item.fresco_incluido} no está disponible para ${food.name}.`
         });
       }
     }
@@ -462,6 +470,7 @@ export const updateOrderStatus = async (req, res) => {
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
         Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
         ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+        ${item.fresco_incluido ? `fresco_incluido: ${item.fresco_incluido}<br>` : ''}
         ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
         Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
@@ -636,6 +645,7 @@ export const cancelExpiredOrders = async () => {
             <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
             Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
             ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+            ${item.fresco_incluido ? `fresco_incluido: ${item.fresco_incluido}<br>` : ''}
             ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
             Instrucciones: ${item.special_instructions || 'Ninguna'}
           </li>
@@ -787,6 +797,7 @@ export const cancelUnconfirmedOrders = async () => {
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
           ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+          ${item.fresco_incluido ? `fresco_incluido: ${item.fresco_incluido}<br>` : ''}
           ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
@@ -963,6 +974,7 @@ export const updateOrderConfirmation = async (req, res) => {
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
           ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+          ${item.fresco_incluido ? `fresco_incluido: ${item.fresco_incluido}<br>` : ''}
           ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
@@ -1037,6 +1049,7 @@ export const updateOrderConfirmation = async (req, res) => {
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
           ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+          ${item.fresco_incluido ? `fresco_incluido: ${item.fresco_incluido}<br>` : ''}
           ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
@@ -1203,6 +1216,7 @@ export const cancelOrder = async (req, res) => {
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
         Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
         ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+        ${item.fresco_incluido ? `fresco_incluido: ${item.fresco_incluido}<br>` : ''}
         ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
         Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
