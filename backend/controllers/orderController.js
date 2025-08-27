@@ -150,41 +150,43 @@ export const createOrder = async (req, res) => {
     for (const item of items) {
       const food = await foodModel.findById(item.food_id).session(session);
       if (!food) {
-        throw new Error(`Comida ${item.food_id} no encontrada`);
+        throw new Error(`Comida con ID ${item.food_id} no encontrada`);
       }
       if (!food.is_available) {
         throw new Error(`La comida ${food.name} no está disponible`);
       }
       if (item.quantity > food.daily_quantity) {
-        throw new Error(`La cantidad solicitada para ${food.name} excede la cantidad diaria disponible`);
+        throw new Error(`La cantidad solicitada para ${food.name} (${item.quantity}) excede la cantidad diaria disponible (${food.daily_quantity})`);
       }
 
       // Validar selected_extras
       if (item.selected_extras && item.selected_extras.length > 0) {
-        const validExtras = food.extras.map(extra => ({
-          name: extra.name,
-          price: extra.additional_price,
-          is_available: extra.is_available
-        }));
+        console.log(`Validando extras para ${food.name}:`, JSON.stringify(item.selected_extras, null, 2));
+        console.log(`Extras disponibles en food.extras:`, JSON.stringify(food.extras, null, 2));
         for (const extra of item.selected_extras) {
-          const foundExtra = validExtras.find(e => e.name === extra.name && e.is_available);
-          if (!foundExtra) {
-            throw new Error(`El extra ${extra.name} no está disponible para ${food.name}`);
+          if (!extra.name || typeof extra.price !== 'number') {
+            throw new Error(`Formato inválido para el extra en ${food.name}: ${JSON.stringify(extra)}`);
           }
-          if (foundExtra.price !== extra.price) {
-            throw new Error(`El precio del extra ${extra.name} no coincide para ${food.name}`);
+          const foundExtra = food.extras.find(e => e.name === extra.name && e.is_available);
+          if (!foundExtra) {
+            throw new Error(`El extra ${extra.name} no está disponible o no existe para ${food.name}`);
+          }
+          if (foundExtra.additional_price !== extra.price) {
+            throw new Error(`El precio del extra ${extra.name} (${extra.price}) no coincide con el precio esperado (${foundExtra.additional_price}) para ${food.name}`);
           }
         }
       }
 
       // Validar bastimento
       if (item.bastimento) {
+        console.log(`Validando bastimento para ${food.name}:`, item.bastimento);
+        console.log(`Bastimentos disponibles en food.bastimentos:`, JSON.stringify(food.bastimentos, null, 2));
         const validBastimento = food.bastimentos.find(b => b.name === item.bastimento && b.is_available);
         if (!validBastimento) {
-          throw new Error(`El bastimento ${item.bastimento} no está disponible para ${food.name}`);
+          throw new Error(`El bastimento ${item.bastimento} no está disponible o no existe para ${food.name}`);
         }
         if (validBastimento.additional_price !== item.additional_price) {
-          throw new Error(`El precio del bastimento ${item.bastimento} no coincide para ${food.name}`);
+          throw new Error(`El precio del bastimento ${item.bastimento} (${item.additional_price}) no coincide con el precio esperado (${validBastimento.additional_price}) para ${food.name}`);
         }
       }
     }
@@ -712,7 +714,7 @@ export const cancelExpiredOrders = async () => {
             <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
               <h2 style="color: #e74c3c;">Orden Cancelada</h2>
               <p>Hola <strong>${order.cafeteria_id.name}</strong>,</p>
-              <p>La orden con código <strong>${order.confirmation_code}</strong> ha been cancelada automáticamente.</p>
+              <p>La orden con código <strong>${order.confirmation_code}</strong> ha sido cancelada automáticamente.</p>
               <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
                 <p><strong>Motivo:</strong> Tiempo de recogida expirado</p>
                 <p><strong>Cliente:</strong> ${order.user_id?.full_name || 'Usuario no disponible'}</p>
