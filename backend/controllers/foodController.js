@@ -93,17 +93,7 @@ const addFood = async (req, res) => {
         : typeof req.body.extras === 'string'
           ? JSON.parse(req.body.extras)
           : [];
-      
-      // Validar extras
-      for (const extra of extras) {
-        if (!extra.name || typeof extra.name !== 'string') {
-          return res.status(400).json({ success: false, message: "Each extra must have a valid name" });
-        }
-        if (extra.additional_price === undefined || isNaN(extra.additional_price) || extra.additional_price < 0) {
-          return res.status(400).json({ success: false, message: "Each extra must have a valid non-negative additional price" });
-        }
-        extra.is_available = extra.is_available !== undefined ? Boolean(extra.is_available) : true;
-      }
+
     }
 
     const food = new foodModel({
