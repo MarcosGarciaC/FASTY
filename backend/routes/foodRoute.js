@@ -1,5 +1,5 @@
 import express from 'express';
-import { addFood, listFood, removeFood, listFoodByCafeteriaId, updateFood, listDiscountedFood, updateFoodDiscount, listAllDiscounts } from '../controllers/foodController.js';
+import { addFood, listFood, removeFood, listFoodByCafeteriaId, updateFood, listDiscountedFood, updateFoodDiscount, listAllDiscounts, getFoodsByCafeteria } from '../controllers/foodController.js';
 import multer from 'multer';
 
 // Use memory storage instead of disk storage
@@ -15,5 +15,7 @@ foodRouter.put("/update", upload.single("image"), updateFood);
 foodRouter.get("/discounted/:cafeteria_id", listDiscountedFood);
 foodRouter.put("/update-discount", updateFoodDiscount);
 foodRouter.get("/discounts/:cafeteria_id", listAllDiscounts);
+// Obtener comidas por cafetería
+router.get('/', getFoodsByCafeteria);
 
 export default foodRouter;
