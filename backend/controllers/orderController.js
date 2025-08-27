@@ -61,7 +61,7 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
       <strong>Ítem:</strong> ${item.food_id?.name || 'Producto no disponible'}<br>
       <strong>Cantidad:</strong> ${item.quantity}<br>
       <strong>Precio unitario:</strong> C$${item.price.toFixed(2)}<br>
-      ${item.bastimento ? `<strong>Bastimento:</strong> ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+      ${item.bastimento ? `<strong>Bastimento:</strong> ${item.bastimento}<br>` : ''}
       ${item.selected_extras?.length > 0 ? `<strong>Extras:</strong> ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
       <strong>Instrucciones especiales:</strong> ${item.special_instructions || 'Ninguna'}
     </li>
@@ -185,9 +185,8 @@ export const createOrder = async (req, res) => {
         if (!validBastimento) {
           throw new Error(`El bastimento ${item.bastimento} no está disponible o no existe para ${food.name}`);
         }
-        if (validBastimento.additional_price !== item.additional_price) {
-          throw new Error(`El precio del bastimento ${item.bastimento} (${item.additional_price}) no coincide con el precio esperado (${validBastimento.additional_price}) para ${food.name}`);
-        }
+        // Forzar additional_price a 0 para bastimentos, ya que no tienen costo
+        item.additional_price = 0;
       }
     }
 
@@ -502,7 +501,7 @@ export const updateOrderStatus = async (req, res) => {
       <li style="margin-bottom: 10px;">
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
         Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
-        ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+        ${item.bastimento ? `Bastimento: ${item.bastimento}<br>` : ''}
         ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
         Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
@@ -676,7 +675,7 @@ export const cancelExpiredOrders = async () => {
           <li style="margin-bottom: 10px;">
             <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
             Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
-            ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+            ${item.bastimento ? `Bastimento: ${item.bastimento}<br>` : ''}
             ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
             Instrucciones: ${item.special_instructions || 'Ninguna'}
           </li>
@@ -714,7 +713,7 @@ export const cancelExpiredOrders = async () => {
             <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
               <h2 style="color: #e74c3c;">Orden Cancelada</h2>
               <p>Hola <strong>${order.cafeteria_id.name}</strong>,</p>
-              <p>La orden con código <strong>${order.confirmation_code}</strong> ha sido cancelada automáticamente.</p>
+              <p>La orden con código <strong>${order.confirmation_code}</strong> ha been cancelada automáticamente.</p>
               <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
                 <p><strong>Motivo:</strong> Tiempo de recogida expirado</p>
                 <p><strong>Cliente:</strong> ${order.user_id?.full_name || 'Usuario no disponible'}</p>
@@ -827,7 +826,7 @@ export const cancelUnconfirmedOrders = async () => {
         <li style="margin-bottom: 10px;">
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
-          ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+          ${item.bastimento ? `Bastimento: ${item.bastimento}<br>` : ''}
           ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
@@ -1003,7 +1002,7 @@ export const updateOrderConfirmation = async (req, res) => {
         <li style="margin-bottom: 10px;">
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
-          ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+          ${item.bastimento ? `Bastimento: ${item.bastimento}<br>` : ''}
           ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
@@ -1077,7 +1076,7 @@ export const updateOrderConfirmation = async (req, res) => {
         <li style="margin-bottom: 10px;">
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
-          ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+          ${item.bastimento ? `Bastimento: ${item.bastimento}<br>` : ''}
           ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
@@ -1243,7 +1242,7 @@ export const cancelOrder = async (req, res) => {
       <li style="margin-bottom: 10px;">
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
         Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
-        ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
+        ${item.bastimento ? `Bastimento: ${item.bastimento}<br>` : ''}
         ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
         Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
