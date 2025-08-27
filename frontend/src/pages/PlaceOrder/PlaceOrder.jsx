@@ -74,14 +74,20 @@ const PlaceOrder = () => {
       }
 
       const items = orderItems.map((item) => {
-        const foodItem = food_list.find((food) => food._id === item.food_id);
-        return {
-          food_id: item.food_id,
-          quantity: item.quantity,
-          price: foodItem.price,
-          special_instructions: '',
-        };
-      });
+  const foodItem = food_list.find((food) => food._id === item.food_id);
+  return {
+    food_id: item.food_id,
+    quantity: item.quantity,
+    price: foodItem.price,
+    special_instructions: feedback || '',
+    bastimento: item.bastimento || null,
+    additional_price: item.additional_price || 0,
+    selected_extras: Array.isArray(item.selectedExtras) ? item.selectedExtras.map(extra => ({
+      name: extra.name,
+      price: extra.price
+    })) : []
+  };
+});
 
       const cafeteria_id = orderItems[0]?.cafeteria_id;
       if (!cafeteria_id) {

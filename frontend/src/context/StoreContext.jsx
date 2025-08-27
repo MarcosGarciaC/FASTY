@@ -139,24 +139,29 @@ const StoreContextProvider = (props) => {
   };
 
   const getTotalCartAmount = () => {
-    let totalAmount = 0;
-    const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
-    const deliveryType = localStorage.getItem('deliveryType') || 'in';
+  let totalAmount = 0;
+  const applicableCategories = ['Desayuno', 'Almuerzo', 'Ensalada', 'Combo'];
+  const deliveryType = localStorage.getItem('deliveryType') || 'in';
 
-    for (const key in cartItems) {
-      const entry = cartItems[key];
-      const foodInfo = food_list.find((product) => product._id === entry.food_id);
-      if (!foodInfo) continue;
+  for (const key in cartItems) {
+    const entry = cartItems[key];
+    const foodInfo = food_list.find((product) => product._id === entry.food_id);
+    if (!foodInfo) continue;
 
-      const basePrice = foodInfo.price + (entry.additional_price || 0);
-      const packingCost = deliveryType === 'out' && applicableCategories.includes(foodInfo.category)
-        ? pricePacking * entry.quantity
-        : 0;
-
-      totalAmount += basePrice * entry.quantity + packingCost;
+    let basePrice = foodInfo.price + (entry.additional_price || 0);  // additional_price para bastimentos u otros
+    // Suma extras por separado si existen
+    if (entry.selectedExtras && entry.selectedExtras.length > 0) {
+      basePrice += entry.selectedExtras.reduce((sum, extra) => sum + extra.price, 0);
     }
-    return totalAmount;
-  };
+
+    const packingCost = deliveryType === 'out' && applicableCategories.includes(foodInfo.category)
+      ? pricePacking * entry.quantity
+      : 0;
+
+    totalAmount += basePrice * entry.quantity + packingCost;
+  }
+  return totalAmount;
+};
 
   const fetchFoodList = async () => {
     const response = await axios.get(`${url}/api/food/list`);
@@ -197,4 +202,4 @@ const StoreContextProvider = (props) => {
   );
 };
 
-export default StoreCon
+export default StoreContextProvider;

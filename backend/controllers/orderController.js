@@ -119,74 +119,107 @@ const sendOrderConfirmationEmail = async (order, cafeteriaId) => {
 
 // Crear nueva orden
 export const createOrder = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
   try {
-    const { items, user_id, cafeteria_id, total_amount } = req.body;
+    const {
+      user_id,
+      cafeteria_id,
+      items,
+      total_amount,
+      pickup_time,
+      payment_method,
+      order_type,
+      confirmation_code,
+      rating,
+      feedback
+    } = req.body;
 
-    // 🔎 Validar disponibilidad y extras
+    // Validar existencia de user y cafeteria
+    const user = await userModel.findById(user_id).session(session);
+    if (!user) {
+      throw new Error('Usuario no encontrado');
+    }
+
+    const cafeteria = await cafeteriaModel.findById(cafeteria_id).session(session);
+    if (!cafeteria) {
+      throw new Error('Cafetería no encontrada');
+    }
+
+    // Validar items
     for (const item of items) {
-      const food = await foodModel.findById(item.food_id);
-      if (!food || !food.is_available) {
-        return res.status(400).json({
-          success: false,
-          message: `El producto ${food?.name || "desconocido"} no está disponible.`,
-        });
+      const food = await foodModel.findById(item.food_id).session(session);
+      if (!food) {
+        throw new Error(`Comida ${item.food_id} no encontrada`);
       }
-      if (food.daily_quantity < item.quantity) {
-        return res.status(400).json({
-          success: false,
-          message: `No hay suficiente cantidad de ${food.name}. Disponible: ${food.daily_quantity}, Solicitado: ${item.quantity}`,
-        });
+      if (!food.is_available) {
+        throw new Error(`La comida ${food.name} no está disponible`);
       }
-      // Validar extras
+      if (item.quantity > food.daily_quantity) {
+        throw new Error(`La cantidad solicitada para ${food.name} excede la cantidad diaria disponible`);
+      }
+
+      // Validar selected_extras
       if (item.selected_extras && item.selected_extras.length > 0) {
-        const invalidExtras = item.selected_extras.filter(extra => !food.extras.includes(extra));
-        if (invalidExtras.length > 0) {
-          return res.status(400).json({
-            success: false,
-            message: `Los extras ${invalidExtras.join(', ')} no están disponibles para ${food.name}.`
-          });
+        const validExtras = food.extras.map(extra => ({
+          name: extra.name,
+          price: extra.additional_price,
+          is_available: extra.is_available
+        }));
+        for (const extra of item.selected_extras) {
+          const foundExtra = validExtras.find(e => e.name === extra.name && e.is_available);
+          if (!foundExtra) {
+            throw new Error(`El extra ${extra.name} no está disponible para ${food.name}`);
+          }
+          if (foundExtra.price !== extra.price) {
+            throw new Error(`El precio del extra ${extra.name} no coincide para ${food.name}`);
+          }
         }
       }
+
       // Validar bastimento
-      if (item.bastimento && !food.bastimentos.includes(item.bastimento)) {
-        return res.status(400).json({
-          success: false,
-          message: `El bastimento ${item.bastimento} no está disponible para ${food.name}.`
-        });
+      if (item.bastimento) {
+        const validBastimento = food.bastimentos.find(b => b.name === item.bastimento && b.is_available);
+        if (!validBastimento) {
+          throw new Error(`El bastimento ${item.bastimento} no está disponible para ${food.name}`);
+        }
+        if (validBastimento.additional_price !== item.additional_price) {
+          throw new Error(`El precio del bastimento ${item.bastimento} no coincide para ${food.name}`);
+        }
       }
     }
 
+    // Crear la orden
     const order = new orderModel({
       user_id,
       cafeteria_id,
-      items: items.map(item => ({
-        food_id: item.food_id,
-        quantity: item.quantity,
-        price: item.price,
-        special_instructions: item.special_instructions || ''
-      })),
+      items,
       total_amount,
-      pickup_time: req.body.pickup_time,
-      payment_method: req.body.payment_method,
-      order_type: req.body.order_type,
-      confirmation_code: req.body.confirmation_code,
-      rating: req.body.rating,
-      feedback: req.body.feedback,
+      pickup_time: new Date(pickup_time),
+      payment_method,
+      order_type,
+      confirmation_code,
+      rating,
+      feedback
     });
 
-    await order.save();
+    await order.save({ session });
 
-    // 📉 Restar inventario
+    // Restar inventario
     for (const item of items) {
-      await foodModel.findByIdAndUpdate(item.food_id, {
-        $inc: { daily_quantity: -item.quantity },
-      });
+      await foodModel.findByIdAndUpdate(
+        item.food_id,
+        { $inc: { daily_quantity: -item.quantity } },
+        { session }
+      );
     }
 
-    // 📧 Confirmación por correo
+    await session.commitTransaction();
+
+    // Confirmación por correo
     await sendOrderConfirmationEmail(order, cafeteria_id);
 
-    // 🔔 Notificación push a empleados/owner de la cafetería
+    // Notificación push a empleados/owner de la cafetería
     const tokens = await DeviceToken.find({ cafeteria_id }).select("fcmToken");
 
     if (tokens.length > 0) {
@@ -210,7 +243,7 @@ export const createOrder = async (req, res) => {
 
       const response = await admin.messaging().sendEachForMulticast(message);
 
-      // 🧹 Limpieza de tokens inválidos
+      // Limpieza de tokens inválidos
       const invalidTokens = [];
       response.responses.forEach((resp, idx) => {
         if (!resp.success) {
@@ -237,8 +270,14 @@ export const createOrder = async (req, res) => {
       data: order,
     });
   } catch (error) {
+    await session.abortTransaction();
     console.error("❌ Error en createOrder:", error);
-    res.status(500).json({ success: false, message: "Error al crear la orden" });
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  } finally {
+    session.endSession();
   }
 };
 
@@ -462,7 +501,7 @@ export const updateOrderStatus = async (req, res) => {
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
         Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
         ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
         Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
     `).join('');
@@ -636,7 +675,7 @@ export const cancelExpiredOrders = async () => {
             <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
             Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
             ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-            ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+            ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
             Instrucciones: ${item.special_instructions || 'Ninguna'}
           </li>
         `).join('');
@@ -673,7 +712,7 @@ export const cancelExpiredOrders = async () => {
             <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 700px; background-color: #fff3f3; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
               <h2 style="color: #e74c3c;">Orden Cancelada</h2>
               <p>Hola <strong>${order.cafeteria_id.name}</strong>,</p>
-              <p>La orden con código <strong>${order.confirmation_code}</strong> ha sido cancelada automáticamente.</p>
+              <p>La orden con código <strong>${order.confirmation_code}</strong> ha been cancelada automáticamente.</p>
               <div style="background-color: #fce4e4; padding: 15px; border-radius: 6px; margin: 15px 0;">
                 <p><strong>Motivo:</strong> Tiempo de recogida expirado</p>
                 <p><strong>Cliente:</strong> ${order.user_id?.full_name || 'Usuario no disponible'}</p>
@@ -787,7 +826,7 @@ export const cancelUnconfirmedOrders = async () => {
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
           ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
       `).join('');
@@ -963,7 +1002,7 @@ export const updateOrderConfirmation = async (req, res) => {
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
           ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
       `).join('');
@@ -1037,7 +1076,7 @@ export const updateOrderConfirmation = async (req, res) => {
           <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
           Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
           ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+          ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
           Instrucciones: ${item.special_instructions || 'Ninguna'}
         </li>
       `).join('');
@@ -1203,7 +1242,7 @@ export const cancelOrder = async (req, res) => {
         <strong>${item.food_id?.name || 'Producto eliminado'}</strong><br>
         Cantidad: ${item.quantity} | Precio unitario: C$${item.price.toFixed(2)}<br>
         ${item.bastimento ? `Bastimento: ${item.bastimento} (+C$${item.additional_price.toFixed(2)})<br>` : ''}
-        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.join(', ')} (+C$${(item.food_id?.extra_price || 0 * item.selected_extras.length).toFixed(2)})<br>` : ''}
+        ${item.selected_extras?.length > 0 ? `Extras: ${item.selected_extras.map(e => `${e.name} (+C$${e.price.toFixed(2)})`).join(', ')}<br>` : ''}
         Instrucciones: ${item.special_instructions || 'Ninguna'}
       </li>
     `).join('');
