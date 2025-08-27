@@ -55,54 +55,56 @@ const StoreContextProvider = (props) => {
     }
   };
 
-  const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 0, quantity = 1, selectedExtras = []) => {
-    const foodInfo = food_list.find((item) => item._id === food_id);
-    if (!foodInfo?.is_available) {
-      alert("Este producto no está disponible.");
-      return;
+const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 0, quantity = 1, selectedExtras = []) => {
+  const foodInfo = food_list.find((item) => item._id === food_id);
+  if (!foodInfo?.is_available) {
+    alert("Este producto no está disponible.");
+    return;
+  }
+
+  if (currentCafeteria && currentCafeteria !== cafeteria_id) {
+    alert("¡Configuración inválida! Se detectaron productos de múltiples cafeterías.");
+    return;
+  }
+
+  const key = `${food_id}:${bastimento || 'none'}`;
+  const currentItem = cartItems[key];
+  const newQuantity = currentItem ? currentItem.quantity + 1 : quantity;
+
+  if (newQuantity > foodInfo.daily_quantity) {
+    alert("Ya alcanzaste la cantidad máxima disponible para este producto hoy.");
+    return;
+  }
+
+  setCartItems((prev) => ({
+    ...prev,
+    [key]: {
+      food_id,
+      quantity: newQuantity,
+      bastimento,
+      cafeteria_id,
+      additional_price,
+      selectedExtras
     }
+  }));
 
-    if (currentCafeteria && currentCafeteria !== cafeteria_id) {
-      alert("¡Configuración inválida! Se detectaron productos de múltiples cafeterías.");
-      return;
+  if (!currentCafeteria) setCurrentCafeteria(cafeteria_id);
+
+  setOrderItems((prev) => {
+    const existing = prev.find((item) => item.food_id === food_id && item.bastimento === bastimento);
+    if (existing) {
+      return prev.map((item) =>
+        item.food_id === food_id && item.bastimento === bastimento
+          ? { ...item, quantity: newQuantity, additional_price, selectedExtras }
+          : item
+      );
+    } else {
+      return [...prev, { food_id, quantity, cafeteria_id, bastimento, additional_price, selectedExtras }];
     }
+  });
+};
 
-    const key = `${food_id}:${bastimento || 'none'}`;
-    const currentItem = cartItems[key];
-    const newQuantity = currentItem ? currentItem.quantity : quantity;
 
-    if (newQuantity > foodInfo.daily_quantity) {
-      alert("Ya alcanzaste la cantidad máxima disponible para este producto hoy.");
-      return;
-    }
-
-    setCartItems((prev) => ({
-      ...prev,
-      [key]: {
-        food_id,
-        quantity: newQuantity,
-        bastimento,
-        cafeteria_id,
-        additional_price,
-        selectedExtras
-      }
-    }));
-
-    if (!currentCafeteria) setCurrentCafeteria(cafeteria_id);
-
-    setOrderItems((prev) => {
-      const existing = prev.find((item) => item.food_id === food_id && item.bastimento === bastimento);
-      if (existing) {
-        return prev.map((item) =>
-          item.food_id === food_id && item.bastimento === bastimento
-            ? { ...item, quantity: item.quantity, additional_price, selectedExtras }
-            : item
-        );
-      } else {
-        return [...prev, { food_id, quantity, cafeteria_id, bastimento, additional_price, selectedExtras }];
-      }
-    });
-  };
 
   const removeFromCart = (food_id, bastimento = null) => {
     const key = `${food_id}:${bastimento || 'none'}`;
