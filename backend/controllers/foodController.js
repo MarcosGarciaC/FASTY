@@ -135,36 +135,6 @@ const addFood = async (req, res) => {
   }
 };
 
-export const getFoodsByCafeteria = async (req, res) => {
-  try {
-    const { cafeteria_id } = req.query;
-
-    if (!cafeteria_id) {
-      return res.status(400).json({
-        success: false,
-        message: 'Se requiere el ID de la cafetería'
-      });
-    }
-
-    const foods = await foodModel.find({ cafeteria_id, is_available: true })
-      .select('name price extras bastimentos daily_quantity is_available')
-      .lean();
-
-    res.json({
-      success: true,
-      count: foods.length,
-      data: foods
-    });
-  } catch (error) {
-    console.error('Error en getFoodsByCafeteria:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error al obtener las comidas',
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined
-    });
-  }
-};
-
 const listFood = async (req, res) => {
   try {
     const foods = await foodModel.find({});
