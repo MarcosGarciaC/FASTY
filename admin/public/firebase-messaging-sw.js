@@ -21,17 +21,26 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
   console.log("📩 Notificación background:", payload);
 
-  // Prioriza datos enviados por backend
   const notificationTitle = payload.data?.title || payload.notification?.title || "Nueva notificación";
   const notificationOptions = {
     body: payload.data?.body || payload.notification?.body || "",
     icon: payload.data?.icon || "/Fasty32px.png",
     data: payload.data || {},
-    requireInteraction: true, // fuerza que se quede visible hasta que el usuario interactúe
+    requireInteraction: true,
   };
 
   // Mostrar notificación
   self.registration.showNotification(notificationTitle, notificationOptions);
+
+  // 👉 Enviar mensaje al frontend para que suene
+  self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    clients.forEach((client) => {
+      client.postMessage({
+        type: "PLAY_SOUND",
+        sound: payload.data?.sound || "/sounds/alert.mp3", // default si no viene
+      });
+    });
+  });
 });
 
 // Manejo del click en la notificación
