@@ -206,6 +206,8 @@ export const createOrder = async (req, res) => {
         data: {
           orderId: String(order._id),
           cafeteriaId: String(cafeteria_id),
+          sound: "https://adminslot.netlify.app/sounds/alert.mp3",
+
         },
         webpush: {
           notification: {
