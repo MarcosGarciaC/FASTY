@@ -67,6 +67,7 @@ const AppRoutes = () => {
 };
 
 function App() {
+  // 👉 Solicitar permisos y manejar notificaciones
   useEffect(() => {
     async function requestPermission() {
       try {
@@ -84,7 +85,7 @@ function App() {
 
     requestPermission();
 
-    // 👇 Notificaciones en foreground (corregido: usar payload.data)
+    // 👇 Notificaciones en foreground
     onMessage(messaging, (payload) => {
       console.log("📩 Notificación foreground:", payload);
 
@@ -99,6 +100,20 @@ function App() {
         registration.showNotification(notificationTitle, notificationOptions);
       });
     });
+  }, []);
+
+  // 👉 Listener para reproducir sonido desde el service worker
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data?.type === "PLAY_SOUND") {
+          const audio = new Audio(event.data.sound);
+          audio.play().catch((err) =>
+            console.log("🔇 Sonido bloqueado por autoplay hasta interacción:", err)
+          );
+        }
+      });
+    }
   }, []);
 
   return (
