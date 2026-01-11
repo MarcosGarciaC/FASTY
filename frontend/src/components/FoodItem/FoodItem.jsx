@@ -1,4 +1,3 @@
-// src/components/FoodItem/FoodItem.jsx
 import React, { useContext, useState, useRef, useEffect } from 'react';
 import './FoodItem.css';
 import "https://kit.fontawesome.com/ce8be9cf0b.js";
@@ -24,6 +23,8 @@ const FoodItem = ({
   const descriptionRef = useRef(null);
   const [showBastimentoModal, setShowBastimentoModal] = useState(false);
   const [selectedBastimento, setSelectedBastimento] = useState(null);
+  const [showFrescoModal, setShowFrescoModal] = useState(false);
+  const [selectedFresco, setSelectedFresco] = useState(null);
   const modalRef = useRef(null);
 
   const currentCafeteriaId = orderItems.length > 0 ? orderItems[0].cafeteria_id : null;
@@ -32,8 +33,9 @@ const FoodItem = ({
   const foodInfo = food_list.find(item => item._id === id);
   const isAvailable = foodInfo?.is_available;
   const bastimentos = foodInfo?.bastimentos || [];
+  const frescos = foodInfo?.fresco_incluido || [];
 
-  // 🔹 Cantidad total de este producto en el carrito (sumando todos los bastimentos)
+  // 🔹 Cantidad total de este producto en el carrito (sumando todos los bastimentos y frescos)
   const totalQuantity = Object.keys(cartItems)
     .filter(key => key.startsWith(id + ":"))
     .reduce((sum, key) => sum + (cartItems[key]?.quantity || 0), 0);
@@ -52,7 +54,17 @@ const FoodItem = ({
     if (bastimentos.length > 0) {
       setShowBastimentoModal(true);
       document.body.classList.add('modal-open');
-
+      setTimeout(() => {
+        if (modalRef.current) {
+          modalRef.current.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+          });
+        }
+      }, 50);
+    } else if (frescos.length > 0) {
+      setShowFrescoModal(true);
+      document.body.classList.add('modal-open');
       setTimeout(() => {
         if (modalRef.current) {
           modalRef.current.scrollIntoView({
@@ -69,16 +81,60 @@ const FoodItem = ({
   const handleConfirmBastimento = () => {
     if (selectedBastimento) {
       const bastimento = bastimentos.find(b => b.name === selectedBastimento);
-      addToCart(id, cafeteria_id, selectedBastimento, bastimento?.additional_price || 0);
-      setShowBastimentoModal(false);
+      if (frescos.length > 0) {
+        setShowBastimentoModal(false);
+        setTimeout(() => {
+          setShowFrescoModal(true);
+          document.body.classList.add('modal-open');
+          if (modalRef.current) {
+            modalRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 50);
+      } else {
+        addToCart(id, cafeteria_id, selectedBastimento, bastimento?.additional_price || 0);
+        setShowBastimentoModal(false);
+        setSelectedBastimento(null);
+        document.body.classList.remove('modal-open');
+      }
+    }
+  };
+
+  const handleConfirmFresco = () => {
+    if (selectedFresco) {
+      const bastimento = selectedBastimento ? bastimentos.find(b => b.name === selectedBastimento) : null;
+
+      addToCart(
+        id,
+        cafeteria_id,
+        selectedBastimento,
+        bastimento?.additional_price || 0,
+        1,
+        [],
+        selectedFresco // Pasa solo el nombre del fresco como string
+      );
+
+      // Limpiar estado después de agregar
+      setShowFrescoModal(false);
+      setSelectedFresco(null);
       setSelectedBastimento(null);
       document.body.classList.remove('modal-open');
     }
   };
 
+  const handleRemoveFromCart = () => {
+    const itemKeys = Object.keys(cartItems).filter((key) => key.startsWith(`${id}:`));
+    if (itemKeys.length > 0) {
+      const key = itemKeys[0]; // Selecciona la primera clave (ajusta si necesitas lógica específica)
+      const [, bastimento, fresco] = key.split(':');
+      removeFromCart(id, bastimento === 'none' ? null : bastimento, fresco === 'none' ? null : fresco);
+    }
+  };
+
   const handleCloseModal = () => {
     setShowBastimentoModal(false);
+    setShowFrescoModal(false);
     setSelectedBastimento(null);
+    setSelectedFresco(null);
     document.body.classList.remove('modal-open');
   };
 
@@ -176,7 +232,7 @@ const FoodItem = ({
             <div className='food-item-counter'>
               <i
                 className="fa-solid fa-minus"
-                onClick={() => removeFromCart(id)}
+                onClick={handleRemoveFromCart}
               ></i>
               <p className='item-count'>{totalQuantity}</p>
               <i
@@ -273,6 +329,54 @@ const FoodItem = ({
               <button
                 disabled={!selectedBastimento}
                 onClick={handleConfirmBastimento}
+                className="modal-confirm-button"
+              >
+                Continuar
+              </button>
+              <button
+                onClick={handleCloseModal}
+                className="modal-cancel-button"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showFrescoModal && (
+        <div className="fresco-modal-overlay">
+          <div className="fresco-modal-content" ref={modalRef} onClick={(e) => e.stopPropagation()}>
+            <button 
+              className="modal-close-button" 
+              onClick={handleCloseModal}
+              aria-label="Cerrar modal"
+            >
+              <i className="fa-solid fa-times"></i>
+            </button>
+            <h3>Seleccione un fresco para {name}</h3>
+            <p>Solo puede seleccionar uno.</p>
+            <div className="fresco-options">
+              {frescos.map((f, index) => (
+                <label key={index} className="fresco-option">
+                  <input
+                    type="radio"
+                    name="fresco"
+                    value={f.name}
+                    checked={selectedFresco === f.name}
+                    onChange={(e) => setSelectedFresco(e.target.value)}
+                    aria-label={`Seleccionar ${f.name}`}
+                  />
+                  <span className="fresco-label">{f.name}</span>
+                </label>
+              ))}
+              {frescos.length === 0 && (
+                <p className="no-frescos">No hay frescos disponibles.</p>
+              )}
+            </div>
+            <div className="modal-buttons">
+              <button
+                disabled={!selectedFresco}
+                onClick={handleConfirmFresco}
                 className="modal-confirm-button"
               >
                 Agregar al carrito

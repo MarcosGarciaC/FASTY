@@ -55,7 +55,7 @@ const StoreContextProvider = (props) => {
     }
   };
 
-const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 0, quantity = 1, selectedExtras = []) => {
+const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 0, quantity = 1, selectedExtras = [],fresco_incluido=null) => {
   const foodInfo = food_list.find((item) => item._id === food_id);
   if (!foodInfo?.is_available) {
     alert("Este producto no está disponible.");
@@ -67,7 +67,7 @@ const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 
     return;
   }
 
-  const key = `${food_id}:${bastimento || 'none'}`;
+  const key = `${food_id}:${bastimento || 'none'}:${fresco_incluido || 'none'}`;
   const currentItem = cartItems[key];
   const newQuantity = currentItem ? currentItem.quantity + 1 : quantity;
 
@@ -82,6 +82,7 @@ const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 
       food_id,
       quantity: newQuantity,
       bastimento,
+      fresco_incluido,
       cafeteria_id,
       additional_price,
       selectedExtras
@@ -91,23 +92,23 @@ const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 
   if (!currentCafeteria) setCurrentCafeteria(cafeteria_id);
 
   setOrderItems((prev) => {
-    const existing = prev.find((item) => item.food_id === food_id && item.bastimento === bastimento);
+    const existing = prev.find((item) => item.food_id === food_id && item.bastimento === bastimento && item.fresco_incluido=== fresco_incluido);
     if (existing) {
       return prev.map((item) =>
-        item.food_id === food_id && item.bastimento === bastimento
+        item.food_id === food_id && item.bastimento === bastimento && item.fresco_incluido=== fresco_incluido
           ? { ...item, quantity: newQuantity, additional_price, selectedExtras }
           : item
       );
     } else {
-      return [...prev, { food_id, quantity, cafeteria_id, bastimento, additional_price, selectedExtras }];
+      return [...prev, { food_id, quantity, cafeteria_id, bastimento, fresco_incluido,additional_price, selectedExtras }];
     }
   });
 };
 
 
 
-  const removeFromCart = (food_id, bastimento = null) => {
-    const key = `${food_id}:${bastimento || 'none'}`;
+  const removeFromCart = (food_id, bastimento = null, fresco_incluido=null) => {
+    const key = `${food_id}:${bastimento || 'none'}:${fresco_incluido || 'none'}`;
     const currentItem = cartItems[key];
     if (!currentItem) return;
 
@@ -119,14 +120,14 @@ const addToCart = (food_id, cafeteria_id, bastimento = null, additional_price = 
         if (Object.keys(newCart).length === 0) setCurrentCafeteria(null);
         return newCart;
       });
-      setOrderItems((prev) => prev.filter((item) => !(item.food_id === food_id && item.bastimento === bastimento)));
+      setOrderItems((prev) => prev.filter((item) => !(item.food_id === food_id && item.bastimento === bastimento && item.fresco_incluido)));
     } else {
       setCartItems((prev) => ({
         ...prev,
         [key]: { ...prev[key], quantity: newQuantity }
       }));
       setOrderItems((prev) => prev.map((item) =>
-        item.food_id === food_id && item.bastimento === bastimento
+        item.food_id === food_id && item.bastimento === bastimento && item.fresco_incluido===fresco_incluido
           ? { ...item, quantity: item.quantity - 1 }
           : item
       ));
